@@ -6,12 +6,14 @@
 - Дэлгэрэнгүй баримт: [Review chatbot платформын microservice архитектур (v0.1)](https://claude.ai/artifact/BBXgkcEGHBA13yaVf6bmtG)
 
 ## Нөхцөл байдал
-Харилцагчаас chat-аар газрын review цуглуулах платформ. Нэвтрэлт, token, real time chat заавал.
+Монголчуудад зориулсан Reddit шиг community платформ: газруудын мэдээлэл, review-г амар, хурдан
+авах. Review-г chat-аар хялбар цуглуулна. Нэвтрэлт, token, real time chat заавал.
 Ирээдүйд томрох тул технологийг хатуу уяхгүй, deploy ба update хялбар байх ёстой.
 
 ## Шийдвэр
 - Service-үүд: API Gateway, Auth, User, Chat (WebSocket), Review, Place/Category, Ingestion.
-  Notification дараагийн шатанд.
+  Notification дараагийн шатанд. Review service нь upvote, сэтгэгдэл, feed-ийг хариуцаж, ачаалал
+  өсвөл Community/Feed service болж сална. Feed-ийг Redis-д cache хийнэ.
 - PostgreSQL: нэг cluster, service бүрт тусдаа schema + DB role. Place-д PostGIS.
 - Auth: RS256 JWT access token (15 мин) + httpOnly cookie доторх refresh token (30 хоног, rotation).
   Service бүр JWKS-ээр өөрөө шалгана.

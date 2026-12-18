@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — Гол санааг Reddit шиг community болгож тодруулсан
+- Хэн: Claude Code (margad orhon-ий тодруулгаар)
+- Commit / PR: PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `README.md`, `docs/decisions/0001-architecture-v0.1.md`
+- Яагаад: Эзэмшигч төслийн гол санаа нь Монголчуудад зориулсан Reddit шиг, газруудын мэдээллийг амар, хурдан авах платформ гэж тодруулсан. Upvote, сэтгэгдэл, feed нэмэгдсэн.
+- Шалгасан: Код байхгүй.
+- Rollback хийх арга: энэ commit-ийг revert хийнэ.
+
 ### 2026-12-19 — Repo-ийн бүртгэлийн бүтэц ба README
 - Хэн: Claude Code (margad orhon-ий хүсэлтээр)
 - Commit / PR: branch `claude/project-thread-huwo5p`
