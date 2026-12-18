@@ -41,6 +41,7 @@ Repo-д ажиллаж эхлэхээсээ өмнө [`AGENTS.md`](AGENTS.md)-г
 | Нууцлал | Login, chat-ыг шифрлэлттэй, мессежийг log-д бичихгүй, chat 7 хоногийн дараа устна |
 | FE | Dynamic, micro front-end (Next.js Multi-Zones), Tailwind + shadcn/ui, dark mode |
 | Бүртгэл | Email эсвэл утас OTP-оор заавал баталгаажуулна |
+| Review-ийн нэр | Нэрээ харуулах эсвэл нууцлах (anonymous) сонголт review бүрт |
 | Chat хамгаалалт | Хараалын үг блоклох, утгагүй мессежид LLM-гүй хариулах (token хэмнэлт), rate limit |
 
 ## Архитектур (санал, v0.1)

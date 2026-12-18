@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — Нэрээ нууцалж review үлдээх сонголт
+- Хэн: Claude Code (margad orhon-ий шаардлагаар)
+- Commit / PR: PR #1
+- Юу өөрчлөгдсөн: `docs/decisions/0003-microfrontend-chat-gate-otp.md`, `README.md`
+- Яагаад: Эзэмшигч хэрэглэгч review-гээ нэртэй эсвэл нууцлалтайгаар үлдээж болдог байхыг хүссэн.
+- Шалгасан: Код байхгүй.
+- Rollback хийх арга: энэ commit-ийг revert хийнэ.
+
 ### 2026-12-19 — Micro front-end, chat Gate, OTP, өгөгдөл хадгалалт (0003)
 - Хэн: Claude Code (margad orhon-ий шаардлагаар)
 - Commit / PR: PR #1
