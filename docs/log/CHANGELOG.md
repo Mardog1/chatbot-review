@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — Local портуудыг зөвхөн 127.0.0.1-д нээх
+- Хэн: Claude Code
+- Commit / PR: PR #1
+- Юу өөрчлөгдсөн: `docker-compose.yml` 8080, 8025 портыг `127.0.0.1`-д холбосон.
+- Яагаад: Эзэмшигчийн Windows дээр ажиллуулахад портууд бүх сүлжээнд нээлттэй байсан, firewall зөвшөөрвөл нэг сүлжээний бусад төхөөрөмжөөс апп болон Mailpit (OTP код) нээгдэх эрсдэлтэй.
+- Шалгасан: эзэмшигчийн компьютер дээр (commit b382e79) 6 service healthy, E2E 12/12; CI ногоон.
+- Rollback хийх арга: энэ commit-ийг revert хийнэ.
+
 ### 2026-12-19 — 1-р шат: бүртгэл, email OTP, нэвтрэлт, token, E2E
 - Хэн: Claude Code (margad orhon-ий хүсэлтээр)
 - Commit / PR: PR #1, branch `claude/project-thread-huwo5p`
