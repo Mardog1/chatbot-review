@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — Micro front-end, chat Gate, OTP, өгөгдөл хадгалалт (0003)
+- Хэн: Claude Code (margad orhon-ий шаардлагаар)
+- Commit / PR: PR #1
+- Юу өөрчлөгдсөн: `docs/decisions/0003-microfrontend-chat-gate-otp.md` шинэ, `README.md`.
+- Яагаад: Эзэмшигч dynamic FE, micro front-end, хараалын үг блоклох, утгагүй chat-д token зарцуулахгүй хариулах, үгийн сан, OTP баталгаажуулалт, өгөгдлөө өөрсдөө хадгалахыг шаардсан. Figma mockup-ыг тусдаа ажлаар хийнэ.
+- Шалгасан: Код байхгүй.
+- Rollback хийх арга: энэ commit-ийг revert хийнэ.
+
 ### 2026-12-19 — Эзэмшигчийн шийдвэрүүдийг бүртгэсэн (0002)
 - Хэн: Claude Code (margad orhon-ий хариултаар)
 - Commit / PR: PR #1

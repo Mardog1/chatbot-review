@@ -39,7 +39,9 @@ Repo-д ажиллаж эхлэхээсээ өмнө [`AGENTS.md`](AGENTS.md)-г
 | API | p95 < 300 мс |
 | Төхөөрөмж | Эхлээд web, утаснаас хялбар (mobile-first, PWA) |
 | Нууцлал | Login, chat-ыг шифрлэлттэй, мессежийг log-д бичихгүй, chat 7 хоногийн дараа устна |
-| FE | Орчин үеийн загвар: Tailwind + shadcn/ui, dark mode |
+| FE | Dynamic, micro front-end (Next.js Multi-Zones), Tailwind + shadcn/ui, dark mode |
+| Бүртгэл | Email эсвэл утас OTP-оор заавал баталгаажуулна |
+| Chat хамгаалалт | Хараалын үг блоклох, утгагүй мессежид LLM-гүй хариулах (token хэмнэлт), rate limit |
 
 ## Архитектур (санал, v0.1)
 
