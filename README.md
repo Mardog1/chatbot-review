@@ -38,7 +38,7 @@ Repo-д ажиллаж эхлэхээсээ өмнө [`AGENTS.md`](AGENTS.md)-г
 | Bot-ын хурд | Эхний үг 1 сек дотор (streaming), бүтэн хариулт 3–5 сек |
 | API | p95 < 300 мс |
 | Төхөөрөмж | Эхлээд web, утаснаас хялбар (mobile-first, PWA) |
-| Нууцлал | Login, chat-ыг шифрлэлттэй, мессежийг log-д бичихгүй |
+| Нууцлал | Login, chat-ыг шифрлэлттэй, мессежийг log-д бичихгүй, chat 7 хоногийн дараа устна |
 | FE | Орчин үеийн загвар: Tailwind + shadcn/ui, dark mode |
 
 ## Архитектур (санал, v0.1)
@@ -68,6 +68,12 @@ Web client ──HTTPS / WebSocket──> API Gateway
 | Review | Review пост, upvote, сэтгэгдэл, feed, moderation, онооны дундаж |
 | Place | Газар, category, байршлаар хайх (PostGIS), review хийсэн/хийгдээгүй төлөв |
 | Ingestion | Нээлттэй эх сурвалжаас газрын мэдээлэл татах |
+
+## Шийдвэрлэгдсэн зүйлс
+
+TypeScript, Claude API (Haiku 5.5 санал), OpenStreetMap + Google, анхны хот Улаанбаатар, эхлээд
+зөвхөн web. 2 хүний баг тул эхний шатанд 3 deployable (`api`, `chat`, `ingestion`).
+Дэлгэрэнгүй: [`docs/decisions/0002-team-and-stack-decisions.md`](docs/decisions/0002-team-and-stack-decisions.md)
 
 ## Төлөвлөсөн технологи
 

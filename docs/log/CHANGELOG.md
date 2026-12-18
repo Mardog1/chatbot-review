@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — Эзэмшигчийн шийдвэрүүдийг бүртгэсэн (0002)
+- Хэн: Claude Code (margad orhon-ий хариултаар)
+- Commit / PR: PR #1
+- Юу өөрчлөгдсөн: `docs/decisions/0002-team-and-stack-decisions.md` шинэ, `0001`, `README.md` шинэчилсэн.
+- Яагаад: 2 хүний баг, TypeScript, Claude API, OSM + Google, УБ, зөвхөн web гэж шийдсэн. 2 хүнд 7 service ажиллуулах хэт хүнд тул 3 deployable болгосон. Хуулийн судалгааны дагуу chat-ыг 90 биш 7 хоног хадгална.
+- Шалгасан: Код байхгүй.
+- Rollback хийх арга: энэ commit-ийг revert хийнэ.
+
 ### 2026-12-19 — Үндсэн урсгал, чанар, нууцлалын шаардлага нэмсэн
 - Хэн: Claude Code (margad orhon-ий шаардлагаар)
 - Commit / PR: PR #1

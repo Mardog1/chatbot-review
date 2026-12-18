@@ -1,7 +1,7 @@
 # 0001 — Microservice архитектур v0.1
 
 - Огноо: 2026-12-19
-- Төлөв: Санал (эзэмшигч батлаагүй)
+- Төлөв: Санал (эзэмшигч батлаагүй). Эзэмшигчийн шийдвэрүүд: `0002-team-and-stack-decisions.md`
 - Хэн: Claude Code (margad orhon-ий хүсэлтээр)
 - Дэлгэрэнгүй баримт: [Review chatbot платформын microservice архитектур (v0.1)](https://claude.ai/artifact/BBXgkcEGHBA13yaVf6bmtG)
 
@@ -28,8 +28,8 @@
 - Хувийн мэдээлэл: Монгол Улсын Хүний хувийн мэдээлэл хамгаалах тухай хуулийн дагуу review
   цуглуулахаас өмнө consent авч хадгална.
 - Чанар: зэрэг 300 хэрэглэгч, bot-ын эхний үг 1 сек дотор (LLM streaming), API p95 < 300 мс,
-  mobile-first web (PWA). Chat мессежийг column-level шифрлэлтээр хадгалж, log-д бичихгүй, 90 хоногийн
-  дараа устгана. Review хадгалахаас өмнө хэрэглэгчид анхааруулж зөвшөөрөл авна.
+  mobile-first web (PWA). Chat мессежийг column-level шифрлэлтээр хадгалж, log-д бичихгүй, 7 хоногийн
+  дараа устгана (`0002`-ийг үз). Review хадгалахаас өмнө хэрэглэгчид анхааруулж зөвшөөрөл авна.
 - FE: Next.js + Tailwind + shadcn/ui, dark mode, MapLibre GL.
 - Бүх service Docker container, docker compose-оор local, CI-д E2E test (Playwright) заавал.
 
