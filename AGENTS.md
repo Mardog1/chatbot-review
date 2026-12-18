@@ -11,7 +11,14 @@ Chatbot газар санал болгож, review-г chat-аар цуглуул
 (auth, user, chat real time, review, place/category, ingestion), PostgreSQL, web frontend.
 Архитектурын төлөвлөгөө: `docs/decisions/0001-architecture-v0.1.md`.
 
-**Төлөв (2026-12-18):** хөгжүүлэлт хараахан эхлээгүй. Төлөвлөгөө батлагдахаас өмнө код бичихгүй.
+**Төлөв (2026-12-19):** 1-р шат (бүртгэл, OTP, нэвтрэлт, token) хийгдсэн. Ажиллуулах, тест хийх заавар `README.md`-д.
+
+## Код бичих дүрэм
+
+- Модуль бүр (`apps/api/src/modules/<нэр>`) өөрийн PostgreSQL schema-тай. Өөр модулийн хүснэгтэд шууд хандахгүй, interface эсвэл event ашиглана.
+- Шинэ migration: `apps/api/migrations/NNN_<нэр>.sql`, өмнөхийг засахгүй.
+- Нууц үг, token, OTP, chat-ын агуулгыг log-д бичихгүй.
+- Шинэ боломж бүрт `e2e/tests`-д E2E test нэмнэ.
 
 ## Заавал дагах дүрэм: бүртгэл хөтлөх
 

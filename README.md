@@ -103,6 +103,45 @@ Review цуглуулахаас өмнө хэрэглэгчээс зөвшөөр
 хамгаалах тухай хууль). Гадны эх сурвалжаас өгөгдөл зөвхөн тэдний үйлчилгээний нөхцөлийн дагуу
 албан ёсны API-аар авна.
 
-## Эхлүүлэх
+## Эхлүүлэх (local)
 
-Код бичигдсэний дараа local дээр ажиллуулах заавар энд нэмэгдэнэ.
+Шаардлага: Docker Desktop (асаалттай), git. Windows, macOS, Linux дээр адилхан.
+
+```bash
+git clone -b claude/project-thread-huwo5p https://github.com/Mardog1/chatbot-review.git
+cd chatbot-review
+docker compose up --build -d --wait
+```
+
+| Хаяг | Юу вэ |
+| --- | --- |
+| http://localhost:8080 | Апп (бүртгүүлэх, нэвтрэх) |
+| http://localhost:8025 | Mailpit: local дээр илгээсэн OTP захидлууд энд ирнэ |
+
+Зогсоох: `docker compose down` (өгөгдлийг устгах бол `docker compose down -v`).
+
+### E2E test
+
+Node 22 ба pnpm хэрэгтэй (`corepack enable`).
+
+```bash
+RATE_LIMIT_AUTH_PER_MIN=200 docker compose up --build -d --wait   # тестэд rate limit-ийг сулруулна
+pnpm install
+pnpm --filter e2e exec playwright install chromium
+pnpm e2e
+```
+
+PowerShell дээр: `$env:RATE_LIMIT_AUTH_PER_MIN="200"; docker compose up --build -d --wait`
+
+## Бүтэц
+
+```
+apps/api     Fastify + TypeScript: auth, users модуль (дараа нь place, review, chat ...)
+apps/web     Next.js (shell + account хуудсууд), Tailwind
+e2e          Playwright E2E test (утасны дэлгэцээр)
+docker-compose.yml   Traefik gateway, PostgreSQL, Redis, Mailpit
+```
+
+Одоогийн шат (1): email бүртгэл → 6 оронтой OTP → нэвтрэлт, RS256 JWT access token (15 мин),
+httpOnly refresh cookie (30 хоног, rotation + дахин ашиглалт илрүүлэх), `/users/me`, rate limit,
+security header. Утасны (SMS) OTP нь SMS үйлчилгээ сонгосны дараа нэмэгдэнэ.

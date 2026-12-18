@@ -16,6 +16,15 @@
 
 ---
 
+### 2026-12-19 — 1-р шат: бүртгэл, email OTP, нэвтрэлт, token, E2E
+- Хэн: Claude Code (margad orhon-ий хүсэлтээр)
+- Commit / PR: PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: pnpm monorepo (`apps/api`, `apps/web`, `e2e`), `docker-compose.yml` (Traefik, PostgreSQL 17, Redis 7, Mailpit), GitHub Actions CI (typecheck + E2E).
+- Яагаад: Эзэмшигч эхний шатыг хийж local дээр ажиллуулж үзүүлэхийг хүссэн. 0001–0006-ийн дагуу auth/users модулийг `api` deployable дотор хийсэн.
+- Шалгасан: `pnpm typecheck` амжилттай; `docker compose up --build -d --wait` бүх 6 container healthy; Playwright 12/12 test амжилттай (UI урсгал, refresh rotation, дахин ашиглалт илрүүлэх, CSRF, OTP түгжээ, validation, logout, JWKS, security header).
+- Мэдэгдэж буй хязгаар: SMS OTP хараахан байхгүй (үйлчилгээ сонгоогүй). Local дээр JWT түлхүүр API эхлэх бүрт шинээр үүснэ (production-д `JWT_PRIVATE_KEY` заавал). Тестэд `RATE_LIMIT_AUTH_PER_MIN=200` хэрэгтэй.
+- Rollback хийх арга: энэ commit-ийг revert хийнэ; өгөгдлийн сан шинэ тул migration буцаах шаардлагагүй (`docker compose down -v`).
+
 ### 2026-12-19 — Хурд, cache, хамгаалалтын давхарга (0006)
 - Хэн: Claude Code (margad orhon-ий шаардлагаар)
 - Commit / PR: PR #1

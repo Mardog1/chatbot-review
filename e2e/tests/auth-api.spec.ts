@@ -1,0 +1,110 @@
+import { expect, test, type APIRequestContext } from "@playwright/test";
+import { CSRF, readOtp, uniqueEmail } from "./helpers";
+
+async function verifiedUser(request: APIRequestContext) {
+  const email = uniqueEmail("api");
+  await request.post("/api/auth/register", { data: { email, password: "supersecret1", displayName: "Туяа" } });
+  const code = await readOtp(request, email);
+  const res = await request.post("/api/auth/verify", { data: { email, code } });
+  expect(res.status()).toBe(200);
+  const setCookie = res.headers()["set-cookie"] ?? "";
+  const rt = setCookie.match(/rt=([^;]+)/)?.[1];
+  return { email, accessToken: (await res.json()).accessToken as string, rt: rt! };
+}
+
+test("refresh cookie httpOnly, SameSite=Strict; /users/me access token-оор ажиллана", async ({ request }) => {
+  const email = uniqueEmail("cookie");
+  await request.post("/api/auth/register", { data: { email, password: "supersecret1" } });
+  const code = await readOtp(request, email);
+  const res = await request.post("/api/auth/verify", { data: { email, code } });
+  const cookie = res.headers()["set-cookie"];
+  expect(cookie).toMatch(/HttpOnly/i);
+  expect(cookie).toMatch(/SameSite=Strict/i);
+  expect(cookie).toMatch(/Path=\/api\/auth/);
+
+  const { accessToken } = await res.json();
+  const me = await request.get("/api/users/me", { headers: { authorization: `Bearer ${accessToken}` } });
+  expect(me.status()).toBe(200);
+  expect((await me.json()).displayName).toBe(email.split("@")[0]);
+});
+
+test("token-гүй эсвэл хуурамч token-оор /users/me 401", async ({ request }) => {
+  expect((await request.get("/api/users/me")).status()).toBe(401);
+  const bad = await request.get("/api/users/me", { headers: { authorization: "Bearer abc.def.ghi" } });
+  expect(bad.status()).toBe(401);
+});
+
+test("refresh rotation: хуучин refresh token дахин ашиглавал бүх session хүчингүй", async ({ playwright }) => {
+  const ctx = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL });
+  const { rt } = await verifiedUser(ctx);
+  const plain = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL });
+  const call = (token: string) => plain.post("/api/auth/refresh", { headers: { ...CSRF, cookie: `rt=${token}` } });
+
+  const first = await call(rt);
+  expect(first.status()).toBe(200);
+  const rt2 = first.headers()["set-cookie"]!.match(/rt=([^;]+)/)![1]!;
+
+  // Хуучин token-ийг дахин ашиглах = хулгайлагдсан гэж үзнэ
+  expect((await call(rt)).status()).toBe(401);
+  // Үүний дараа шинэ token ч ажиллахгүй
+  expect((await call(rt2)).status()).toBe(401);
+  await ctx.dispose();
+  await plain.dispose();
+});
+
+test("CSRF header-гүй refresh татгалзана", async ({ request }) => {
+  const { rt } = await verifiedUser(request);
+  const res = await request.post("/api/auth/refresh", { headers: { cookie: `rt=${rt}` } });
+  expect(res.status()).toBe(403);
+});
+
+test("баталгаажсан email-ээр дахин бүртгүүлэх боломжгүй, баталгаажаагүй нь нэвтрэх боломжгүй", async ({ request }) => {
+  const { email } = await verifiedUser(request);
+  expect((await request.post("/api/auth/register", { data: { email, password: "anotherpass1" } })).status()).toBe(409);
+
+  const email2 = uniqueEmail("nov");
+  await request.post("/api/auth/register", { data: { email: email2, password: "supersecret1" } });
+  const login = await request.post("/api/auth/login", { data: { email: email2, password: "supersecret1" } });
+  expect(login.status()).toBe(403);
+  expect((await login.json()).error).toBe("email_not_verified");
+});
+
+test("OTP 5 удаа буруу оруулбал түгжигдэнэ", async ({ request }) => {
+  const email = uniqueEmail("otp");
+  await request.post("/api/auth/register", { data: { email, password: "supersecret1" } });
+  const code = await readOtp(request, email);
+  const wrong = code === "111111" ? "222222" : "111111";
+  for (let i = 0; i < 5; i++) {
+    expect((await request.post("/api/auth/verify", { data: { email, code: wrong } })).status()).toBe(400);
+  }
+  const locked = await request.post("/api/auth/verify", { data: { email, code } });
+  expect(locked.status()).toBe(429);
+});
+
+test("буруу оролт 400, нууц үг 8-аас богино бол татгалзана", async ({ request }) => {
+  const res = await request.post("/api/auth/register", { data: { email: "not-an-email", password: "short" } });
+  expect(res.status()).toBe(400);
+  expect((await res.json()).fields).toEqual(expect.arrayContaining(["email", "password"]));
+});
+
+test("logout дараа refresh ажиллахгүй", async ({ request }) => {
+  const { rt } = await verifiedUser(request);
+  const out = await request.post("/api/auth/logout", { headers: { ...CSRF, cookie: `rt=${rt}` } });
+  expect(out.status()).toBe(204);
+  expect((await request.post("/api/auth/refresh", { headers: { ...CSRF, cookie: `rt=${rt}` } })).status()).toBe(401);
+});
+
+test("JWKS public key нийтлэгдсэн, private хэсэг байхгүй", async ({ request }) => {
+  const res = await request.get("/api/.well-known/jwks.json");
+  const { keys } = await res.json();
+  expect(keys[0].kty).toBe("RSA");
+  expect(keys[0].d).toBeUndefined();
+});
+
+test("security header-үүд", async ({ request }) => {
+  const web = await request.get("/login");
+  expect(web.headers()["x-frame-options"]).toBe("DENY");
+  expect(web.headers()["x-powered-by"]).toBeUndefined();
+  const api = await request.get("/api/healthz");
+  expect(api.headers()["x-content-type-options"]).toBe("nosniff");
+});
