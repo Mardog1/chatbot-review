@@ -27,6 +27,10 @@
   татахгүй (Groups API 2024 онд хаагдсан), гараар/түншээр оруулах.
 - Хувийн мэдээлэл: Монгол Улсын Хүний хувийн мэдээлэл хамгаалах тухай хуулийн дагуу review
   цуглуулахаас өмнө consent авч хадгална.
+- Чанар: зэрэг 300 хэрэглэгч, bot-ын эхний үг 1 сек дотор (LLM streaming), API p95 < 300 мс,
+  mobile-first web (PWA). Chat мессежийг column-level шифрлэлтээр хадгалж, log-д бичихгүй, 90 хоногийн
+  дараа устгана. Review хадгалахаас өмнө хэрэглэгчид анхааруулж зөвшөөрөл авна.
+- FE: Next.js + Tailwind + shadcn/ui, dark mode, MapLibre GL.
 - Бүх service Docker container, docker compose-оор local, CI-д E2E test (Playwright) заавал.
 
 ## Авч үзсэн хувилбарууд

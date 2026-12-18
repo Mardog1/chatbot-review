@@ -6,7 +6,8 @@ repo-д ажиллаж эхлэхээсээ өмнө уншина. Бусад AI
 
 ## Төсөл
 
-Харилцагчаас chat-аар дамжуулан газрын review цуглуулах платформ. Microservice backend
+Монголчуудад зориулсан Reddit шиг платформ: газруудын мэдээлэл, review-г амар, хурдан авах.
+Chatbot газар санал болгож, review-г chat-аар цуглуулна. Microservice backend
 (auth, user, chat real time, review, place/category, ingestion), PostgreSQL, web frontend.
 Архитектурын төлөвлөгөө: `docs/decisions/0001-architecture-v0.1.md`.
 
