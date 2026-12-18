@@ -46,6 +46,8 @@ Repo-д ажиллаж эхлэхээсээ өмнө [`AGENTS.md`](AGENTS.md)-г
 | FE | Dynamic, micro front-end (Next.js Multi-Zones), Tailwind + shadcn/ui, dark mode |
 | Бүртгэл | Email эсвэл утас OTP-оор заавал баталгаажуулна |
 | Review-ийн нэр | Нэрээ харуулах эсвэл нууцлах (anonymous) сонголт review бүрт |
+| Хурд | Pagination, CDN, Redis cache, Lighthouse + k6 budget CI-д (утсаар < 2 сек) |
+| Хамгаалалт | WAF, rate limit, Turnstile, security header, CI-д dependency/secret/image scan, OWASP ZAP |
 | Chat хамгаалалт | Хараалын үг блоклох, утгагүй мессежид LLM-гүй хариулах (token хэмнэлт), rate limit |
 
 ## Архитектур (санал, v0.1)

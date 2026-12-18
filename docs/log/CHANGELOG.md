@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — Хурд, cache, хамгаалалтын давхарга (0006)
+- Хэн: Claude Code (margad orhon-ий шаардлагаар)
+- Commit / PR: PR #1
+- Юу өөрчлөгдсөн: `docs/decisions/0006-performance-cache-security.md` шинэ, `README.md`.
+- Яагаад: Эзэмшигч хэт их өгөгдлөөр удаашрахаас зайлсхийх, cache, хурд, хамгаалалтыг сайжруулахыг хүссэн.
+- Шалгасан: Код байхгүй.
+- Rollback хийх арга: энэ commit-ийг revert хийнэ.
+
 ### 2026-12-19 — Battle ба зүйлсийн ерөнхий загвар (0005)
 - Хэн: Claude Code (margad orhon-ий санаагаар)
 - Commit / PR: PR #1
