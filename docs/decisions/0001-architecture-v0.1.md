@@ -1,0 +1,35 @@
+# 0001 — Microservice архитектур v0.1
+
+- Огноо: 2026-12-19
+- Төлөв: Санал (эзэмшигч батлаагүй)
+- Хэн: Claude Code (margad orhon-ий хүсэлтээр)
+- Дэлгэрэнгүй баримт: [Review chatbot платформын microservice архитектур (v0.1)](https://claude.ai/artifact/BBXgkcEGHBA13yaVf6bmtG)
+
+## Нөхцөл байдал
+Харилцагчаас chat-аар газрын review цуглуулах платформ. Нэвтрэлт, token, real time chat заавал.
+Ирээдүйд томрох тул технологийг хатуу уяхгүй, deploy ба update хялбар байх ёстой.
+
+## Шийдвэр
+- Service-үүд: API Gateway, Auth, User, Chat (WebSocket), Review, Place/Category, Ingestion.
+  Notification дараагийн шатанд.
+- PostgreSQL: нэг cluster, service бүрт тусдаа schema + DB role. Place-д PostGIS.
+- Auth: RS256 JWT access token (15 мин) + httpOnly cookie доторх refresh token (30 хоног, rotation).
+  Service бүр JWKS-ээр өөрөө шалгана.
+- Real time: Chat service + Redis pub/sub, хэвтээ тэлэлттэй.
+- Service хооронд: event (NATS JetStream, outbox pattern), шаардлагатай үед дотоод REST.
+  Bus-ийг interface-ээр дамжуулж Kafka руу солих боломжтой.
+- Ingestion: Google Places API (албан ёсны, нөхцөлийн дагуу), Facebook group-ийг автоматаар
+  татахгүй (Groups API 2024 онд хаагдсан), гараар/түншээр оруулах.
+- Хувийн мэдээлэл: Монгол Улсын Хүний хувийн мэдээлэл хамгаалах тухай хуулийн дагуу review
+  цуглуулахаас өмнө consent авч хадгална.
+- Бүх service Docker container, docker compose-оор local, CI-д E2E test (Playwright) заавал.
+
+## Авч үзсэн хувилбарууд
+- Monolith: эхлэхэд хурдан ч эзэмшигч microservice-ийг шаардсан.
+- Service бүрт тусдаа DB instance: эхний үед зардал, ажиллуулалт өндөр. Schema-аар тусгаарлаад
+  дараа нь салгана.
+- Kafka: эхний ачаалалд хэт хүнд.
+
+## Үр дагавар
+Эхний шатанд 7 service-ийг нэг жижиг баг ажиллуулна. Ачаалал өсөхөд schema-г тусдаа instance
+руу, NATS-ыг Kafka руу кодын логик өөрчлөхгүй шилжүүлнэ.
