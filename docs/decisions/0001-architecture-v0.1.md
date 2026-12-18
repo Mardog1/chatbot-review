@@ -17,6 +17,9 @@
 - PostgreSQL: нэг cluster, service бүрт тусдаа schema + DB role. Place-д PostGIS.
 - Auth: RS256 JWT access token (15 мин) + httpOnly cookie доторх refresh token (30 хоног, rotation).
   Service бүр JWKS-ээр өөрөө шалгана.
+- Chatbot: Chat service доторх Assistant модуль. LLM (adapter-аар солих боломжтой) хэрэглэгчийн
+  хүсэлтээс category, зай, онооны шүүлтүүр гаргаж Place service-ийн байршлын хайлтыг tool болгон
+  дуудна. LLM зөвхөн буцсан газруудаас санал болгоно. Байршлыг хадгалахгүй.
 - Real time: Chat service + Redis pub/sub, хэвтээ тэлэлттэй.
 - Service хооронд: event (NATS JetStream, outbox pattern), шаардлагатай үед дотоод REST.
   Bus-ийг interface-ээр дамжуулж Kafka руу солих боломжтой.

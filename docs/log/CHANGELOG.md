@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — Chatbot-ын байршилд суурилсан санал болголт нэмсэн
+- Хэн: Claude Code (margad orhon-ий жишээгээр)
+- Commit / PR: PR #1
+- Юу өөрчлөгдсөн: `README.md`, `docs/decisions/0001-architecture-v0.1.md`
+- Яагаад: Эзэмшигчийн жишээ: "надад ойр өндөр review-тэй хоолны газар өг" гэхэд chatbot санал болгоно. Үүнд LLM + Place service-ийн байршлын хайлт хэрэгтэй.
+- Шалгасан: Код байхгүй.
+- Rollback хийх арга: энэ commit-ийг revert хийнэ.
+
 ### 2026-12-19 — Гол санааг Reddit шиг community болгож тодруулсан
 - Хэн: Claude Code (margad orhon-ий тодруулгаар)
 - Commit / PR: PR #1, branch `claude/project-thread-huwo5p`
