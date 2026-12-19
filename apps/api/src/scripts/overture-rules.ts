@@ -1,0 +1,167 @@
+// Overture Places-ийн бичлэгийг манай ангилалд буулгах, чанаргүйг шүүх дүрэм (decision 0013).
+// Overture Places нь ихэнхдээ Meta (Facebook хуудас)-аас, мөн Microsoft, Foursquare, AllThePlaces-аас бүрддэг.
+import type { Category } from "../modules/places/service.js";
+import { sameName } from "../modules/places/merge.js";
+import { BEAUTY_NAME, isKaraokeName } from "./name-rules.js";
+
+export interface OvertureRecord {
+  id: string;
+  name: string;
+  basicCategory: string | null;
+  hierarchy: string[];
+  confidence: number;
+  lat: number;
+  lng: number;
+  address: string | null;
+  phone: string | null;
+  website: string | null;
+  closed: boolean;
+}
+
+const MAP: Record<string, Category> = {
+  restaurant: "food",
+  casual_eatery: "food",
+  fast_food_restaurant: "food",
+  food_and_drink: "food",
+  cafe: "cafe",
+  coffee_shop: "cafe",
+  non_alcoholic_beverage_venue: "cafe",
+  smoothie_juice_bar: "cafe",
+  bar: "bar",
+  lounge: "bar",
+  dance_club: "bar",
+  brewery: "bar",
+  alcoholic_beverage_venue: "bar",
+  nightlife_venue: "bar",
+  movie_theater: "cinema",
+  gas_station: "fuel",
+  pharmacy_and_drug_store: "pharmacy",
+  personal_or_beauty_service: "beauty",
+  personal_care_and_beauty_store: "beauty",
+  wellness_service: "beauty",
+  gym: "gym",
+  sport_or_fitness_facility: "gym",
+  fitness_studio: "gym",
+  swimming_pool: "gym",
+  skating_rink: "gym",
+  hospital: "health",
+  health_care: "health",
+  dental_clinic: "health",
+  diagnostics_imaging_or_lab_service: "health",
+  reproductive_perinatal_and_womens_care: "health",
+  surgery: "health",
+  medical_service: "health",
+  specialized_health_care: "health",
+  outpatient_care_facility: "health",
+  vision_or_eye_care_clinic: "health",
+  behavioral_or_mental_health_clinic: "health",
+  pediatric_clinic: "health",
+  primary_care_or_general_clinic: "health",
+  emergency_or_urgent_care_facility: "health",
+  physical_medicine_and_rehabilitation: "health",
+  specialized_medical_facility: "health",
+  automotive_service: "auto",
+  vehicle_service: "auto",
+  vehicle_parts_store: "auto",
+  bank_or_credit_union: "bank",
+  atm: "bank",
+  gaming_venue: "game",
+  arcade: "game",
+  laundry_service: "service",
+  printing_service: "service",
+  shipping_or_delivery_service: "service",
+  technical_service: "service",
+  animal_or_pet_service: "service",
+};
+
+/** Chat-ын дэд төрөл (SUBTYPES) OSM-ийн tag-аар ажилладаг тул ижил утгаа өгнө. */
+const OSM_KIND: Record<string, string> = {
+  dental_clinic: "dentist",
+  laundry_service: "laundry",
+  printing_service: "copyshop",
+  swimming_pool: "swimming_pool",
+  dance_club: "nightclub",
+  gaming_venue: "internet_cafe",
+  electronics_store: "electronics",
+  convenience_store: "convenience",
+  food_and_beverage_store: "supermarket",
+  superstore: "supermarket",
+  warehouse_club_store: "supermarket",
+  vehicle_parts_store: "car_parts",
+  atm: "atm",
+};
+
+/** places.kind: OSM-той ижил утга, эсвэл Overture basic_category. */
+export const overtureKind = (r: Pick<OvertureRecord, "name" | "basicCategory">): string | null =>
+  isKaraokeName(r.name) ? "karaoke_box" : r.basicCategory ? (OSM_KIND[r.basicCategory] ?? r.basicCategory) : null;
+
+/** Дэлгүүр: shopping/* (машины худалдаа, бөөний худалдаанаас бусад). */
+const SHOP_EXCLUDE = new Set(["vehicle_dealer", "auto_dealer"]);
+
+/** Хаяггүй онлайн дэлгүүр, хүргэлт: бодит очих газар биш. */
+const ONLINE = /online|онлайн|onlain|onlayn|\bshop\s*\.?mn\b|\.mn\b|хүргэлт|delivery|захиалгаар/i;
+
+export function overtureCategory(r: Pick<OvertureRecord, "name" | "basicCategory" | "hierarchy">): Category | null {
+  if (isKaraokeName(r.name)) return "karaoke";
+  const top = r.hierarchy[0];
+  let c: Category | null = (r.basicCategory && MAP[r.basicCategory]) || null;
+  if (!c && top === "shopping" && !SHOP_EXCLUDE.has(r.basicCategory ?? "") && !r.hierarchy.includes("vehicle_dealer")) c = "shop";
+  if (!c) return null;
+  if ((c === "pharmacy" || c === "shop" || c === "food") && BEAUTY_NAME.test(r.name)) return "beauty";
+  return c;
+}
+
+/** Бодит газар гэж үзэх эсэх: итгэлцүүр, хаагдаагүй, онлайн биш. */
+export function keepRecord(r: OvertureRecord, minConfidence: number): boolean {
+  return !r.closed && r.confidence >= minConfidence && r.name.trim().length >= 2 && !ONLINE.test(r.name);
+}
+
+/**
+ * Хаяг нь тодорхойгүй Facebook хуудсууд хот/дүүргийн төв цэг дээр овоороод байдаг (жишээ нь 494 газар нэг цэгт).
+ * Яг ижил координаттай `limit`-ээс олон газрыг байршил нь итгэлгүй гэж хасна.
+ */
+export function dropPiledPoints<T extends { lat: number; lng: number }>(list: T[], limit = 3): T[] {
+  const key = (r: T) => `${r.lat.toFixed(5)},${r.lng.toFixed(5)}`;
+  const n = new Map<string, number>();
+  for (const r of list) n.set(key(r), (n.get(key(r)) ?? 0) + 1);
+  return list.filter((r) => (n.get(key(r)) ?? 0) <= limit);
+}
+
+/** Overture дотроо давхардсан (нэг хуудас 2 удаа): ижил нэр, 100 м дотор бол итгэлцүүр өндрийг нь үлдээнэ. */
+export function dedupeOverture<T extends { name: string; lat: number; lng: number; confidence: number }>(list: T[]): T[] {
+  const sorted = [...list].sort((a, b) => b.confidence - a.confidence);
+  const kept: T[] = [];
+  const grid = new Map<string, T[]>();
+  const cell = (lat: number, lng: number) => `${Math.floor(lat / 0.001)},${Math.floor(lng / 0.0015)}`;
+  for (const r of sorted) {
+    const cLat = Math.floor(r.lat / 0.001);
+    const cLng = Math.floor(r.lng / 0.0015);
+    let dup = false;
+    for (let i = -1; i <= 1 && !dup; i++)
+      for (let j = -1; j <= 1 && !dup; j++)
+        dup = (grid.get(`${cLat + i},${cLng + j}`) ?? []).some((k) => sameName(k.name, r.name));
+    if (dup) continue;
+    kept.push(r);
+    const c = cell(r.lat, r.lng);
+    grid.set(c, [...(grid.get(c) ?? []), r]);
+  }
+  return kept;
+}
+
+/** "+97699112233" → "9911 2233". */
+export function formatPhone(p: string | null): string | null {
+  if (!p) return null;
+  const d = p.replace(/[^\d]/g, "").replace(/^976/, "");
+  return d.length === 8 ? `${d.slice(0, 4)} ${d.slice(4)}` : p.trim();
+}
+
+/** Зөвхөн http(s) холбоос (javascript: гэх мэтийг хаана). */
+export function safeWebsite(u: string | null): string | null {
+  if (!u) return null;
+  try {
+    const url = new URL(u.trim());
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}

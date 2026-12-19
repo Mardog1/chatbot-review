@@ -1,4 +1,5 @@
 import type { Db } from "../../db.js";
+import { distanceM, MERGE_RADIUS_M, sameName } from "./merge.js";
 
 export const CATEGORIES = ["food", "cafe", "fuel", "beauty", "cinema", "shop", "pharmacy", "gym", "bar", "health", "auto", "bank", "service", "game", "karaoke"] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -16,6 +17,8 @@ export interface Place {
   open24: boolean;
   /** Цаг нь бүртгэлгүй, сүлжээний нэрээр (GS25, CU) 24 цаг гэж таамагласан. */
   open24Assumed: boolean;
+  phone?: string | null;
+  website?: string | null;
 }
 
 export interface PlaceInput {
@@ -30,6 +33,16 @@ export interface PlaceInput {
   /** OSM tag-ийн утга (dentist, car_wash ...). */
   kind?: string | null;
   openingHours?: string | null;
+  phone?: string | null;
+  website?: string | null;
+  /** Эх сурвалжийн итгэлцүүр (Overture confidence 0..1). */
+  confidence?: number | null;
+}
+
+/** Эх сурвалжийн бичлэг бүр (газрын хуудсанд "Мэдээллийн эх сурвалж"-д). */
+export interface PlaceSource {
+  source: string;
+  sourceId: string;
 }
 
 interface Row {
@@ -42,6 +55,8 @@ interface Row {
   attribution: string | null;
   opening_hours?: string | null;
   distance_m?: number | null;
+  phone?: string | null;
+  website?: string | null;
 }
 
 const toPlace = (r: Row): Place => ({
@@ -55,6 +70,7 @@ const toPlace = (r: Row): Place => ({
   open24: isOpen24(r.opening_hours ?? null, r.name),
   open24Assumed: isOpen24(r.opening_hours ?? null, r.name) && !isOpen24(r.opening_hours ?? null, ""),
   ...(r.distance_m != null ? { distanceM: Math.round(r.distance_m) } : {}),
+  ...(r.phone !== undefined ? { phone: r.phone, website: r.website ?? null } : {}),
 });
 
 // Haversine (метр). ~300 хэрэглэгч, UB-ийн хэдэн мянган газарт PostGIS шаардлагагүй;
@@ -81,10 +97,18 @@ const OPEN24_SQL = `replace(lower(coalesce(opening_hours, '')), ' ', '') IN ('24
 const likeSafe = (s: string) => [...s.toLowerCase()].filter((c) => c !== "%" && c !== "_" && c !== "\\").join("");
 
 export function createPlacesService(db: Db) {
-  return {
+  const recordSource = (placeId: string, p: PlaceInput) =>
+    db.query(
+      `INSERT INTO places.place_sources (source, source_id, place_id, name, lat, lng, confidence, raw_category, seen_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8, now())
+       ON CONFLICT (source, source_id) DO UPDATE SET place_id = EXCLUDED.place_id, name = EXCLUDED.name, lat = EXCLUDED.lat,
+         lng = EXCLUDED.lng, confidence = EXCLUDED.confidence, raw_category = EXCLUDED.raw_category, seen_at = now()`,
+      [p.source, p.sourceId, placeId, p.name, p.lat, p.lng, p.confidence ?? null, p.kind ?? null],
+    );
+  const svc = {
     /** Зөвхөн E2E (E2E_SEED): өмнөх ажиллуулалтаас үлдсэн туршилтын газрыг (source='test') цэвэрлэнэ. */
     async removeTestPlaces(): Promise<number> {
-      const r = await db.query("DELETE FROM places.places WHERE source = 'test'");
+      const r = await db.query("DELETE FROM places.places WHERE source IN ('test', 'test-overture')");
       return r.rowCount ?? 0;
     },
     async upsert(p: PlaceInput): Promise<string> {
@@ -97,11 +121,64 @@ export function createPlacesService(db: Db) {
          RETURNING id`,
         [p.source, p.sourceId, p.name, p.category, p.lat, p.lng, p.address ?? null, p.attribution ?? null, p.kind ?? null, p.openingHours ?? null],
       );
-      return r.rows[0]!.id;
+      const id = r.rows[0]!.id;
+      if (p.phone || p.website) {
+        await db.query("UPDATE places.places SET phone = coalesce($2, phone), website = coalesce($3, website) WHERE id = $1", [id, p.phone ?? null, p.website ?? null]);
+      }
+      await recordSource(id, p);
+      return id;
     },
 
+    /**
+     * Өөр эх сурвалжийн (Overture) газрыг санд нэгтгэнэ (decision 0013):
+     * 150 м дотор нэр нь тохирох газар байвал түүнд холбож, хоосон утас/вэб/хаягийг нөхнө;
+     * үгүй бол шинэ газар болгон нэмнэ. Дахин import хийхэд өмнөх холбоосоо ашиглана.
+     */
+    async mergeExternal(p: PlaceInput): Promise<{ id: string; merged: boolean; isNew: boolean }> {
+      const prev = await db.query<{ place_id: string; own: boolean }>(
+        `SELECT s.place_id, (p.source = s.source AND p.source_id = s.source_id) AS own
+         FROM places.place_sources s JOIN places.places p ON p.id = s.place_id WHERE s.source = $1 AND s.source_id = $2`,
+        [p.source, p.sourceId],
+      );
+      if (prev.rows[0]?.own) return { id: await svc.upsert(p), merged: false, isNew: false };
+      let target = prev.rows[0]?.place_id ?? null;
+      if (!target) {
+        const d = MERGE_RADIUS_M / 111_320;
+        const dLng = d / Math.cos((p.lat * Math.PI) / 180);
+        const near = await db.query<{ id: string; name: string; lat: number; lng: number }>(
+          `SELECT id, name, lat, lng FROM places.places
+           WHERE lat BETWEEN $1 AND $2 AND lng BETWEEN $3 AND $4 AND NOT (source = $5)`,
+          [p.lat - d, p.lat + d, p.lng - dLng, p.lng + dLng, p.source],
+        );
+        const best = near.rows
+          .map((c) => ({ ...c, dist: distanceM(p.lat, p.lng, c.lat, c.lng) }))
+          .filter((c) => c.dist <= MERGE_RADIUS_M && sameName(c.name, p.name))
+          .sort((a, b) => a.dist - b.dist)[0];
+        target = best?.id ?? null;
+      }
+      if (!target) return { id: await svc.upsert(p), merged: false, isNew: true };
+      // Үндсэн мэдээлэл (нэр, ангилал, байршил) нь анхны эх сурвалжаас; зөвхөн хоосон талбарыг нөхнө.
+      await db.query(
+        `UPDATE places.places SET phone = coalesce(phone, $2), website = coalesce(website, $3), address = coalesce(address, $4),
+           opening_hours = coalesce(opening_hours, $5), updated_at = now() WHERE id = $1`,
+        [target, p.phone ?? null, p.website ?? null, p.address ?? null, p.openingHours ?? null],
+      );
+      await recordSource(target, p);
+      return { id: target, merged: true, isNew: !prev.rows[0] };
+    },
+
+    /** Газрын эх сурвалжууд (газрын хуудсанд лицензийн дурдлага харуулахад). */
+    async sources(id: string): Promise<PlaceSource[]> {
+      const r = await db.query<{ source: string; source_id: string }>(
+        "SELECT source, source_id FROM places.place_sources WHERE place_id = $1 ORDER BY source",
+        [id],
+      );
+      return r.rows.map((x) => ({ source: x.source, sourceId: x.source_id }));
+    },
+
+
     async get(id: string): Promise<Place | null> {
-      const r = await db.query<Row>("SELECT id, name, category, lat, lng, address, attribution, opening_hours FROM places.places WHERE id = $1", [id]);
+      const r = await db.query<Row>("SELECT id, name, category, lat, lng, address, attribution, opening_hours, phone, website FROM places.places WHERE id = $1", [id]);
       return r.rows[0] ? toPlace(r.rows[0]) : null;
     },
 
@@ -168,6 +245,7 @@ export function createPlacesService(db: Db) {
       return r.rows.map(toPlace);
     },
   };
+  return svc;
 }
 
 export type PlacesService = ReturnType<typeof createPlacesService>;

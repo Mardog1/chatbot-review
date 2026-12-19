@@ -16,6 +16,20 @@
 
 ---
 
+### 2026-12-19 — Өөрийн газрын сан: Overture Places-ийг OSM-тэй нэгтгэх import
+- Хэн: Claude Code
+- Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн:
+  - Migration `009_place_sources.sql`: `places.place_sources` (эх сурвалж бүрийн бичлэг), `places.places.phone`, `website`; одоогийн газрыг backfill.
+  - API: `places.mergeExternal()` (150 м дотор нэр тохирвол нэгтгэж хоосон талбарыг нөхнө), `upsert` эх сурвалжийг бүртгэнэ; `GET /places/:id` → `sources`, `phone`, `website`. `POST /dev/places-merge` (зөвхөн E2E_SEED).
+  - `scripts/import-overture.ts` (+ `overture-rules.ts`, `name-rules.ts`): Overture S3 GeoParquet-аас УБ-ын хэсгийг уншина; confidence ≥ 0.5, онлайн дэлгүүр, нэг цэгт овоорсон байршил, манай ангилалд ороогүйг хасна. Шинэ dependency: `hyparquet`, `hyparquet-compressors`.
+  - OSM import утас/вэб tag-ийг хадгална.
+  - Web: газрын хуудсанд утас (tel:), вэб, эх сурвалж бүрийн лицензийн холбоос; нүүр, зураг, chat самбарт Overture дурдлага.
+  - E2E: `place-sources.spec.ts`. Нийт 70.
+- Яагаад: Эзэмшигч бүх газрын мэдээлэлтэй өөрийн сан хүссэн, "OSM + Overture" сонгосон (decision 0013).
+- Шалгасан: sandbox-д 2026-12-16.0 release-ээс 22 083 → 4 711 газар хоосон DB-д импортлогдсон (3 906 утастай), дахин ажиллуулахад тоо өөрчлөгдөөгүй; E2E 69 + шинэ тест ногоон.
+- Rollback хийх арга: `DELETE FROM places.places WHERE source='overture'` (review-тэй газрыг эхлээд шалга); код буцаахад migration 009 үлдэж болно (нэмэлт хүснэгт, багана л).
+
 ### 2026-12-19 — Chat толгой бүтэн өргөнтэй; баруун самбарын газрууд холбоостой; E2E эхэнд туршилтын газрыг цэвэрлэнэ
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`

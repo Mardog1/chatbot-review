@@ -110,7 +110,7 @@ export function PlaceMap({ places, me, height = 260, zoom = 15, from }: Props) {
           </Map>
         </div>
       </APIProvider>
-      <p className="px-3 py-1.5 text-[10px] text-zinc-400">Газрын мэдээлэл © OpenStreetMap contributors (ODbL)</p>
+      <p className="px-3 py-1.5 text-[10px] text-zinc-400">Газрын мэдээлэл © OpenStreetMap contributors (ODbL), © Overture Maps Foundation</p>
     </div>
   );
 }

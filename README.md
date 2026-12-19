@@ -142,6 +142,19 @@ docker compose restart api
 
 Overpass 502/504 өгвөл script өөрөө давтана; зөвхөн нэгийг нь татах бол `-e ONLY=areas` эсвэл `-e ONLY=places`.
 
+### Газрын санг нэмэх (Overture Maps Places)
+
+OSM import-ийн **дараа** ажиллуулна. Overture-ийн нээлттэй өгөгдлөөс (CDLA-Permissive-2.0) УБ-ын газруудыг татаж,
+OSM-д байгаа газартай таарвал (нэр төстэй, 150 м дотор) нэгтгэж утас, вэб, хаягийг нөхнө, таарахгүйг шинээр нэмнэ
+(`docs/decisions/0013`). Сар бүр шинэ release гардаг; дахин ажиллуулахад давхардахгүй.
+
+```bash
+docker compose exec api node dist/scripts/import-overture.js
+# зөвхөн тоог харах: docker compose exec -e DRY_RUN=1 api node dist/scripts/import-overture.js
+```
+
+Тохиргоо: `OVERTURE_RELEASE` (анхдагч хамгийн сүүлийнх), `OVERTURE_MIN_CONFIDENCE` (анхдагч 0.5).
+
 ### Газрын зураг
 
 Анхдагчаар нээлттэй зураг (MapLibre + OpenFreeMap, OpenStreetMap өгөгдөл) ашиглана: key, төлбөр хэрэггүй.

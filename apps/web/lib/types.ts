@@ -16,6 +16,10 @@ export interface Place {
   rating: Rating | null;
   open24?: boolean;
   open24Assumed?: boolean;
+  phone?: string | null;
+  website?: string | null;
+  /** Мэдээллийн эх сурвалж: "osm", "overture" (газрын хуудсанд). */
+  sources?: string[];
 }
 export interface Review {
   id: string;

@@ -63,7 +63,9 @@ export async function placesRoutes(
     if (!place) return reply.code(404).send({ error: "not_found" });
     const [withRating] = await withStats([place]);
     const reviews = await opts.reviews.feed({ placeId: id, viewer: req.accountId, limit: 20 });
-    return { place: withRating, reviews };
+    // Газрын мэдээлэл аль нээлттэй эх сурвалжаас ирснийг лицензийн дагуу дурдана (decision 0013).
+    const sources = [...new Set((await opts.places.sources(id)).map((s) => s.source))];
+    return { place: { ...withRating, sources }, reviews };
   });
 
   // Зөвхөн E2E тестэд: E2E_SEED=true үед л бүртгэгдэнэ (production-д хэзээ ч асаахгүй).
@@ -73,6 +75,13 @@ export async function placesRoutes(
       const id = await opts.places.upsert({ ...p, source: "test", attribution: "E2E test" });
       opts.areas.invalidate();
       return reply.code(201).send({ id });
+    });
+    // Overture import-ийн нэгтгэх логикийг E2E-д шалгах (интернэтгүй): нэг бичлэгийг mergeExternal-аар оруулна.
+    app.post("/dev/places-merge", async (req, reply) => {
+      const p = DevPlace.extend({ source: z.literal("test-overture"), phone: z.string().max(40).optional(), website: z.string().max(200).optional() }).parse(req.body);
+      const res = await opts.places.mergeExternal({ ...p, attribution: "E2E test" });
+      opts.areas.invalidate();
+      return reply.code(201).send(res);
     });
     // Suite эхлэхэд (e2e/global-setup.ts): хуучин туршилтын газар шинэ тестэд саад болохгүй (INCIDENTS 2026-12-19).
     app.post("/dev/reset-test-places", async () => {

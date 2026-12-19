@@ -7,6 +7,7 @@ import { createDb, migrate } from "../db.js";
 import { createAreasService } from "../modules/places/areas.js";
 import { createPlacesService, type Category } from "../modules/places/service.js";
 import { join } from "node:path";
+import { BEAUTY_NAME, isKaraokeName } from "./name-rules.js";
 
 const OVERPASS = process.env.OVERPASS_URL ?? "https://overpass-api.de/api/interpreter";
 // Улаанбаатарын ойролцоох хүрээ (south, west, north, east).
@@ -73,10 +74,7 @@ interface El {
 }
 
 /** Нэрээр нь тодорхой: караоке нь OSM-д ихэвчлэн bar/nightclub гэж бүртгэгдсэн. */
-const isKaraoke = (t: Record<string, string>) => /karaoke|карао?кэ|караоке/i.test(`${t.name ?? ""} ${t["name:mn"] ?? ""}`);
-
-/** OSM-д буруу tag-тай (жишээ нь amenity=pharmacy) ч нэр нь илт гоо сайхны газар: "Шүүдэр үсчин маникюр". */
-const BEAUTY_NAME = /үсчин|маникюр|педикюр|салон|гоо сайхны салон|hair|nail|salon|barber/i;
+const isKaraoke = (t: Record<string, string>) => isKaraokeName(`${t.name ?? ""} ${t["name:mn"] ?? ""}`);
 
 function categoryOf(t: Record<string, string>): Category | null {
   const c = categoryOfTags(t);
@@ -201,6 +199,8 @@ async function main() {
       attribution: "© OpenStreetMap contributors (ODbL)",
       kind: isKaraoke(t) ? "karaoke_box" : t.sport === "billiards" ? "billiards" : (t.amenity ?? t.shop ?? t.leisure ?? t.craft ?? null),
       openingHours: t.opening_hours ?? null,
+      phone: t.phone ?? t["contact:phone"] ?? null,
+      website: t.website ?? t["contact:website"] ?? null,
     });
     saved++;
     byCat[cat] = (byCat[cat] ?? 0) + 1;

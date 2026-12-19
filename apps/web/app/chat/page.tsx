@@ -740,7 +740,7 @@ function ChatAside({ places, me }: { places: Place[]; me: { lat: number; lng: nu
       ) : (
         <p className="rounded-2xl bg-zinc-100 p-4 text-sm leading-relaxed text-zinc-600">Chat-аар санал болгосон газрууд энд зураг дээр харагдана.</p>
       )}
-      <p className="text-xs text-zinc-500">© OpenStreetMap contributors</p>
+      <p className="text-xs text-zinc-500">© OpenStreetMap contributors, © Overture Maps Foundation</p>
     </div>
   );
 }

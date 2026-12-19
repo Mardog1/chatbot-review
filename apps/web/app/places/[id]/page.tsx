@@ -13,6 +13,7 @@ import { RatingBadge } from "@/components/stars";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { accentStyle, categoryMeta } from "@/lib/categories";
+import { SOURCE_CREDIT, shortUrl } from "@/lib/sources";
 import type { Place, Review } from "@/lib/types";
 
 export default function PlacePage() {
@@ -64,6 +65,16 @@ export default function PlacePage() {
                   <PinIcon width={14} height={14} /> {data.place.address}
                 </span>
               )}
+              {data.place.phone && (
+                <a data-testid="place-phone" href={`tel:${data.place.phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-1 font-semibold text-brand hover:underline">
+                  📞 {data.place.phone}
+                </a>
+              )}
+              {data.place.website && (
+                <a data-testid="place-website" href={data.place.website} target="_blank" rel="noreferrer nofollow" className="inline-flex max-w-full items-center gap-1 truncate font-semibold text-brand hover:underline">
+                  🔗 {shortUrl(data.place.website)}
+                </a>
+              )}
             </div>
             <div className="space-y-3 px-5 pb-4">
               <MapLinks lat={data.place.lat} lng={data.place.lng} />
@@ -85,7 +96,18 @@ export default function PlacePage() {
               <ReviewItem key={r.id} review={r} showPlace={false} />
             ))}
           </div>
-          {data.place.attribution && <p className="mt-6 text-center text-xs text-zinc-400">{data.place.attribution}</p>}
+          <p data-testid="place-sources" className="mt-6 text-center text-xs text-zinc-500">
+            {(data.place.sources ?? []).filter((s) => SOURCE_CREDIT[s]).length > 0
+              ? (data.place.sources ?? []).filter((s) => SOURCE_CREDIT[s]).map((s, i) => (
+                  <span key={s}>
+                    {i > 0 && " · "}
+                    <a href={SOURCE_CREDIT[s]!.href} target="_blank" rel="noreferrer" className="underline">
+                      {SOURCE_CREDIT[s]!.label}
+                    </a>
+                  </span>
+                ))
+              : data.place.attribution}
+          </p>
           {sheet && <ReviewSheet place={data.place} onClose={() => setSheet(false)} onDone={load} />}
         </>
       )}

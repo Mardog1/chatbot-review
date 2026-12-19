@@ -183,7 +183,10 @@ export default function Community() {
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">
           OpenStreetMap contributors
         </a>{" "}
-        (ODbL)
+        (ODbL),{" "}
+        <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noreferrer" className="underline">
+          Overture Maps Foundation
+        </a>
       </p>
     </Shell>
   );
