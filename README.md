@@ -167,14 +167,15 @@ Repo root-д `.env` файл үүсгээд (`.env.example`-ийг хуул) `AN
 Node 22 ба pnpm хэрэгтэй (`corepack enable`).
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.e2e.yml up --build -d --wait   # тусдаа chatbot_e2e бааз, тестийн тохиргоо
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml up --build -d --wait   # тусдаа project chatbot-e2e: http://localhost:8081, Mailpit :8026
 pnpm install
 pnpm --filter e2e exec playwright install chromium
 pnpm e2e
 ```
 
-Тест нь тусдаа `chatbot_e2e` баазад "E2E ..." нэртэй газар, review үүсгэнэ; үндсэн бааз (газрууд, жинхэнэ
-review) хөндөгдөхгүй. Claude API дуудахгүй. Дууссаны дараа `docker compose up -d --wait` хийж энгийн горимд буцаана.
+E2E нь тусдаа docker project (`chatbot-e2e`, өөрийн container, volume, бааз) дээр 8081 порт дээр ажиллана.
+Үндсэн апп (http://localhost:8080) зэрэг ажилласаар, "E2E ..." нэртэй тестийн газар тэнд хэзээ ч харагдахгүй.
+Claude API дуудахгүй. Зогсоох: `docker compose -f docker-compose.yml -f docker-compose.e2e.yml down`.
 
 ## Бүтэц
 

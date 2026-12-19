@@ -21,6 +21,7 @@ Chatbot газар санал болгож, review-г chat-аар цуглуул
 - Шинэ боломж бүрт `e2e/tests`-д E2E test нэмнэ.
 - Хараалын үг, intent-ийн түлхүүр үгийг `apps/api/src/lexicon/`-д skeleton (латин) хэлбэрээр нэмнэ.
 - `E2E_SEED=true`-г production-д хэзээ ч асаахгүй.
+- E2E нь тусдаа docker project `chatbot-e2e` (http://localhost:8081) дээр ажиллана; үндсэн stack (8080)-ийг хэзээ ч E2E тохиргоогоор солихгүй.
 
 ## Заавал дагах дүрэм: бүртгэл хөтлөх
 

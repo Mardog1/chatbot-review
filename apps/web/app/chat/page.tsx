@@ -268,7 +268,12 @@ export default function ChatPage() {
     if (!content || busy || !token) return;
     const userMsg: Msg = { id: ++idRef.current, role: "user", text: content };
     const botId = ++idRef.current;
-    const history = [...msgs, userMsg].filter((m) => m.text).slice(-10).map((m) => ({ role: m.role, content: m.text }));
+    // Дүрмээр харуулсан газруудыг түүхэнд товч нэмнэ: Claude дараагийн асуултыг ("тэнд ...") ойлгоно.
+    const withShown = (m: Msg) => {
+      const names = (m.parts ?? []).flatMap((p) => (p.kind === "places" ? p.items.map((x) => x.name) : []));
+      return names.length ? `${m.text}\n[Харуулсан газрууд: ${names.slice(0, 5).join(", ")}]`.slice(0, 1900) : m.text;
+    };
+    const history = [...msgs, userMsg].filter((m) => m.text).slice(-10).map((m) => ({ role: m.role, content: withShown(m) }));
     setMsgs((m) => [...m, userMsg, { id: botId, role: "assistant", text: "", pending: true }]);
     setInput("");
     setBusy(true);

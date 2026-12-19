@@ -28,7 +28,7 @@ const CATEGORY_WORDS: Record<Category, string[]> = {
   shop: ["delguur", "supermarket", "market", "zah", "hudaldaa", "mart", "shop", "komputer", "kompyuter", "computer", "notebook", "noutbuk", "gar utas", "utasni", "utas zasvar"],
   pharmacy: ["emiin", "aptek", "pharmacy", "apteek"],
   // "jim" нь "жимс"-тэй давхцах тул оруулаагүй.
-  gym: ["gym", "gim", "fitnes", "fitness", "bieiin tamir", "bie tamir", "dasgal", "sport", "trenaj", "krossfit", "crossfit", "ioga", "yoga", "joga", "zumba", "boks", "barild", "baruil", "djim", "pilates", "pilatis", "bassein", "usan san", "mosun gulguur"],
+  gym: ["gym", "fitnes", "fitness", "bieiin tamir", "bie tamir", "dasgal", "sport", "trenaj", "krossfit", "crossfit", "ioga", "yoga", "joga", "zumba", "boks", "barild", "baruil", "djim", "pilates", "pilatis", "bassein", "usan san", "mosun gulguur"],
   bar: ["baar", "pivo", "beer", "shar ais", "shar airag", "lounge", "launj", "nightclub", "shoni klub", "klub", "club", "paab"],
   health: ["emneleg", "emnelg", "klinik", "clinic", "hospital", "shudni", "shud", "dentist", "emch", "uzlege", "shinjilgee"],
   auto: ["avto", "auto", "mashin", "car wash", "dugui", "selbeg", "shinomont", "motor"],
@@ -37,7 +37,7 @@ const CATEGORY_WORDS: Record<Category, string[]> = {
 };
 
 /** Богино тул бүтэн үгээр л танина ("bar" нь "baraa"-тай давхцахгүйн тулд). */
-const EXACT_WORDS: Record<string, Category> = { em: "pharmacy", bar: "bar", pab: "bar", pub: "bar", atm: "bank", gym: "gym", jim: "gym" };
+const EXACT_WORDS: Record<string, Category> = { em: "pharmacy", bar: "bar", pab: "bar", pub: "bar", atm: "bank", gym: "gym", gim: "gym", jim: "gym" };
 
 /** Бүх ангиллын түлхүүр үгс нэг жагсаалтаар (байршлын нэрээс ялгахад). */
 export const CATEGORY_WORDS_FLAT: string[] = Object.values(CATEGORY_WORDS).flat();
@@ -108,6 +108,14 @@ export function detectCategory(text: string): Category | null {
   // "эм", "бар", "ATM" гэх мэт богино үгийг бүтэн үгээр л танина.
   for (const w of ws) if (EXACT_WORDS[w]) return EXACT_WORDS[w];
   return null;
+}
+
+/** Өмнөх ярианд заасан зүйлийн тухай асуулт ("тэр кино юуны тухай вэ", "тэнд ..."): дүрмээр биш, Claude-ээр. */
+const CONTEXT_REF = ["ter", "tuunii", "tuund", "tend", "tendees", "ene ni", "ter ni", "tuhai"];
+export function refersToContext(text: string): boolean {
+  const s = skeleton(text);
+  const ws = s.split(" ");
+  return CONTEXT_REF.some((k) => (k.includes(" ") ? s.includes(k) : ws.includes(k) || (k.length > 4 && ws.some((w) => w.startsWith(k)))));
 }
 
 export function wantsRating(text: string): boolean {

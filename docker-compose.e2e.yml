@@ -1,7 +1,26 @@
-# E2E тестэд зориулсан override: үндсэн баазыг (chatbot) хөндөхгүй, тусдаа chatbot_e2e бааз, Redis db 1.
+# E2E тестэд зориулсан override: ТУСДАА project (chatbot-e2e), тусдаа container, volume, бааз.
+# Үндсэн апп (http://localhost:8080) зэрэг ажилласаар байна; E2E апп http://localhost:8081, Mailpit :8026.
+# Өмнө нь E2E үндсэн stack-ийг 8080 дээр солидог байсан тул тестийн газрууд апп-д харагдсан (INCIDENTS 2026-12-19).
 # Ажиллуулах:  docker compose -f docker-compose.yml -f docker-compose.e2e.yml up --build -d --wait
-# Буцаах:      docker compose up -d --wait   (энгийн горим, /dev/places хаагдана)
+# Зогсоох:     docker compose -f docker-compose.yml -f docker-compose.e2e.yml down
+name: chatbot-e2e
+
 services:
+  gateway:
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.constraints=Label(`com.docker.compose.project`,`chatbot-e2e`)
+      - --entrypoints.web.address=:80
+      - --ping=true
+      - --log.level=WARN
+    ports: !override
+      - "127.0.0.1:8081:80"
+
+  mailpit:
+    ports: !override
+      - "127.0.0.1:8026:8025"
+
   e2e-db-init:
     image: postgres:17-alpine
     environment:

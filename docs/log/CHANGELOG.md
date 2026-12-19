@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — E2E тусдаа stack (8081), газрын давхардал, chat-ын үргэлжлэл, chat талбарын ард нуугдах
+- Хэн: Claude Code
+- Commit / PR: энэ commit (мөн 0d050d3-ийн дараах chat scroll commit), PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `docker-compose.e2e.yml` `name: chatbot-e2e`, gateway 8081, mailpit 8026, traefik constraint; `docker-compose.yml` traefik зөвхөн өөрийн project; playwright baseURL 8081, MAILPIT 8026. `places.nearby` ижил нэртэй ~200 м доторх давхардлыг хасна (community жагсаалт, зураг, chat бүгд). "gim" зөвхөн бүтэн үгээр; `uniqueAreaWord` "Зу"-гаар эхэлнэ. `refersToContext` ("тэр", "тэнд", "тухай") бол дүрэм биш Claude; клиент түүхэнд "[Харуулсан газрууд: ...]" нэмнэ; prompt: шинэ сэдэв өмнөх ангиллыг орлоно. Chat: хуудсыг scrollHeight хүртэл гүйлгэнэ.
+- Яагаад: INCIDENTS 2026-12-19 "E2E газрууд апп-д харагдсан", "chat хариу талбарын ард".
+- Шалгасан: E2E 59/59 (8081 дээр, үндсэн stack 8080 зэрэг ажиллаж байхад; 8080 дээр /api/dev/places 404).
+- Rollback хийх арга: commit-ийг `git revert`.
+
 ### 2026-12-19 — Chat-ын үргэлжлэл: "Соёмбод гарч байгаа юу" байршил биш
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`

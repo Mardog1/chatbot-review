@@ -97,3 +97,12 @@ test("дэд төрөл: шүдний эмнэлэг, машин засвар, �
   await expect(lastBot(page)).not.toContainText("Хэд хэдэн газар таарлаа");
   await expect(lastBot(page).getByTestId("place-card").first()).toContainText(`E2E Угаалга ${n}`);
 });
+
+test("ижил нэртэй, ойролцоо (OSM цэг ба барилга) газар жагсаалтад нэг л удаа гарна", async ({ request }) => {
+  const point = randomUbPoint();
+  const name = `E2E Өргөө II ${Date.now()}`;
+  await seedPlace(request, { name, category: "cinema", ...point });
+  await seedPlace(request, { name, category: "cinema", latitude: point.latitude + 0.0002, longitude: point.longitude });
+  const r = await (await request.get(`/api/places?lat=${point.latitude}&lng=${point.longitude}&category=cinema`)).json();
+  expect(r.items.filter((p: { name: string }) => p.name === name)).toHaveLength(1);
+});

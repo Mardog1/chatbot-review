@@ -1,3 +1,4 @@
+import { refersToContext } from "../../lexicon/intents.js";
 import { PassThrough } from "node:stream";
 import type { FastifyInstance } from "fastify";
 import type { Redis } from "ioredis";
@@ -91,7 +92,9 @@ export async function chatRoutes(app: FastifyInstance, opts: Opts) {
         if (outside && !product) emit({ t: "text", v: "Та Улаанбаатараас гадна байгаа бололтой. Одоогоор зөвхөн Улаанбаатарын газрууд байгаа тул хотын төвөөс хайлаа.\n\n" });
         // Богино, тодорхой асуултыг дүрмээр (хурдан, token-гүй); бусдыг Claude-ээр.
         const short = words(last.content).length <= 8;
-        if (!product && (short || !opts.assistant)) {
+        // "тэр кино юуны тухай вэ": өмнөх ярианы үргэлжлэл, газрын жагсаалт биш.
+        const followUpQ = !!opts.assistant && body.messages.length > 1 && refersToContext(last.content);
+        if (!product && !followUpQ && (short || !opts.assistant)) {
           const handled = await answerByRules(last.content, location, opts.search, (e) => {
             if (source !== "rules") {
               source = "rules";

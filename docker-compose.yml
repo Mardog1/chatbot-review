@@ -8,6 +8,8 @@ services:
     command:
       - --providers.docker=true
       - --providers.docker.exposedbydefault=false
+      # Зөвхөн энэ project-ийн container-уудыг чиглүүлнэ (E2E stack зэрэг ажиллахад холилдохгүй).
+      - --providers.docker.constraints=Label(`com.docker.compose.project`,`chatbot-review`)
       - --entrypoints.web.address=:80
       - --ping=true
       - --log.level=WARN

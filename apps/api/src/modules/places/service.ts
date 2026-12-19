@@ -53,6 +53,10 @@ const toPlace = (r: Row): Place => ({
 // өсвөл PostGIS + GiST индекс рүү шилжинэ (0006).
 const DIST = `6371000 * 2 * asin(sqrt(power(sin(radians(lat - $1) / 2), 2) + cos(radians($1)) * cos(radians(lat)) * power(sin(radians(lng - $2) / 2), 2)))`;
 
+/** OSM-д нэг газар цэг ба барилга хэлбэрээр давхар бүртгэгддэг: ижил нэртэй, ~200 м доторх нэгийг нь үлдээнэ. */
+const dedupe = (list: Place[]) =>
+  list.filter((p, i) => !list.slice(0, i).some((q) => q.name.trim().toLowerCase() === p.name.trim().toLowerCase() && Math.abs(q.lat - p.lat) < 0.0018 && Math.abs(q.lng - p.lng) < 0.0027));
+
 /** LIKE-д тусгай тэмдэгтүүдийг хасна. */
 const likeSafe = (s: string) => [...s.toLowerCase()].filter((c) => c !== "%" && c !== "_" && c !== "\\").join("");
 
@@ -92,7 +96,7 @@ export function createPlacesService(db: Db) {
       // Bounding box-оор эхэлж шүүгээд дараа нь яг зайг тооцно.
       const dLat = radius / 111_320;
       const dLng = radius / (111_320 * Math.cos((opts.lat * Math.PI) / 180));
-      const params: unknown[] = [opts.lat, opts.lng, opts.lat - dLat, opts.lat + dLat, opts.lng - dLng, opts.lng + dLng, radius, limit];
+      const params: unknown[] = [opts.lat, opts.lng, opts.lat - dLat, opts.lat + dLat, opts.lng - dLng, opts.lng + dLng, radius, limit + 10];
       let where = "lat BETWEEN $3 AND $4 AND lng BETWEEN $5 AND $6";
       if (opts.category) {
         params.push(opts.category);
@@ -115,7 +119,7 @@ export function createPlacesService(db: Db) {
          ) t WHERE distance_m <= $7 ORDER BY distance_m LIMIT $8`,
         params,
       );
-      return r.rows.map(toPlace);
+      return dedupe(r.rows.map(toPlace)).slice(0, limit);
     },
 
     /** Ангиллаар жагсаана (нэрээр, cursor pagination). */

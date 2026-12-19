@@ -1,6 +1,6 @@
 import { expect, type APIRequestContext } from "@playwright/test";
 
-export const MAILPIT = process.env.MAILPIT_URL ?? "http://localhost:8025";
+export const MAILPIT = process.env.MAILPIT_URL ?? "http://localhost:8026";
 
 export function uniqueEmail(tag: string): string {
   return `${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@e2e.test`;
@@ -59,7 +59,8 @@ const SYL: [string, string][] = [["ба", "ba"], ["ло", "lo"], ["ри", "ri"],
 
 /** Тест бүрт давтагдашгүй газрын нэр (кирилл ба латин хэлбэр). Жишээ: "Балориту" / "balori tu". */
 export function uniqueAreaWord(): { cyr: string; lat: string } {
-  const picks = Array.from({ length: 5 }, () => SYL[Math.floor(Math.random() * SYL.length)]!);
+  // Эхний үе тогтмол "Зу": санамсаргүй эхлэл ангиллын түлхүүр үгтэй ("gim..." → фитнесс) давхцахгүй.
+  const picks: [string, string][] = [["зу", "zu"], ...Array.from({ length: 4 }, () => SYL[Math.floor(Math.random() * SYL.length)]!)];
   const cyr = picks.map((p) => p[0]).join("");
   return { cyr: cyr[0]!.toUpperCase() + cyr.slice(1), lat: picks.map((p) => p[1]).join("") };
 }
