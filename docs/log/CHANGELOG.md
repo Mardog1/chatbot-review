@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — E2E тестийг тусдаа баазад ажиллуулах (docker-compose.e2e.yml)
+- Хэн: Claude Code
+- Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
+- Юу өөрчлөгдсөн: `docker-compose.e2e.yml` override (chatbot_e2e бааз автоматаар үүсгэнэ, Redis db 1, E2E_SEED, хязгаар сулруулсан, ANTHROPIC_API_KEY хоосон). CI болон README үүнийг ашиглана.
+- Яагаад: эзэмшигчийн компьютер дээр E2E ажиллуулахад тестийн газар, review үндсэн баазад үлдэж, гараар устгах шаардлага гарсан (2026-12-19). Мөн тест Claude API-д төлбөр үүсгэхгүй байх.
+- Шалгасан: sandbox дээр override-оор асааж Playwright 22/22.
+- Rollback хийх арга: энэ commit-ийг revert (CI нь өмнөх env хувьсагчтай горимд буцна).
+
 ### 2026-12-19 — Газрын зураг: Google Maps
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1

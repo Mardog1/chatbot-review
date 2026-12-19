@@ -1,0 +1,27 @@
+# E2E тестэд зориулсан override: үндсэн баазыг (chatbot) хөндөхгүй, тусдаа chatbot_e2e бааз, Redis db 1.
+# Ажиллуулах:  docker compose -f docker-compose.yml -f docker-compose.e2e.yml up --build -d --wait
+# Буцаах:      docker compose up -d --wait   (энгийн горим, /dev/places хаагдана)
+services:
+  e2e-db-init:
+    image: postgres:17-alpine
+    environment:
+      PGPASSWORD: chatbot
+    command: >
+      sh -c "psql -h postgres -U chatbot -d chatbot -tc \"SELECT 1 FROM pg_database WHERE datname='chatbot_e2e'\" | grep -q 1
+      || psql -h postgres -U chatbot -d chatbot -c 'CREATE DATABASE chatbot_e2e'"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    environment:
+      DATABASE_URL: postgres://chatbot:chatbot@postgres:5432/chatbot_e2e
+      REDIS_URL: redis://redis:6379/1
+      RATE_LIMIT_AUTH_PER_MIN: "200"
+      CHAT_PER_MIN: "200"
+      E2E_SEED: "true"
+      # Тест Claude API-д төлбөр үүсгэхгүй, Google Maps key-гүй горимыг шалгана.
+      ANTHROPIC_API_KEY: ""
+    depends_on:
+      e2e-db-init:
+        condition: service_completed_successfully

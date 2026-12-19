@@ -149,16 +149,14 @@ Repo root-д `.env` файл үүсгээд (`.env.example`-ийг хуул) `AN
 Node 22 ба pnpm хэрэгтэй (`corepack enable`).
 
 ```bash
-RATE_LIMIT_AUTH_PER_MIN=200 CHAT_PER_MIN=200 E2E_SEED=true docker compose up --build -d --wait   # тестэд хязгаар сулруулж, тест газар үүсгэхийг зөвшөөрнө
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml up --build -d --wait   # тусдаа chatbot_e2e бааз, тестийн тохиргоо
 pnpm install
 pnpm --filter e2e exec playwright install chromium
 pnpm e2e
 ```
 
-PowerShell дээр: `$env:RATE_LIMIT_AUTH_PER_MIN="200"; $env:CHAT_PER_MIN="200"; $env:E2E_SEED="true"; docker compose up --build -d --wait`
-
-Тест нь "E2E ..." нэртэй тест газар, review үүсгэнэ. Тест дууссаны дараа энгийн горимоор
-(`docker compose up -d`) дахин асаахад `/dev/places` хаагдана.
+Тест нь тусдаа `chatbot_e2e` баазад "E2E ..." нэртэй газар, review үүсгэнэ; үндсэн бааз (газрууд, жинхэнэ
+review) хөндөгдөхгүй. Claude API дуудахгүй. Дууссаны дараа `docker compose up -d --wait` хийж энгийн горимд буцаана.
 
 ## Бүтэц
 
