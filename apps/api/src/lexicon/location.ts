@@ -30,6 +30,10 @@ export function placeKey(name: string): string {
   return ordinals(skeleton(name)).replace(/\s/g, "");
 }
 
+/** Ганцаараа газрын нэр болохгүй ерөнхий үгс ("хороолол", "зах"): "97-р хороолол" олдоогүй бол "Хороо" гэдэг газар руу андуурахгүй. */
+const GENERIC_STEMS = ["horoolol", "horoo", "zah", "buudal", "gudamj", "duureg", "hotho", "tuv", "delguur", "zam", "talbai", "baishin", "bair"];
+const isGeneric = (w: string) => GENERIC_STEMS.some((g) => w.startsWith(g));
+
 const isIntentWord = (w: string) =>
   CATEGORY_WORDS_FLAT.some((k) => !k.includes(" ") && w.startsWith(k)) || RATING_WORDS.some((k) => w.startsWith(k));
 
@@ -61,11 +65,17 @@ export function parseLocationPhrase(text: string): LocationPhrase {
   const question = tokens.some((w) => QUESTION.includes(w)) || text.includes("?");
   const keep = tokens.map((w) => !STOP.has(w));
   const spans: LocationPhrase["spans"] = [];
+  const numbers = tokens.filter((w) => /^\d+$/.test(w));
   for (let len = Math.min(4, tokens.length); len >= 1; len--) {
     for (let i = 0; i + len <= tokens.length; i++) {
       const part = tokens.slice(i, i + len);
       if (!keep.slice(i, i + len).every(Boolean)) continue;
       if (part.every(isIntentWord)) continue; // "kofe" гэдэг нэртэй газар руу андуурахгүй
+      if (part.every((w) => isGeneric(w) || /^\d+$/.test(w))) {
+        if (!part.some((w) => /^\d+$/.test(w)) || part.length === 1) continue; // "хороололд", "11" ганцаараа
+      }
+      // Дугаартай бол ("11-р хороолол") дугааргүй хэсэг ("хороолол") өөр газар руу андуурна.
+      if (numbers.length && !part.some((w) => numbers.includes(w)) && part.some(isGeneric)) continue;
       const key = part.join("");
       if (key.length < 3 && !/\d/.test(key)) continue;
       spans.push({ key, from: i, to: i + len });

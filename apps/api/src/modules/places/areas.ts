@@ -39,7 +39,11 @@ interface Entry {
 // Нэрийн эхний ерөнхий үгс: "Улсын их дэлгүүр" → "их дэлгүүр", "Монгол улсын цирк" → "цирк".
 const GENERIC_HEAD = ["mongol", "mongolin", "ulsin", "ulaanbaatar", "ulaanbaatarin", "ub", "niislel", "niisleliin", "hotin"]; // skeleton: "ы" → "i"
 const GENERIC_TAIL = ["zah", "tuv", "hudaldaani", "delguur", "buudal", "avtobusni", "market", "mall", "plaza", "center", "tsentr"];
-// Тийн ялгалын нөхцөл ("...д", "...ийн", "...аас") хэдэн үсэг хүртэл зөвшөөрөх.
+// Тийн ялгалын нөхцөл (skeleton): зөвхөн эдгээрийг таслана ("хороололд" → "хороолол", харин "хороо" биш).
+const CASE_ENDINGS = new Set([
+  "d", "t", "nd", "ad", "ed", "od", "ud", "iin", "in", "ii", "giin", "nii", "niid", "aas", "ees", "oos", "naas", "nees", "noos",
+  "ruu", "luu", "tai", "toi", "tei", "iig", "g", "ig", "aa", "ee", "oo", "iinh", "ad", "ond", "and", "end",
+]);
 const MAX_SUFFIX = 4;
 const CLUSTER_M = 1500;
 const UB_CENTER = { lat: 47.9186, lng: 106.9177 };
@@ -173,6 +177,7 @@ export function createAreasService(db: Db) {
       for (const span of spans) {
         let found: Entry[] = [];
         for (let cut = 0; cut <= MAX_SUFFIX && span.key.length - cut >= 3; cut++) {
+          if (cut && !CASE_ENDINGS.has(span.key.slice(span.key.length - cut))) continue;
           const list = index.get(span.key.slice(0, span.key.length - cut));
           if (list) {
             found = list;

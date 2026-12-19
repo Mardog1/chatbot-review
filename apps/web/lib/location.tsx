@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { GPS_FRESH_MS } from "./limits";
 
 export const UB_CENTER = { lat: 47.9186, lng: 106.9177 };
 
@@ -13,6 +14,8 @@ export interface Loc {
   accuracyM?: number;
   /** Chat-д бичсэн газрын нэр ("1-р хороолол"). */
   label?: string;
+  /** Хэзээ тогтоосон/баталгаажуулсан (ms). */
+  at?: number;
 }
 
 interface LocationState {
@@ -29,6 +32,12 @@ interface LocationState {
   setManual: (lat: number, lng: number) => void;
   /** Chat-д бичсэн газрын нэрээр олсон байршил. */
   setFromChat: (lat: number, lng: number, label: string) => void;
+  /** GPS хуучин (5 мин+) бол шинэчилнэ; одоогийн байршлыг буцаана. */
+  freshen: () => Promise<Loc>;
+  /** Байршлыг солихгүйгээр GPS-ийг уншина (зөвшөөрөл өгсөн үед л). */
+  peekGps: () => Promise<{ lat: number; lng: number } | null>;
+  /** Одоогийн байршлыг "зөв" гэж баталгаажуулсан цагийг шинэчилнэ. */
+  touch: () => void;
 }
 
 const Ctx = createContext<LocationState | null>(null);
@@ -41,10 +50,14 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
+  const locRef = useRef(loc);
+  locRef.current = loc;
   const save = (l: Loc) => {
-    setLoc(l);
+    const v = { ...l, at: l.at ?? Date.now() };
+    locRef.current = v;
+    setLoc(v);
     try {
-      sessionStorage.setItem(KEY, JSON.stringify(l));
+      sessionStorage.setItem(KEY, JSON.stringify(v));
     } catch {}
   };
 
@@ -88,7 +101,8 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
             );
             resolve(null);
           },
-          { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
+          // Хөдөлж буй хэрэглэгч: хуучин (cache) байршил өгөхгүй.
+          { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 },
         );
       }),
     [],
@@ -103,6 +117,42 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
     setError(null);
     save({ lat, lng, source: "chat", label });
   }, []);
+
+  const freshen = useCallback(async (): Promise<Loc> => {
+    const l = locRef.current;
+    if (l.source === "gps" && Date.now() - (l.at ?? 0) > GPS_FRESH_MS) return (await locate()) ?? locRef.current;
+    return l;
+  }, [locate]);
+
+  const peekGps = useCallback(
+    () =>
+      new Promise<{ lat: number; lng: number } | null>((resolve) => {
+        if (!navigator.geolocation || !navigator.permissions) return resolve(null);
+        navigator.permissions
+          .query({ name: "geolocation" })
+          .then((st) => {
+            if (st.state !== "granted") return resolve(null);
+            navigator.geolocation.getCurrentPosition(
+              (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+              () => resolve(null),
+              { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
+            );
+          })
+          .catch(() => resolve(null));
+      }),
+    [],
+  );
+
+  const touch = useCallback(() => save({ ...locRef.current, at: Date.now() }), []);
+
+  // Tab руу буцаж ороход хуучин GPS-ийг шинэчилнэ (хэрэглэгч хөдөлсөн байж болно).
+  useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState === "visible") void freshen();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [freshen]);
 
   useEffect(() => {
     let saved: Loc | null = null;
@@ -131,7 +181,7 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
 
   const outside = loc.source !== "default" && !inUb(loc);
   const searchAt = outside ? UB_CENTER : { lat: loc.lat, lng: loc.lng };
-  return <Ctx.Provider value={{ loc, searchAt, outside, busy, error, ready, locate, setManual, setFromChat }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ loc, searchAt, outside, busy, error, ready, locate, setManual, setFromChat, freshen, peekGps, touch }}>{children}</Ctx.Provider>;
 }
 
 export function useLocation(): LocationState {

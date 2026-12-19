@@ -9,7 +9,9 @@ import { PlaceMap } from "@/components/place-map";
 import { ReviewSheet } from "@/components/review-sheet";
 import { Shell } from "@/components/shell";
 import { useAuth } from "@/lib/auth";
-import { useLocation } from "@/lib/location";
+import { CHAT_TTL_MS, distanceM, MOVED_M, RECONFIRM_MS } from "@/lib/limits";
+import { useLocation, type Loc } from "@/lib/location";
+import { chipText, completeChips, defaultChips, followUpChips, placeholder } from "@/lib/suggest";
 import type { Place } from "@/lib/types";
 
 interface Msg {
@@ -25,7 +27,7 @@ interface Msg {
 type Choice = { label: string; lat: number; lng: number };
 type Part =
   | { kind: "text"; v: string }
-  | { kind: "places"; items: Place[] }
+  | { kind: "places"; items: Place[]; where?: string; at?: number }
   | { kind: "choices"; items: Choice[] }
   | { kind: "ask" }
   | { kind: "confirm"; label: string; done?: boolean };
@@ -41,7 +43,6 @@ type ChatEvent =
   | { t: "error"; code: string }
   | { t: "done" };
 
-const SUGGESTIONS = ["⛽ Ойрхон шатахуун", "🍜 Үнэлгээ сайтай хоолны газар", "☕ Кофе шоп", "💄 Гоо сайхны дэлгүүр"];
 
 export default function ChatPage() {
   const { me, token, loading } = useAuth();
@@ -49,14 +50,23 @@ export default function ChatPage() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const { loc: current, locate, setFromChat, ready, outside } = useLocation();
+  const { loc: current, locate, setFromChat, ready, outside, freshen, peekGps, touch } = useLocation();
   const loc = current.source === "default" ? null : current;
   const askedRef = useRef(false);
   const [reviewFor, setReviewFor] = useState<Place | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const idRef = useRef(0);
-  // Chat-ын түүх: серверт хадгалахгүй (0007), зөвхөн энэ tab-ийн sessionStorage-д. Газрын хуудас руу ороод буцахад үлдэнэ.
+  // Жишээнүүд 6 секунд тутам солигдоно (талбарт бичиж байх эсвэл "хөдөлгөөн багасгах" тохиргоотой үед зогсоно).
+  const [tick, setTick] = useState(0);
+  const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    if (focused || input || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => setTick((n) => n + 1), 6000);
+    return () => clearInterval(t);
+  }, [focused, input]);
+  // Chat-ын түүх: серверт хадгалахгүй (0007), зөвхөн энэ browser-ийн localStorage-д, сүүлийн мессежээс хойш 24 цаг (CHAT_TTL_MS).
+  // Газрын хуудас руу ороод буцах, tab хаагаад нээхэд үлдэнэ; logout, "Шинэ chat", хугацаа дуусахад устана.
   const storeKey = me ? `chat:${me.id}` : null;
   const [restored, setRestored] = useState(false);
 
@@ -67,23 +77,47 @@ export default function ChatPage() {
   useEffect(() => {
     if (!storeKey) return;
     try {
-      const saved = JSON.parse(sessionStorage.getItem(storeKey) ?? "[]") as Msg[];
-      if (Array.isArray(saved) && saved.length) {
-        setMsgs(saved);
-        idRef.current = Math.max(...saved.map((m) => m.id));
+      const saved = JSON.parse(localStorage.getItem(storeKey) ?? "null") as { savedAt: number; msgs: Msg[] } | null;
+      if (saved && Date.now() - saved.savedAt > CHAT_TTL_MS) {
+        localStorage.removeItem(storeKey);
+        localStorage.removeItem(`${storeKey}:asked`);
+      } else if (saved?.msgs?.length) {
+        setMsgs(saved.msgs);
+        idRef.current = Math.max(...saved.msgs.map((m) => m.id));
       }
     } catch {}
     setRestored(true);
   }, [storeKey]);
 
+  const lastCount = useRef(0);
   useEffect(() => {
     if (!storeKey || !restored) return;
     try {
       const done = msgs.filter((m) => !m.pending).slice(-40);
-      if (done.length) sessionStorage.setItem(storeKey, JSON.stringify(done));
-      else sessionStorage.removeItem(storeKey);
+      if (!done.length) {
+        localStorage.removeItem(storeKey);
+      } else if (done.length !== lastCount.current || !localStorage.getItem(storeKey)) {
+        localStorage.setItem(storeKey, JSON.stringify({ savedAt: Date.now(), msgs: done }));
+      }
+      lastCount.current = done.length;
     } catch {}
   }, [msgs, storeKey, restored]);
+
+  // Хуудас нээлттэй байхад ч 24 цаг өнгөрвөл цэвэрлэнэ.
+  useEffect(() => {
+    if (!storeKey) return;
+    const t = setInterval(() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storeKey) ?? "null") as { savedAt: number } | null;
+        if (saved && Date.now() - saved.savedAt > CHAT_TTL_MS) {
+          localStorage.removeItem(storeKey);
+          localStorage.removeItem(`${storeKey}:asked`);
+          setMsgs([]);
+        }
+      } catch {}
+    }, 60_000);
+    return () => clearInterval(t);
+  }, [storeKey]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -103,14 +137,14 @@ export default function ChatPage() {
     const askedKey = `${storeKey}:asked`;
     let asked: { lat: number; lng: number } | null = null;
     try {
-      asked = JSON.parse(sessionStorage.getItem(askedKey) ?? "null");
+      asked = JSON.parse(localStorage.getItem(askedKey) ?? "null");
     } catch {}
     const say = (text: string, extra: Part[] = []) => {
       setMsgs((m) => (m.length ? m : [{ id: ++idRef.current, role: "assistant", text, parts: [{ kind: "text", v: text }, ...extra], source: "rules" }]));
     };
     if (current.source === "default") {
       if (asked && asked.lat === 0) return;
-      sessionStorage.setItem(askedKey, JSON.stringify({ lat: 0, lng: 0 }));
+      localStorage.setItem(askedKey, JSON.stringify({ lat: 0, lng: 0 }));
       say(`Таны байршил унтраалттай байна. Та хаана байгаагаа chat-аар бичнэ үү (жишээ нь: "1-р хороололд байна").`, [{ kind: "ask" }]);
       return;
     }
@@ -118,7 +152,7 @@ export default function ChatPage() {
     if (asked && asked.lat !== 0 && Math.hypot((asked.lat - current.lat) * 111, (asked.lng - current.lng) * 75) < 1) return;
     if (outside) {
       say("Та Улаанбаатараас гадна байгаа бололтой. Одоогоор зөвхөн Улаанбаатарын газрууд байгаа. Хотын аль хэсэгт хайхаа бичнэ үү (жишээ нь: \"Хархорин зах орчим\"), хаана байгаагаа мэдвэл тэр орчмоос хайна.", [{ kind: "ask" }]);
-      sessionStorage.setItem(askedKey, JSON.stringify({ lat: current.lat, lng: current.lng }));
+      localStorage.setItem(askedKey, JSON.stringify({ lat: current.lat, lng: current.lng }));
       return;
     }
     let cancelled = false;
@@ -152,8 +186,73 @@ export default function ChatPage() {
         { id: ++idRef.current, role: "assistant", text: botText, parts: [{ kind: "text", v: botText }, ...(yes ? [] : [{ kind: "ask" } as Part])], source: "rules" },
       ];
     });
-    if (yes && storeKey) sessionStorage.setItem(`${storeKey}:asked`, JSON.stringify({ lat: current.lat, lng: current.lng }));
+    if (yes && storeKey) {
+      if (current.source === "gps") localStorage.setItem(`${storeKey}:asked`, JSON.stringify({ lat: current.lat, lng: current.lng }));
+      else touch();
+    }
   }
+
+  // Хөдөлж буй хэрэглэгч: ярианы дундуур байршил хуучирсан эсэхийг шалгана (tab руу буцах, минут тутам).
+  // GPS 1 км+ хөдөлсөн → "Байршил өөрчлөгдсөн бололтой, та X орчим байна уу?"; бичсэн/сонгосон байршил 2 цаг+ → дахин лавлана;
+  // бичсэн/сонгосон байршлаас GPS 1 км+ хол → аль байршлаас хайхыг асууна. Таамаглаж солихгүй.
+  const checkingRef = useRef(false);
+  useEffect(() => {
+    if (!storeKey || !restored || !ready) return;
+    const openQuestion = (all: Msg[]) => all.some((m) => m.parts?.some((p) => (p.kind === "confirm" && !p.done) || p.kind === "choices") && m === all[all.length - 1]);
+    const push = (text: string, extra: Part[]) =>
+      setMsgs((all) => (!all.length || openQuestion(all) ? all : [...all, { id: ++idRef.current, role: "assistant", text, parts: [{ kind: "text", v: text }, ...extra], source: "rules" }]));
+    const areaName = async (p: { lat: number; lng: number }) => {
+      const d = (await fetch(`/api/places/where?lat=${p.lat}&lng=${p.lng}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)) as { area: { name: string } | null } | null;
+      return d?.area?.name ?? null;
+    };
+    const check = async () => {
+      if (checkingRef.current || busy) return;
+      checkingRef.current = true;
+      try {
+        const l: Loc = current;
+        if (l.source === "gps") {
+          const asked = JSON.parse(localStorage.getItem(`${storeKey}:asked`) ?? "null") as { lat: number; lng: number } | null;
+          if (asked && asked.lat !== 0 && distanceM(asked, l) > MOVED_M) {
+            const name = await areaName(l);
+            localStorage.setItem(`${storeKey}:asked`, JSON.stringify({ lat: l.lat, lng: l.lng }));
+            push(name ? `Байршил өөрчлөгдсөн бололтой. Та одоо ${name} орчим байна уу?` : "Байршил өөрчлөгдсөн бололтой. Шинэ байршлаас хайх уу?", [{ kind: "confirm", label: name ?? "шинэ байршил" }]);
+          }
+          return;
+        }
+        if (l.source !== "manual" && l.source !== "chat") return;
+        const label = l.label ?? "сонгосон байршил";
+        const gps = await peekGps();
+        const offeredKey = `${storeKey}:offered`;
+        if (gps && distanceM(gps, l) > MOVED_M && sessionStorage.getItem(offeredKey) !== `${l.lat},${l.lng}`) {
+          sessionStorage.setItem(offeredKey, `${l.lat},${l.lng}`);
+          const name = (await areaName(gps)) ?? "GPS-ийн байршил";
+          push(`GPS-ээр та ${label}-аас хол байгаа бололтой. Аль байршлаас хайх вэ?`, [
+            { kind: "choices", items: [{ label: name, ...gps }, { label, lat: l.lat, lng: l.lng }] },
+          ]);
+          return;
+        }
+        if (Date.now() - (l.at ?? 0) > RECONFIRM_MS) {
+          touch(); // дахин дахин асуухгүйн тулд
+          push(`Та одоо ч ${label} орчим байна уу?`, [{ kind: "confirm", label }]);
+        }
+      } catch {
+      } finally {
+        checkingRef.current = false;
+      }
+    };
+    if (msgs.length) void check();
+    const onVis = () => {
+      if (document.visibilityState === "visible") void check();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    const t = setInterval(check, 60_000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      clearInterval(t);
+    };
+    // msgs.length > 0 болох үед нэг удаа шалгана; мессеж бүрт биш.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storeKey, restored, ready, msgs.length > 0, current.source, current.lat, current.lng, current.at]);
 
   async function send(text: string, at?: { lat: number; lng: number }) {
     const content = text.trim();
@@ -165,7 +264,12 @@ export default function ChatPage() {
     setInput("");
     setBusy(true);
     // Анхны асуултын өмнө байршлыг нэг удаа асууна (татгалзвал хотын төвөөр хайна).
-    let where: { lat: number; lng: number } | null = at ?? loc;
+    // GPS 5 минутаас хуучин бол шинэчилнэ (хөдөлж яваа хэрэглэгч).
+    const fresh = at ? null : await freshen();
+    const freshLoc = fresh && fresh.source !== "default" ? fresh : null;
+    let where: { lat: number; lng: number } | null = at ?? freshLoc ?? loc;
+    let whereLabel =
+      at && "label" in at ? String((at as { label: string }).label) : freshLoc?.source === "chat" ? (freshLoc.label ?? "бичсэн газар") : freshLoc?.source === "manual" ? "зураг дээр сонгосон цэг" : freshLoc ? "таны байршил" : "хотын төв";
     if (!where && !askedRef.current) {
       askedRef.current = true;
       const got = await locate();
@@ -183,9 +287,13 @@ export default function ChatPage() {
           else parts.push({ kind: "text", v: e.v });
           return { ...m, pending: false, text: m.text + (last?.kind === "places" ? "\n" : "") + e.v, parts };
         });
-      else if (e.t === "places") update((m) => ({ ...m, pending: false, parts: [...(m.parts ?? []), { kind: "places", items: e.items }] }));
+      else if (e.t === "places")
+        update((m) => ({ ...m, pending: false, parts: [...(m.parts ?? []), { kind: "places", items: e.items, where: whereLabel, at: Date.now() }] }));
       else if (e.t === "review_ask") update((m) => ({ ...m, reviewAsk: true }));
-      else if (e.t === "location_set") setFromChat(e.lat, e.lng, e.label);
+      else if (e.t === "location_set") {
+        setFromChat(e.lat, e.lng, e.label);
+        whereLabel = e.label;
+      }
       else if (e.t === "location_choices") update((m) => ({ ...m, pending: false, parts: [...(m.parts ?? []), { kind: "choices", items: e.items }] }));
       else if (e.t === "location_ask") update((m) => ({ ...m, pending: false, parts: [...(m.parts ?? []), { kind: "ask" }] }));
     };
@@ -223,6 +331,9 @@ export default function ChatPage() {
   }
 
   const started = msgs.some((m) => m.role === "user");
+  const lastUser = [...msgs].reverse().find((m) => m.role === "user" && !m.text.startsWith("📍") && m.text !== "Тийм" && m.text !== "Үгүй");
+  // Бичиж байвал таарах санал, ярилцаж эхэлсэн бол дараагийн алхам, эс бөгөөс (hero-д) цагт тохирсон жишээ.
+  const chips = input.trim() ? completeChips(input) : started ? followUpChips(lastUser?.text ?? null, tick) : [];
   if (loading || !me) return <Shell><p className="mt-20 text-center text-zinc-400">Ачаалж байна…</p></Shell>;
 
   return (
@@ -252,8 +363,8 @@ export default function ChatPage() {
             <h1 className="mt-4 text-2xl font-extrabold">Юу хайж байна?</h1>
             <p className="mt-1 text-sm text-zinc-500">Ойрхон газрыг бусдын review-д тулгуурлан санал болгоно.</p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
-              {SUGGESTIONS.map((s) => (
-                <button key={s} onClick={() => send(s.slice(s.indexOf(" ") + 1))} className="card px-4 py-2.5 text-sm font-bold transition hover:-translate-y-0.5 hover:text-brand">
+              {(input.trim() ? [] : defaultChips(tick)).map((s) => (
+                <button key={s} data-testid="suggestion" onClick={() => send(chipText(s))} className="card px-4 py-2.5 text-sm font-bold transition hover:-translate-y-0.5 hover:text-brand">
                   {s}
                 </button>
               ))}
@@ -286,7 +397,7 @@ export default function ChatPage() {
                       <p className="whitespace-pre-line text-[15px] leading-relaxed">{part.v}</p>
                     </BotBubble>
                   ) : part.kind === "places" ? (
-                    <ChatPlaces key={i} items={part.items} me={loc} onReview={m.reviewAsk ? setReviewFor : undefined} />
+                    <ChatPlaces key={i} items={part.items} me={loc} where={part.where} at={part.at} onReview={m.reviewAsk ? setReviewFor : undefined} />
                   ) : part.kind === "confirm" ? (
                     !part.done && (
                       <div key={i} className="flex gap-2 pl-10" data-testid="location-confirm">
@@ -337,18 +448,36 @@ export default function ChatPage() {
           <div ref={endRef} />
         </div>
 
+        <div className="sticky bottom-24 mt-4">
+        {chips.length > 0 && !busy && (
+          <div data-testid="chat-suggestions" className="no-scrollbar -mx-1 mb-2 flex gap-2 overflow-x-auto px-1 py-1">
+            {chips.map((c) => (
+              <button
+                key={c}
+                type="button"
+                data-testid="suggestion"
+                onClick={() => send(chipText(c))}
+                className="shrink-0 rounded-full bg-white/90 px-3 py-2 text-xs font-bold text-zinc-700 shadow-sm transition hover:text-brand"
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             send(input);
           }}
-          className="glass sticky bottom-24 mt-4 flex items-center gap-2 rounded-3xl border border-white/70 p-1.5 shadow-lg shadow-teal-900/5"
+          className="glass flex items-center gap-2 rounded-3xl border border-white/70 p-1.5 shadow-lg shadow-teal-900/5"
         >
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             maxLength={500}
-            placeholder="Жишээ: ойрхон шатахуун…"
+            placeholder={placeholder(tick)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             aria-label="Мессеж"
             data-testid="chat-input"
             className="min-w-0 flex-1 bg-transparent px-3 py-2.5 outline-none placeholder:text-zinc-400"
@@ -362,6 +491,7 @@ export default function ChatPage() {
             <SendIcon />
           </button>
         </form>
+        </div>
       </div>
 
       {reviewFor && <ReviewSheet place={reviewFor} onClose={() => setReviewFor(null)} onDone={() => setToast("Review нийтлэгдлээ. Баярлалаа! 🙌")} />}
@@ -383,10 +513,27 @@ function BotBubble({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ChatPlaces({ items, me, onReview }: { items: Place[]; me: { lat: number; lng: number } | null; onReview?: (p: Place) => void }) {
+function ChatPlaces({
+  items,
+  me,
+  where,
+  at,
+  onReview,
+}: {
+  items: Place[];
+  me: { lat: number; lng: number } | null;
+  where?: string;
+  at?: number;
+  onReview?: (p: Place) => void;
+}) {
   const [map, setMap] = useState(false);
   return (
     <div className="space-y-2 pl-10">
+      {where && at && (
+        <p data-testid="places-stamp" className="text-[11px] font-semibold text-zinc-400">
+          📍 {where} орчмоос · {new Date(at).toLocaleTimeString("mn-MN", { hour: "2-digit", minute: "2-digit", hour12: false })}
+        </p>
+      )}
       {items.map((p) => (
         <PlaceCard key={p.id} place={p} from="chat" onReview={onReview ? () => onReview(p) : undefined} />
       ))}

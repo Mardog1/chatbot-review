@@ -54,9 +54,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     await api("/auth/logout", { method: "POST" }).catch(() => {});
-    // Chat-ын түүх зөвхөн энэ tab-д (sessionStorage); гарахад устгана.
+    // Chat-ын түүх зөвхөн энэ browser-т (localStorage, 24 цаг); гарахад устгана.
     try {
-      for (const k of Object.keys(sessionStorage)) if (k.startsWith("chat:")) sessionStorage.removeItem(k);
+      for (const st of [sessionStorage, localStorage]) for (const k of Object.keys(st)) if (k.startsWith("chat:")) st.removeItem(k);
     } catch {}
     setToken(null);
     setMe(null);

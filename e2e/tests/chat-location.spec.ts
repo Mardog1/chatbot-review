@@ -57,7 +57,7 @@ test("chat: \"...хороололд байна\" гэж бичихэд байр�
   await expect(lastBot(page)).toContainText("Хаана байгаагаа бичвэл");
   await send(page, `Би ${area}д байна`);
   await expect(lastBot(page)).toContainText(`${area} орчмоос хайя`);
-  await expect(lastBot(page).getByTestId("place-card").first()).toContainText(cafe);
+  await expect(lastBot(page).getByTestId("place-card").filter({ hasText: cafe })).toHaveCount(1);
   const chip = page.getByTestId("location-chip");
   await expect(chip).toHaveAttribute("data-source", "chat");
   await expect(chip).toContainText(`${area} орчим`);
@@ -69,7 +69,7 @@ test("chat: латинаар \"... horoolold kofe\" гэж бичихэд ч б�
   await page.goto("/chat");
   await send(page, `${w.lat} horoolold oirhon kofe`);
   await expect(lastBot(page)).toContainText(`${area} орчмоос хайя`);
-  await expect(lastBot(page).getByTestId("place-card").first()).toContainText(cafe);
+  await expect(lastBot(page).getByTestId("place-card").filter({ hasText: cafe })).toHaveCount(1);
 });
 
 test("chat: ижил нэртэй хоёр газар таарвал таамаглахгүй, аль нь болохыг асууна", async ({ page }) => {
@@ -103,7 +103,7 @@ test("chat: \"байршил буруу байна\" гэвэл хаана ба�
 
   await send(page, area);
   await expect(lastBot(page)).toContainText(`${area} орчмоос хайя`);
-  await expect(lastBot(page).getByTestId("place-card").first()).toContainText(cafe);
+  await expect(lastBot(page).getByTestId("place-card").filter({ hasText: cafe })).toHaveCount(1);
 
   // Танигдаагүй газрын нэрэнд олдсонгүй гэж хэлээд дахин асууна.
   await send(page, "Зүрхэнбалоримату хороололд байна");
@@ -149,7 +149,7 @@ test("chat нээгдэхэд: Үгүй гэвэл хаана байгааг а�
   await expect(lastBot(page).getByTestId("location-ask")).toBeVisible();
   await send(page, `${area}д кофе`);
   await expect(lastBot(page)).toContainText(`${area} орчмоос хайя`);
-  await expect(lastBot(page).getByTestId("place-card").first()).toContainText(cafe);
+  await expect(lastBot(page).getByTestId("place-card").filter({ hasText: cafe })).toHaveCount(1);
 });
 
 test("chat нээгдэхэд: байршил хаалттай бол chat-аар бичихийг хүснэ", async ({ page }) => {
@@ -160,7 +160,7 @@ test("chat нээгдэхэд: байршил хаалттай бол chat-аа�
   await send(page, `${area} орчим байна`);
   await expect(lastBot(page)).toContainText(`${area} орчмоос хайя`);
   await send(page, "кофе шоп");
-  await expect(lastBot(page).getByTestId("place-card").first()).toContainText(cafe);
+  await expect(lastBot(page).getByTestId("place-card").filter({ hasText: cafe })).toHaveCount(1);
 });
 
 test.describe("газрын нэр таних", () => {
@@ -202,5 +202,109 @@ test.describe("газрын нэр таних", () => {
     await send(page, "Баянзүрхэд байна");
     await expect(lastBot(page)).toContainText("дүүрэг том");
     await expect(lastBot(page).getByTestId("location-ask")).toBeVisible();
+  });
+});
+
+test("\"97-р хороолол\" олдохгүй бол \"Хороо\" гэх мэт ерөнхий нэртэй газар руу андуурахгүй", async ({ page }) => {
+  await seedArea(page.request, { name: "Хороо", kind: "bus_stop", ...randomUbPoint() });
+  await signUp(page.request, "Хороо");
+  await page.goto("/chat");
+  await send(page, "97-р хороололд байна");
+  await expect(lastBot(page)).toContainText("олсонгүй");
+  await expect(lastBot(page).getByTestId("location-ask")).toBeVisible();
+});
+
+test.describe("хөдөлж буй хэрэглэгч", () => {
+  test("chat-ын түүх 24 цагийн дотор хадгалагдаж, 24 цагийн дараа устана", async ({ page }) => {
+    const { area } = await seedAreaWithCafe(page);
+    await signUp(page.request, "Хугацаа");
+    await page.goto("/chat");
+    await send(page, `${area}д байна`);
+    await expect(lastBot(page)).toContainText("орчмоос хайя");
+
+    const age = (hours: number) =>
+      page.evaluate((h) => {
+        for (const k of Object.keys(localStorage)) {
+          if (!/^chat:[^:]+$/.test(k)) continue;
+          const v = JSON.parse(localStorage.getItem(k)!);
+          v.savedAt = Date.now() - h * 3600_000;
+          localStorage.setItem(k, JSON.stringify(v));
+        }
+      }, hours);
+    await age(23);
+    await page.reload();
+    await expect(page.getByTestId("user-msg")).toHaveCount(1);
+    await age(25);
+    await page.reload();
+    await expect(page.getByTestId("user-msg")).toHaveCount(0);
+  });
+
+  test("бичсэн байршлыг 2 цагийн дараа дахин лавлана", async ({ page }) => {
+    const { area } = await seedAreaWithCafe(page);
+    await signUp(page.request, "Лавлах");
+    await page.goto("/chat");
+    await send(page, `${area}д байна`);
+    await expect(lastBot(page)).toContainText("орчмоос хайя");
+    await page.evaluate(() => {
+      const l = JSON.parse(sessionStorage.getItem("loc")!);
+      l.at = Date.now() - 3 * 3600_000;
+      sessionStorage.setItem("loc", JSON.stringify(l));
+    });
+    await page.reload();
+    await expect(lastBot(page)).toContainText(`Та одоо ч ${area} орчим байна уу?`);
+    await lastBot(page).getByTestId("location-confirm").getByRole("button", { name: "Тийм" }).click();
+    await expect(lastBot(page)).toContainText("Юу хайж байна?");
+  });
+
+  test("GPS 1 км-ээс их хөдөлбөл байршил өөрчлөгдсөнийг асууна", async ({ page, context }) => {
+    const w = uniqueAreaWord();
+    const p = randomUbPoint();
+    await seedArea(page.request, { name: `${w.cyr} хороолол`, kind: "neighbourhood", ...p });
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation(p);
+    await signUp(page.request, "Хөдлөх");
+    await page.goto("/chat");
+    await page.getByTestId("location-confirm").getByRole("button", { name: "Тийм" }).click();
+
+    await context.setGeolocation({ latitude: p.latitude + 0.05, longitude: p.longitude });
+    await page.getByRole("button", { name: "📍 Миний ойролцоо" }).click();
+    await expect(lastBot(page)).toContainText("Байршил өөрчлөгдсөн бололтой");
+    await expect(lastBot(page).getByTestId("location-confirm")).toBeVisible();
+  });
+
+  test("санал болгосон газрууд дээр аль байршлаас, хэдэн цагт хайсныг бичнэ", async ({ page }) => {
+    const { area, cafe } = await seedAreaWithCafe(page);
+    await signUp(page.request, "Тэмдэг");
+    await page.goto("/chat");
+    await send(page, `${area}д кофе`);
+    await expect(lastBot(page).getByTestId("place-card").filter({ hasText: cafe })).toHaveCount(1);
+    await expect(lastBot(page).getByTestId("places-stamp")).toContainText(`${area} орчмоос ·`);
+  });
+});
+
+test.describe("chat-ын жишээ, санал", () => {
+  test("бичихэд санал солигдож (кирилл, латин), арилгахад анхны жишээ буцаж, дарахад нэг удаа илгээнэ", async ({ page }) => {
+    await signUp(page.request, "Санал");
+    await page.goto("/chat");
+    await expect(page.getByTestId("suggestion")).toHaveCount(4);
+
+    const input = page.getByTestId("chat-input");
+    await input.fill("benz");
+    const bar = page.getByTestId("chat-suggestions");
+    await expect(bar).toContainText("Ойрхон шатахуун");
+    await input.fill("хоо");
+    await expect(bar).toContainText("хоол");
+    await input.fill("sans");
+    await expect(bar).toContainText("Сансар");
+    await input.fill("");
+    await expect(bar).toHaveCount(0);
+    await expect(page.getByTestId("suggestion")).toHaveCount(4);
+
+    await input.fill("benz");
+    await bar.getByTestId("suggestion").filter({ hasText: "Ойрхон шатахуун" }).first().click();
+    await expect(page.getByTestId("user-msg")).toHaveText(["Ойрхон шатахуун"]);
+    // Хариултын дараа ангилалд тохирсон дараагийн алхам
+    await expect(page.getByTestId("chat-suggestions")).toContainText("Үнэлгээ сайтай шатахуун");
+    await expect(page.getByTestId("chat-suggestions")).toContainText("Байршил буруу байна");
   });
 });
