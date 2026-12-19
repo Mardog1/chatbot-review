@@ -357,5 +357,9 @@ test("байршлаа засахад өмнөх хайлтыг (24 цагийн
   // Дахин байршлаа хэлэхэд ч (өмнөх нь байршлын мэдэгдэл) сүүлийн хайлтаа санана.
   await send(page, `Би ${w.cyr} зах орчим байна`);
   await expect(lastBot(page)).not.toContainText("Юу хайж байна");
+  await expect(lastBot(page).getByTestId("place-card").first()).toContainText(ph);  // Ангилалгүй "Шөнө ажилладаг газар" ч мөн адил.
+  await send(page, "Шөнө ажилладаг газар");
+  await send(page, `Би ${w.cyr} зах орчим байна`);
+  await expect(lastBot(page)).not.toContainText("Юу хайж байна");
   await expect(lastBot(page).getByTestId("place-card").first()).toContainText(ph);
 });

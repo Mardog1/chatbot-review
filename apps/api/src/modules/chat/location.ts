@@ -28,7 +28,8 @@ function pendingQuestion(history: Msg[]): string | null {
     const m = history[i]!;
     // Сонголтын товч, "байршил буруу" нь асуулт биш: түүнээс өмнөхийг харна.
     if (m.role !== "user" || m.content.startsWith(CHOICE_PREFIX) || wantsLocationFix(m.content)) continue;
-    if (detectCategory(m.content)) return m.content;
+    // "Шөнө ажилладаг газар" нь ангилалгүй ч хайлт.
+    if (detectCategory(m.content) || wants24h(m.content)) return m.content;
     // "Би Соёмбо орчим байна" гэх мэт байршлын мэдэгдэл нь асуулт биш: түүнээс өмнөхийг харна.
     const lp = parseLocationPhrase(m.content);
     if (lp.marker && !lp.question && !aboutPlace(m.content)) continue;
