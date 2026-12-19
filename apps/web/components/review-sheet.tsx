@@ -1,0 +1,221 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { api, errorText } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { accentStyle, categoryMeta, PRODUCT_CATEGORIES, productMeta, type ProductCategory } from "@/lib/categories";
+import type { Product } from "@/lib/types";
+import { MaskIcon, StarIcon } from "./icons";
+
+interface Props {
+  /** Газарт review. */
+  place?: { id: string; name: string; category: string };
+  /** Бүртгэлтэй бараанд review. */
+  product?: { id: string; name: string; category: string };
+  /** Шинэ (эсвэл нэрээр олох) бараанд review: нэр, брэнд, ангиллыг хэрэглэгч бичнэ. */
+  newProduct?: { category?: ProductCategory | null };
+  onClose: () => void;
+  onDone?: () => void;
+}
+
+/** Review үлдээх доод цонх: од, сэтгэгдэл, нэргүй сонголт, хадгалах зөвшөөрөл. Газар эсвэл бараа. */
+export function ReviewSheet({ place, product, newProduct, onClose, onDone }: Props) {
+  const { token } = useAuth();
+  const [rating, setRating] = useState(0);
+  const [body, setBody] = useState("");
+  const [anonymous, setAnonymous] = useState(false);
+  const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pName, setPName] = useState("");
+  const [pBrand, setPBrand] = useState("");
+  const [pCat, setPCat] = useState<ProductCategory>(newProduct?.category ?? "other");
+  const [matches, setMatches] = useState<Product[]>([]);
+  const isProduct = Boolean(product || newProduct);
+  const meta = place ? categoryMeta(place.category) : productMeta(product?.category ?? pCat);
+  const title = place?.name ?? product?.name ?? (pName.trim() || "Бараа");
+
+  // Бичиж байхад ижил нэртэй бараа байгаа эсэхийг харуулна (давхардлаас сэргийлнэ).
+  useEffect(() => {
+    if (!newProduct || pName.trim().length < 2) return setMatches([]);
+    const t = setTimeout(() => {
+      api<{ items: Product[] }>(`/products?q=${encodeURIComponent(pName.trim())}`)
+        .then((r) => setMatches(r.items.slice(0, 4)))
+        .catch(() => setMatches([]));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [newProduct, pName]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      let target: Record<string, string>;
+      if (place) target = { placeId: place.id };
+      else if (product) target = { productId: product.id };
+      else {
+        const p = await api<{ id: string }>("/products", {
+          method: "POST",
+          token,
+          body: JSON.stringify({ name: pName.trim(), brand: pBrand.trim() || undefined, category: pCat }),
+        });
+        target = { productId: p.id };
+      }
+      await api("/reviews", { method: "POST", token, body: JSON.stringify({ ...target, rating, body, anonymous, consent }) });
+      onDone?.();
+      onClose();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 backdrop-blur-sm sm:items-center" onClick={onClose}>
+      <form
+        role="dialog"
+        aria-label="Review үлдээх"
+        onSubmit={submit}
+        onClick={(e) => e.stopPropagation()}
+        className="animate-fade-up max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[2rem] bg-white p-6 shadow-2xl sm:rounded-[2rem]"
+      >
+        <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-zinc-200 sm:hidden" />
+        <div className="flex items-center gap-3">
+          <span className={`grid size-12 place-items-center rounded-2xl bg-gradient-to-br text-2xl cat-tint ${meta.tint}`} style={accentStyle(meta)}>{meta.emoji}</span>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand">Review үлдээх</p>
+            <h2 className="text-lg font-extrabold leading-tight">{title}</h2>
+          </div>
+        </div>
+
+        {newProduct && (
+          <div className="mt-4 space-y-3">
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-semibold text-zinc-700">Барааны нэр</span>
+              <input
+                value={pName}
+                onChange={(e) => setPName(e.target.value)}
+                maxLength={120}
+                required
+                placeholder="Жишээ: Nivea Soft крем"
+                className="w-full rounded-2xl border border-zinc-200 bg-zinc-50/60 px-4 py-3 outline-none focus:border-brand-light focus:bg-white focus:ring-4 focus:ring-teal-500/15"
+              />
+            </label>
+            {matches.length > 0 && (
+              <div className="flex flex-wrap gap-1.5" data-testid="product-matches">
+                <span className="w-full text-xs text-zinc-500">Өмнө нэмэгдсэн:</span>
+                {matches.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      setPName(m.name);
+                      setPBrand(m.brand ?? "");
+                      setPCat(m.category);
+                    }}
+                    className="rounded-full bg-zinc-100 px-3 py-1.5 text-xs font-bold text-zinc-700 hover:bg-teal-50 hover:text-brand"
+                  >
+                    {productMeta(m.category).emoji} {m.brand ? `${m.brand} · ` : ""}
+                    {m.name}
+                  </button>
+                ))}
+              </div>
+            )}
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-semibold text-zinc-700">Брэнд (заавал биш)</span>
+              <input
+                value={pBrand}
+                onChange={(e) => setPBrand(e.target.value)}
+                maxLength={60}
+                placeholder="Жишээ: Nivea"
+                className="w-full rounded-2xl border border-zinc-200 bg-zinc-50/60 px-4 py-3 outline-none focus:border-brand-light focus:bg-white focus:ring-4 focus:ring-teal-500/15"
+              />
+            </label>
+            <div role="radiogroup" aria-label="Ангилал" className="flex flex-wrap gap-1.5">
+              {PRODUCT_CATEGORIES.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={pCat === c.id}
+                  onClick={() => setPCat(c.id)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${pCat === c.id ? "bg-brand text-white" : "bg-zinc-100 text-zinc-600 hover:text-brand"}`}
+                >
+                  {c.emoji} {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="mt-5 flex justify-center gap-1.5" role="radiogroup" aria-label="Үнэлгээ">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <button
+              key={i}
+              type="button"
+              role="radio"
+              aria-checked={rating === i}
+              aria-label={`${i} од`}
+              onClick={() => setRating(i)}
+              className={`grid size-12 place-items-center rounded-2xl transition ${i <= rating ? "bg-amber-50 text-amber-400 scale-105" : "bg-zinc-50 text-zinc-300 hover:text-amber-300"}`}
+            >
+              <StarIcon filled={i <= rating} width={28} height={28} />
+            </button>
+          ))}
+        </div>
+
+        <label className="mt-5 block">
+          <span className="mb-1.5 block text-sm font-semibold text-zinc-700">Сэтгэгдэл (заавал биш)</span>
+          <textarea
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            maxLength={1000}
+            rows={3}
+            placeholder={isProduct ? "Чанар, үнэ, хэнд тохирох вэ? Жишээ нь хуурай арьсанд сайн." : "Үйлчилгээ, үнэ, дараалал ямар байсан бэ?"}
+            className="w-full resize-none rounded-2xl border border-zinc-200 bg-zinc-50/60 px-4 py-3 outline-none focus:border-brand-light focus:bg-white focus:ring-4 focus:ring-teal-500/15"
+          />
+        </label>
+
+        <label className="mt-3 flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-zinc-50 px-4 py-3">
+          <span className="flex items-center gap-2 text-sm font-semibold">
+            <MaskIcon className="text-zinc-500" /> Нэргүйгээр нийтлэх
+          </span>
+          <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} className="peer sr-only" />
+          <span className="relative h-6 w-11 rounded-full bg-zinc-300 transition peer-checked:bg-brand after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5" />
+        </label>
+
+        <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p>
+            Таны review манай санд <b>хадгалагдаж</b>, бусад хэрэглэгчдэд харагдана.{" "}
+            {anonymous ? "Нэр тань харагдахгүй, \"Нэргүй хэрэглэгч\" гэж гарна." : "Таны нэр review-тэй хамт харагдана."}
+          </p>
+          <label className="mt-2 flex cursor-pointer items-center gap-2 font-semibold">
+            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="size-4 accent-teal-700" />
+            Ойлголоо, зөвшөөрч байна
+          </label>
+        </div>
+
+        {error && (
+          <p role="alert" className="mt-3 rounded-2xl bg-red-50 px-4 py-2 text-sm text-red-700">
+            {error}
+          </p>
+        )}
+
+        <div className="mt-5 flex gap-2">
+          <button type="button" onClick={onClose} className="rounded-2xl px-5 py-3.5 font-bold text-zinc-600 hover:bg-zinc-100">
+            Болих
+          </button>
+          <button
+            type="submit"
+            disabled={busy || !rating || !consent || (Boolean(newProduct) && pName.trim().length < 2)}
+            className="flex-1 rounded-2xl bg-brand-gradient px-4 py-3.5 font-bold text-white shadow-lg shadow-teal-700/25 transition hover:brightness-110 disabled:opacity-40 disabled:shadow-none"
+          >
+            {busy ? "Нийтэлж байна…" : "Нийтлэх"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

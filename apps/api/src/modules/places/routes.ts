@@ -1,0 +1,99 @@
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import type { ReviewsService } from "../reviews/service.js";
+import type { AreasService } from "./areas.js";
+import { CATEGORIES, type Place, type PlacesService } from "./service.js";
+
+const ListQuery = z.object({
+  category: z.enum(CATEGORIES).optional(),
+  after: z.uuid().optional(),
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lng: z.coerce.number().min(-180).max(180).optional(),
+});
+const DevArea = z.object({
+  sourceId: z.string().min(1).max(100),
+  name: z.string().min(1).max(200),
+  kind: z.string().min(1).max(40),
+  lat: z.number(),
+  lng: z.number(),
+  label: z.string().max(200).optional(),
+});
+const Id = z.object({ id: z.uuid() });
+
+const DevPlace = z.object({
+  sourceId: z.string().min(1).max(100),
+  name: z.string().min(1).max(200),
+  category: z.enum(CATEGORIES),
+  kind: z.string().max(40).optional(),
+  openingHours: z.string().max(100).optional(),
+  lat: z.number(),
+  lng: z.number(),
+  address: z.string().max(300).optional(),
+});
+
+export async function placesRoutes(
+  app: FastifyInstance,
+  opts: { places: PlacesService; areas: AreasService; reviews: ReviewsService; devSeed: boolean },
+) {
+  const withStats = async (list: Place[]) => {
+    const stats = await opts.reviews.stats(list.map((p) => p.id));
+    return list.map((p) => ({ ...p, rating: stats.get(p.id) ?? null }));
+  };
+
+  // Нээлттэй (нэвтрэхгүйгээр). CDN/browser 60 секунд cache хийж болно.
+  app.get("/places", async (req, reply) => {
+    const q = ListQuery.parse(req.query);
+    const list =
+      q.lat != null && q.lng != null
+        ? await opts.places.nearby({ lat: q.lat, lng: q.lng, category: q.category, radiusM: 10_000, limit: 20 })
+        : await opts.places.list({ category: q.category, after: q.after, limit: 20 });
+    reply.header("cache-control", "public, max-age=60");
+    return { items: await withStats(list), next: list.length === 20 ? list[list.length - 1]!.id : null };
+  });
+
+  // Байршлын ойролцоох танигдах нэр ("1-р хороолол"): chat-д "Та ... орчим байна уу?" гэж асуухад.
+  app.get("/places/where", async (req) => {
+    const q = z.object({ lat: z.coerce.number().min(-90).max(90), lng: z.coerce.number().min(-180).max(180) }).parse(req.query);
+    return { area: await opts.areas.nearest(q) };
+  });
+
+  app.get("/places/:id", { preHandler: app.optionalAuth }, async (req, reply) => {
+    const { id } = Id.parse(req.params);
+    const place = await opts.places.get(id);
+    if (!place) return reply.code(404).send({ error: "not_found" });
+    const [withRating] = await withStats([place]);
+    const reviews = await opts.reviews.feed({ placeId: id, viewer: req.accountId, limit: 20 });
+    // Газрын мэдээлэл аль нээлттэй эх сурвалжаас ирснийг лицензийн дагуу дурдана (decision 0013).
+    const sources = [...new Set((await opts.places.sources(id)).map((s) => s.source))];
+    return { place: { ...withRating, sources }, reviews };
+  });
+
+  // Зөвхөн E2E тестэд: E2E_SEED=true үед л бүртгэгдэнэ (production-д хэзээ ч асаахгүй).
+  if (opts.devSeed) {
+    app.post("/dev/places", async (req, reply) => {
+      const p = DevPlace.parse(req.body);
+      const id = await opts.places.upsert({ ...p, source: "test", attribution: "E2E test" });
+      opts.areas.invalidate();
+      return reply.code(201).send({ id });
+    });
+    // Overture import-ийн нэгтгэх логикийг E2E-д шалгах (интернэтгүй): нэг бичлэгийг mergeExternal-аар оруулна.
+    app.post("/dev/places-merge", async (req, reply) => {
+      const p = DevPlace.extend({ source: z.literal("test-overture"), phone: z.string().max(40).optional(), website: z.string().max(200).optional() }).parse(req.body);
+      const res = await opts.places.mergeExternal({ ...p, attribution: "E2E test" });
+      opts.areas.invalidate();
+      return reply.code(201).send(res);
+    });
+    // Suite эхлэхэд (e2e/global-setup.ts): хуучин туршилтын газар шинэ тестэд саад болохгүй (INCIDENTS 2026-12-19).
+    app.post("/dev/reset-test-places", async () => {
+      const removed = await opts.places.removeTestPlaces();
+      opts.areas.invalidate();
+      return { removed };
+    });
+    app.post("/dev/areas", async (req, reply) => {
+      const a = DevArea.parse(req.body);
+      await opts.areas.upsert({ ...a, source: "test" });
+      opts.areas.invalidate();
+      return reply.code(201).send({ ok: true });
+    });
+  }
+}

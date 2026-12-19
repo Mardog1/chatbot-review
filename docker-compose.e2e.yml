@@ -1,0 +1,47 @@
+# E2E тестэд зориулсан override: ТУСДАА project (chatbot-e2e), тусдаа container, volume, бааз.
+# Үндсэн апп (http://localhost:8080) зэрэг ажилласаар байна; E2E апп http://localhost:8081, Mailpit :8026.
+# Өмнө нь E2E үндсэн stack-ийг 8080 дээр солидог байсан тул тестийн газрууд апп-д харагдсан (INCIDENTS 2026-12-19).
+# Ажиллуулах:  docker compose -f docker-compose.yml -f docker-compose.e2e.yml up --build -d --wait
+# Зогсоох:     docker compose -f docker-compose.yml -f docker-compose.e2e.yml down
+name: chatbot-e2e
+
+services:
+  gateway:
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.constraints=Label(`com.docker.compose.project`,`chatbot-e2e`)
+      - --entrypoints.web.address=:80
+      - --ping=true
+      - --log.level=WARN
+    ports: !override
+      - "127.0.0.1:8081:80"
+
+  mailpit:
+    ports: !override
+      - "127.0.0.1:8026:8025"
+
+  e2e-db-init:
+    image: postgres:17-alpine
+    environment:
+      PGPASSWORD: chatbot
+    command: >
+      sh -c "psql -h postgres -U chatbot -d chatbot -tc \"SELECT 1 FROM pg_database WHERE datname='chatbot_e2e'\" | grep -q 1
+      || psql -h postgres -U chatbot -d chatbot -c 'CREATE DATABASE chatbot_e2e'"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    environment:
+      DATABASE_URL: postgres://chatbot:chatbot@postgres:5432/chatbot_e2e
+      REDIS_URL: redis://redis:6379/1
+      RATE_LIMIT_AUTH_PER_MIN: "200"
+      CHAT_PER_MIN: "200"
+      RATE_LIMIT_GLOBAL_PER_MIN: "2000"
+      E2E_SEED: "true"
+      # Тест Claude API-д төлбөр үүсгэхгүй, Google Maps key-гүй горимыг шалгана.
+      ANTHROPIC_API_KEY: ""
+    depends_on:
+      e2e-db-init:
+        condition: service_completed_successfully

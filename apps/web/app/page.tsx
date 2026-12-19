@@ -1,0 +1,212 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { ChatIcon, SparkIcon } from "@/components/icons";
+import { PlaceCard } from "@/components/place-card";
+import { LocationChip } from "@/components/location-chip";
+import { PlaceMap } from "@/components/place-map";
+import { ReviewItem } from "@/components/review-item";
+import { Shell } from "@/components/shell";
+import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { accentStyle, CATEGORIES, PRIMARY_CATEGORIES, visibleTiles, type Category } from "@/lib/categories";
+import { useLocation } from "@/lib/location";
+import type { Place, Review } from "@/lib/types";
+
+type Tab = "feed" | "places";
+
+// Community: нэвтрэхгүйгээр үзэж болно. Upvote, review бичихэд нэвтэрнэ.
+export default function Community() {
+  const { me, token, loading } = useAuth();
+  const [tab, setTab] = useState<Tab>("feed");
+  const [category, setCategory] = useState<Category | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const [feed, setFeed] = useState<Review[] | null>(null);
+  const [places, setPlaces] = useState<Place[] | null>(null);
+  const [next, setNext] = useState<string | null>(null);
+  const [view, setView] = useState<"list" | "map">("list");
+  const { loc, searchAt } = useLocation();
+  const here = loc.source === "default" ? null : loc;
+
+  const loadFeed = useCallback(
+    async (before?: string) => {
+      const r = await api<{ items: Review[]; next: string | null }>(`/community/feed${before ? `?before=${before}` : ""}`, { token });
+      setFeed((f) => (before && f ? [...f, ...r.items] : r.items));
+      setNext(r.next);
+    },
+    [token],
+  );
+
+  useEffect(() => {
+    if (loading) return;
+    loadFeed().catch(() => setFeed([]));
+  }, [loading, loadFeed]);
+
+  useEffect(() => {
+    if (tab !== "places") return;
+    setPlaces(null);
+    // Үргэлж зайгаар эрэмбэлнэ: байршил мэдэгдэхгүй бол хотын төвөөс (дээр нь тодорхой бичнэ).
+    const qs = new URLSearchParams({ lat: String(searchAt.lat), lng: String(searchAt.lng) });
+    if (category) qs.set("category", category);
+    api<{ items: Place[] }>(`/places?${qs}`)
+      .then((r) => setPlaces(r.items))
+      .catch(() => setPlaces([]));
+  }, [tab, category, searchAt.lat, searchAt.lng]);
+
+  return (
+    <Shell>
+      <section className="bg-brand-gradient hero-glow mt-4 rounded-[2rem] p-6 text-white shadow-xl shadow-teal-800/20">
+        <div className="relative z-10">
+          <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-bold backdrop-blur">
+            <SparkIcon width={14} height={14} /> Улаанбаатар
+          </span>
+          {me ? (
+            <h1 className="mt-3 text-[1.7rem] font-extrabold leading-tight" data-testid="greeting">
+              Сайн уу, {me.displayName}!
+            </h1>
+          ) : (
+            <h1 className="mt-3 text-[1.7rem] font-extrabold leading-tight">Ойрхон газрыг нэг асуултаар</h1>
+          )}
+          <p className="mt-1.5 max-w-sm text-sm text-teal-50/90">
+            Хоол, кофе, шатахуун, гоо сайхан. Бусдын бодит review-д тулгуурлан chatbot танд санал болгоно.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Link href="/chat" className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 font-bold text-brand shadow-lg transition hover:scale-[1.02]">
+              <ChatIcon width={18} height={18} /> Chat-аар асуух
+            </Link>
+            {!loading && !me && (
+              <Link href="/register" className="rounded-2xl border border-white/40 px-5 py-3 font-bold text-white transition hover:bg-white/10">
+                Бүртгүүлэх
+              </Link>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section data-testid="category-tiles" className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-8">
+        {visibleTiles(showAll, category).map((c) => {
+          const active = category === c.id;
+          return (
+            <button
+              key={c.id}
+              onClick={() => {
+                setCategory(active ? null : c.id);
+                setTab("places");
+              }}
+              aria-pressed={active}
+              style={accentStyle(c)}
+              className={`cat-tint cat-tile relative flex flex-col items-center justify-center gap-1 rounded-3xl border-2 bg-gradient-to-br px-0.5 py-3 text-xs font-bold transition ${c.tint} ${
+                active ? "border-brand shadow-md shadow-teal-700/20" : "border-transparent hover:-translate-y-0.5"
+              }`}
+            >
+              {active && <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-brand text-[10px] text-white">✓</span>}
+              <span className="text-2xl">{c.emoji}</span>
+              <span className="line-clamp-2 max-w-full text-center leading-tight sm:text-[11px] sm:tracking-tight">{c.label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          data-testid="more-categories"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((v) => !v)}
+          className="flex flex-col items-center justify-center gap-1 rounded-3xl border-2 border-dashed border-zinc-200 bg-white/70 px-1 py-3 text-xs font-bold leading-tight text-zinc-600 transition hover:text-brand"
+        >
+          <span className="text-2xl">{showAll ? "⌃" : "⋯"}</span>
+          <span className="text-center sm:text-[11px] sm:tracking-tight">{showAll ? "Хураах" : `Бусад +${CATEGORIES.length - PRIMARY_CATEGORIES.length}`}</span>
+        </button>
+      </section>
+
+      <div className="mt-6 flex gap-1 rounded-2xl bg-white/70 p-1 shadow-sm" role="tablist">
+        {(
+          [
+            ["feed", "Шинэ review"],
+            ["places", "Газрууд"],
+          ] as [Tab, string][]
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={`flex-1 rounded-xl py-2.5 text-sm font-bold transition ${tab === id ? "bg-ink text-white shadow" : "text-zinc-500 hover:text-ink"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <section className="mt-4 space-y-3">
+        {tab === "feed" && (
+          <>
+            {feed === null && <Skeleton />}
+            {feed?.length === 0 && <Empty text="Одоогоор review алга. Анхны review-г та үлдээгээрэй!" />}
+            {feed?.map((r) => <ReviewItem key={r.id} review={r} />)}
+            {next && (
+              <button onClick={() => loadFeed(next)} className="w-full rounded-2xl py-3 text-sm font-bold text-brand hover:bg-white">
+                Цааш үзэх
+              </button>
+            )}
+          </>
+        )}
+        {tab === "places" && (
+          <>
+            <LocationChip />
+            <div className="flex justify-end gap-1">
+              {(
+                [
+                  ["list", "Жагсаалт"],
+                  ["map", "🗺️ Зураг"],
+                ] as ["list" | "map", string][]
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  onClick={() => setView(id)}
+                  aria-pressed={view === id}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${view === id ? "bg-teal-50 text-brand" : "text-zinc-500 hover:text-ink"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {places === null && <Skeleton />}
+            {places?.length === 0 && <Empty text="Энэ ангилалд газар алга байна. Газрын мэдээлэл нэмэгдэж байна." />}
+            {view === "map" && places && places.length > 0 && <PlaceMap places={places} me={here} height={380} />}
+            {places?.map((p) => <PlaceCard key={p.id} place={p} />)}
+          </>
+        )}
+      </section>
+
+      <p className="mt-10 text-center text-xs text-zinc-400">
+        Газрын мэдээлэл: ©{" "}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">
+          OpenStreetMap contributors
+        </a>{" "}
+        (ODbL),{" "}
+        <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noreferrer" className="underline">
+          Overture Maps Foundation
+        </a>
+      </p>
+    </Shell>
+  );
+}
+
+function Skeleton() {
+  return (
+    <>
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="card h-24 animate-pulse bg-white/60" />
+      ))}
+    </>
+  );
+}
+
+function Empty({ text }: { text: string }) {
+  return (
+    <div className="card flex flex-col items-center gap-2 px-6 py-10 text-center">
+      <span className="text-4xl">🌱</span>
+      <p className="text-sm text-zinc-500">{text}</p>
+    </div>
+  );
+}
