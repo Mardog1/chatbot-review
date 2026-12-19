@@ -83,7 +83,7 @@ export default function Community() {
         </div>
       </section>
 
-      <section className="no-scrollbar -mx-4 mt-6 flex gap-2.5 overflow-x-auto px-4 pb-1">
+      <section className="no-scrollbar -mx-4 mt-4 flex gap-2.5 overflow-x-auto px-4 py-2">
         {CATEGORIES.map((c) => {
           const active = category === c.id;
           return (
@@ -94,12 +94,13 @@ export default function Community() {
                 setTab("places");
               }}
               aria-pressed={active}
-              className={`flex shrink-0 flex-col items-center gap-1 rounded-3xl bg-gradient-to-br px-4 py-3 text-xs font-bold transition ${c.tint} ${
-                active ? "ring-2 ring-brand ring-offset-2 ring-offset-[#f4f8f7]" : "hover:scale-105"
+              className={`relative flex w-[5.5rem] shrink-0 flex-col items-center gap-1 rounded-3xl border-2 bg-gradient-to-br px-2 py-3 text-xs font-bold transition ${c.tint} ${
+                active ? "border-brand shadow-md shadow-teal-700/20" : "border-transparent hover:-translate-y-0.5"
               }`}
             >
+              {active && <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-brand text-[10px] text-white">✓</span>}
               <span className="text-2xl">{c.emoji}</span>
-              {c.label}
+              <span className="whitespace-nowrap">{c.label}</span>
             </button>
           );
         })}

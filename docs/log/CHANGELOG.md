@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — Ангиллын tile: сонгосон хүрээ тасардаг байсныг засав
+- Хэн: Claude Code
+- Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
+- Юу өөрчлөгдсөн: `apps/web/app/page.tsx` ангиллын мөрд дээд/доод зай (py-2), ring-ийн оронд border-2 + ✓ тэмдэг, бүх tile ижил өргөн.
+- Яагаад: эзэмшигч screenshot-оор мэдэгдсэн (2026-12-19): `overflow-x-auto` нь overflow-y-г ч таслах тул ring-offset-ийн дээд хэсэг тасарч байсан.
+- Шалгасан: screenshot (760px), Playwright 28/28.
+- Rollback хийх арга: энэ commit-ийг revert.
+
 ### 2026-12-19 — Байршлын 3 жижиг алдааны засвар
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
