@@ -82,6 +82,11 @@ const likeSafe = (s: string) => [...s.toLowerCase()].filter((c) => c !== "%" && 
 
 export function createPlacesService(db: Db) {
   return {
+    /** Зөвхөн E2E (E2E_SEED): өмнөх ажиллуулалтаас үлдсэн туршилтын газрыг (source='test') цэвэрлэнэ. */
+    async removeTestPlaces(): Promise<number> {
+      const r = await db.query("DELETE FROM places.places WHERE source = 'test'");
+      return r.rowCount ?? 0;
+    },
     async upsert(p: PlaceInput): Promise<string> {
       const r = await db.query<{ id: string }>(
         `INSERT INTO places.places (source, source_id, name, category, lat, lng, address, attribution, kind, opening_hours)

@@ -74,6 +74,12 @@ export async function placesRoutes(
       opts.areas.invalidate();
       return reply.code(201).send({ id });
     });
+    // Suite эхлэхэд (e2e/global-setup.ts): хуучин туршилтын газар шинэ тестэд саад болохгүй (INCIDENTS 2026-12-19).
+    app.post("/dev/reset-test-places", async () => {
+      const removed = await opts.places.removeTestPlaces();
+      opts.areas.invalidate();
+      return { removed };
+    });
     app.post("/dev/areas", async (req, reply) => {
       const a = DevArea.parse(req.body);
       await opts.areas.upsert({ ...a, source: "test" });

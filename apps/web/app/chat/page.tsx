@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { SendIcon, SparkIcon } from "@/components/icons";
@@ -440,7 +441,7 @@ export default function ChatPage() {
     >
       <div className="flex min-h-[calc(100dvh-12rem)] flex-col xl:min-h-dvh">
         {/* Chat-ын толгой: гарчиг ба "Өмнөх chat", "Шинэ chat" товч үргэлж харагдана (гүйлгэсэн ч). */}
-        <div data-testid="chat-header" className="sticky top-[65px] z-10 -mx-4 flex items-center gap-2 border-b border-zinc-200 bg-white/95 px-4 py-2 backdrop-blur xl:top-0 xl:-mx-8 xl:px-8 xl:py-3">
+        <div data-testid="chat-header" className="sticky top-[65px] z-10 -mx-4 flex items-center gap-2 border-b border-zinc-200 bg-white/95 px-4 py-2 backdrop-blur xl:top-0 xl:-mx-[var(--chat-pad)] xl:px-[var(--chat-pad)] xl:py-3">
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-sm font-extrabold xl:text-base">{started ? chatTitle(msgs) : "Шинэ chat"}</p>
             <p className="truncate text-[11px] text-zinc-500 xl:text-xs">Ойрхон бот<span className="hidden sm:inline"> · бусдын review-д тулгуурлана</span></p>
@@ -712,11 +713,12 @@ function ChatPlaces({
       <button
         onClick={() => setMap((v) => !v)}
         aria-expanded={map}
-        className="rounded-xl bg-white/80 px-3 py-2 text-xs font-bold text-brand shadow-sm hover:bg-white"
+        className="rounded-xl bg-white/80 px-3 py-2 text-xs font-bold text-brand shadow-sm hover:bg-white xl:hidden"
       >
         {map ? "Зургийг хаах" : "🗺️ Зураг дээр харах"}
       </button>
-      {map && <PlaceMap places={items} me={me} height={240} from="chat" />}
+      {/* Компьютерт баруун самбарт зураг байнга байгаа тул энд давхардуулахгүй. */}
+      {map && <div className="xl:hidden"><PlaceMap places={items} me={me} height={240} from="chat" /></div>}
     </div>
   );
 }
@@ -731,7 +733,7 @@ function ChatAside({ places, me }: { places: Place[]; me: { lat: number; lng: nu
           <PlaceMap places={places} me={me} height={320} from="chat" />
           <ul className="space-y-1.5">
             {places.slice(0, 5).map((p) => (
-              <li key={p.id} className="truncate text-sm text-zinc-600">📍 {p.name}</li>
+              <li key={p.id} className="truncate text-sm"><Link href={`/places/${p.id}?from=chat`} className="text-zinc-700 hover:text-brand">📍 {p.name}</Link></li>
             ))}
           </ul>
         </>
