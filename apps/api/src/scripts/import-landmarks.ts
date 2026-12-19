@@ -17,8 +17,10 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 function sameName(q: string, found: string): boolean {
   const digits = (x: string) => (x.match(/\d+/g) ?? []).join(",");
   if (digits(q) !== digits(found)) return false;
-  const a = placeKey(cleanName(q));
-  const b = placeKey(cleanName(found));
+  // "Улсын"/"Монгол улсын" эхлэлийг хасаж харьцуулна ("Улсын цирк" = "Монгол улсын цирк").
+  const head = /^(монгол улсын|улсын|монголын)\s+/i;
+  const a = placeKey(cleanName(q).replace(head, ""));
+  const b = placeKey(cleanName(found).replace(head, ""));
   return b.includes(a) || a.includes(b);
 }
 
@@ -69,10 +71,11 @@ async function main() {
     }
     if (!at) {
       missing.push(lm.name);
-      // Өмнө буруу координатаар хадгалагдсан байж болно. Устгах нь эзэмшигчийн өгөгдөл тул PRUNE=1 үед л (зөвхөн curated мөр).
-      if (process.env.PRUNE === "1") {
+      // Өмнө буруу координатаар хадгалагдсан байж болно. Устгах нь эзэмшигчийн өгөгдөл тул зөвхөн PRUNE_LABELS-д нэрлэсэн нэрсийг (";"-ээр тусгаарлана, зөвхөн curated мөр).
+      const prune = (process.env.PRUNE_LABELS ?? "").split(";").map((x) => x.trim());
+      if (prune.includes(lm.name)) {
         const r = await db.query("DELETE FROM places.areas WHERE source = 'curated' AND label = $1", [lm.name]);
-        if (r.rowCount) console.log(`  ${lm.name}: хуучин ${r.rowCount} мөрийг устгав (PRUNE=1)`);
+        if (r.rowCount) console.log(`  ${lm.name}: хуучин ${r.rowCount} мөрийг устгав (PRUNE_LABELS)`);
       }
       continue;
     }

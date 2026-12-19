@@ -21,7 +21,7 @@ export const UB_LANDMARKS: Landmark[] = [
   { name: "Сансар", aliases: ["Сансар хороолол", "Сансарын тунель"], lookup: ["Сансар /тунель/", "Сансарын үйлчилгээний төв", "Сансар"] },
   { name: "Толгойт", aliases: ["Толгойтын эцэс"], lookup: ["Толгойт", "Толгойт-1", "Толгойтын эцэс"] },
   { name: "Шангри-Ла", aliases: ["Шангрила", "Shangri-La", "Shangri La"], lookup: ["Shangri-La Mall", "Шангри-Ла", "Shangri-La Ulaanbaatar"] },
-  { name: "Улсын цирк", aliases: ["Цирк", "Монгол улсын цирк"], lookup: ["Улсын цирк", "Цирк", "Mongolian State Circus"] },
+  { name: "Улсын цирк", aliases: ["Цирк", "Монгол улсын цирк"], lookup: ["Улсын цирк", "Монгол улсын цирк", "Mongolian State Circus"] },
   { name: "Улсын их дэлгүүр", aliases: ["Их дэлгүүр", "Ikh delguur"], lookup: ["Улсын их дэлгүүр", "Их дэлгүүр", "State Department Store"] },
   { name: "Нарантуул зах", aliases: ["Нарантуул", "Хар зах"], lookup: ["Нарантуул зах", "Нарантуул", "Narantuul Market"] },
   { name: "Хархорин зах", aliases: ["Хархорин", "Хар хорин"], lookup: ["Хархорин зах", "Хар хорин зах", "Хархорин"] },
