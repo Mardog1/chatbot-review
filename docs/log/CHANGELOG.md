@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — Газрын зураг: нээлттэй зураг анхдагч болсон (MapLibre + OpenFreeMap)
+- Хэн: Claude Code
+- Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
+- Юу өөрчлөгдсөн: `components/open-map.tsx` (MapLibre GL, emoji marker, popup-д газрын хуудас ба Google Maps чиглэл); `MAP_PROVIDER` env (анхдагч osm); `/config/public`-д `mapProvider`; web build нь MapLibre worker-ийг `public/maplibre/`-д хуулна, Dockerfile `public/`-г хуулна; E2E maps тест osm горимыг шалгана.
+- Яагаад: Google key-ээр туршихад `BillingNotEnabledMapError`; эзэмшигч карт холбохгүйгээр "нээлттэй байдлаар" ашиглахыг хүссэн. Шийдвэр: `docs/decisions/0009-open-map-default.md`.
+- Шалгасан: sandbox дээр Playwright 22/22 (tile host sandbox-д хаалттай тул зургийн дэвсгэрийг эзэмшигчийн компьютер дээр шалгана; marker-ууд гарсан, JS алдаа байхгүй).
+- Rollback хийх арга: энэ commit-ийг revert, эсвэл `MAP_PROVIDER=google` (billing-тэй key хэрэгтэй).
+
 ### 2026-12-19 — E2E тестийг тусдаа баазад ажиллуулах (docker-compose.e2e.yml)
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1

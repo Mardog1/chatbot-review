@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 
 export interface PublicConfig {
+  mapProvider: "osm" | "google";
   mapsKey: string | null;
   mapsMapId: string;
 }
@@ -14,7 +15,7 @@ let cached: Promise<PublicConfig> | null = null;
 export function usePublicConfig(): PublicConfig | null {
   const [cfg, setCfg] = useState<PublicConfig | null>(null);
   useEffect(() => {
-    cached ??= api<PublicConfig>("/config/public").catch(() => ({ mapsKey: null, mapsMapId: "DEMO_MAP_ID" }));
+    cached ??= api<PublicConfig>("/config/public").catch(() => ({ mapProvider: "osm" as const, mapsKey: null, mapsMapId: "DEMO_MAP_ID" }));
     cached.then(setCfg);
   }, []);
   return cfg;

@@ -129,7 +129,12 @@ docker compose exec api node dist/scripts/import-osm.js
 Улаанбаатарын хоол, кофе, шатахуун, гоо сайхан, кино, дэлгүүр, эмийн санг Overpass API-аас татаж
 `places.places`-д хадгална (дахин ажиллуулахад шинэчилнэ). Лиценз ODbL: апп-д OSM-ийн нэрийг харуулна.
 
-### Газрын зураг: Google Maps (заавал биш)
+### Газрын зураг
+
+Анхдагчаар нээлттэй зураг (MapLibre + OpenFreeMap, OpenStreetMap өгөгдөл) ашиглана: key, төлбөр хэрэггүй.
+"Google Maps-д нээх", "Чиглэл авах" холбоос үргэлж ажиллана.
+
+Google-ийн интерактив зураг хэрэгтэй бол (billing заавал) `.env`-д `MAP_PROVIDER=google` болон доорх key:
 
 1. https://console.cloud.google.com дээр project үүсгэж, billing холбоно (budget alert тавиарай).
 2. "Maps JavaScript API"-г идэвхжүүлнэ.

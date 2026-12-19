@@ -25,6 +25,8 @@ const Env = z.object({
   CLAUDE_MODEL: z.string().default("claude-haiku-5-5"),
   CHAT_PER_MIN: z.coerce.number().default(20),
   CHAT_LLM_PER_DAY: z.coerce.number().default(100),
+  // Газрын зураг: osm (анхдагч, MapLibre + OpenFreeMap, key/төлбөргүй) эсвэл google (key + billing).
+  MAP_PROVIDER: z.enum(["osm", "google"]).default("osm"),
   // Газрын зураг: Google Maps JavaScript API browser key (HTTP referrer-ээр хязгаарласан). Хоосон бол зураггүй, холбоосоор ажиллана.
   GOOGLE_MAPS_API_KEY: z.string().optional(),
   GOOGLE_MAPS_MAP_ID: z.string().default("DEMO_MAP_ID"),

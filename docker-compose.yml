@@ -42,7 +42,8 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-haiku-5-5}
       CHAT_PER_MIN: ${CHAT_PER_MIN:-20}
-      # Газрын зураг: Google Maps JavaScript API browser key. Хоосон бол зураггүй ажиллана.
+      # Газрын зураг: osm (анхдагч, key/төлбөргүй) эсвэл google (GOOGLE_MAPS_API_KEY + billing шаардлагатай).
+      MAP_PROVIDER: ${MAP_PROVIDER:-osm}
       GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
       GOOGLE_MAPS_MAP_ID: ${GOOGLE_MAPS_MAP_ID:-DEMO_MAP_ID}
       # Зөвхөн E2E тест: /dev/places-ийг нээнэ. Production-д хэзээ ч true болгохгүй.

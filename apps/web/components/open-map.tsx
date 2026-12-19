@@ -1,0 +1,71 @@
+"use client";
+
+import "maplibre-gl/dist/maplibre-gl.css";
+import { useEffect, useRef } from "react";
+import { categoryMeta } from "@/lib/categories";
+import type { MapPlace } from "./place-map";
+
+// Нээлттэй газрын зураг: MapLibre GL + OpenFreeMap (OpenStreetMap өгөгдөл). Key, төлбөр шаардлагагүй.
+export const OPEN_STYLE = "https://tiles.openfreemap.org/styles/liberty";
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export function OpenMap({ places, me, height, zoom }: { places: MapPlace[]; me?: { lat: number; lng: number } | null; height: number; zoom: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const key = places.map((p) => p.id).join(",") + (me ? `|${me.lat},${me.lng}` : "");
+
+  useEffect(() => {
+    if (!ref.current) return;
+    let map: import("maplibre-gl").Map | null = null;
+    let cancelled = false;
+    (async () => {
+      const maplibregl = await import("maplibre-gl");
+      if (cancelled || !ref.current) return;
+      maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
+      const first = places[0] ?? me ?? { lat: 47.9186, lng: 106.9177 };
+      map = new maplibregl.Map({
+        container: ref.current,
+        style: OPEN_STYLE,
+        center: [first.lng, first.lat],
+        zoom,
+        attributionControl: { compact: true },
+        cooperativeGestures: true,
+      });
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+
+      const pts = [...places.map((p) => [p.lng, p.lat] as [number, number]), ...(me ? [[me.lng, me.lat] as [number, number]] : [])];
+      if (pts.length > 1) {
+        const b = new maplibregl.LngLatBounds(pts[0], pts[0]);
+        pts.forEach((p) => b.extend(p));
+        map.fitBounds(b, { padding: 48, maxZoom: 16, animate: false });
+      }
+
+      if (me) {
+        const el = document.createElement("div");
+        el.className = "size-4 rounded-full border-[3px] border-white bg-sky-500 shadow-[0_0_0_6px_rgba(14,165,233,0.25)]";
+        el.title = "Таны байршил";
+        new maplibregl.Marker({ element: el }).setLngLat([me.lng, me.lat]).addTo(map);
+      }
+      for (const p of places) {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.dataset.testid = "map-marker";
+        el.setAttribute("aria-label", p.name);
+        el.className = "grid size-10 place-items-center rounded-2xl border-2 border-white bg-white text-xl shadow-lg shadow-teal-900/20 cursor-pointer";
+        el.textContent = categoryMeta(p.category).emoji;
+        const popup = new maplibregl.Popup({ offset: 24, closeButton: false }).setHTML(
+          `<a href="/places/${esc(p.id)}" style="font-weight:700;color:#0b1f1d">${esc(p.name)}</a>` +
+            `<a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noreferrer" style="display:block;margin-top:4px;font-size:12px;font-weight:700;color:#0f766e">Чиглэл (Google Maps) →</a>`,
+        );
+        new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([p.lng, p.lat]).setPopup(popup).addTo(map);
+      }
+    })();
+    return () => {
+      cancelled = true;
+      map?.remove();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, zoom]);
+
+  return <div ref={ref} style={{ height }} className="w-full" />;
+}

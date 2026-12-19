@@ -6,6 +6,7 @@ import { useState } from "react";
 import { categoryMeta } from "@/lib/categories";
 import { usePublicConfig } from "@/lib/config";
 import { MapLinks } from "./map-links";
+import { OpenMap } from "./open-map";
 
 export interface MapPlace {
   id: string;
@@ -23,8 +24,8 @@ interface Props {
 }
 
 /**
- * Google Maps дээр газруудыг харуулна. Key тохируулаагүй бол зураггүй, Google Maps руу холбоостой карт гарна.
- * Газрын өгөгдөл OSM-ээс тул доор нь OSM-ийн нэрийг харуулна (ODbL).
+ * Газрын зураг. Анхдагч нь нээлттэй зураг (MapLibre + OpenFreeMap, key/төлбөргүй).
+ * MAP_PROVIDER=google ба key байвал Google Maps (billing шаардлагатай). Газрын өгөгдөл OSM-ээс (ODbL).
  */
 export function PlaceMap({ places, me, height = 260, zoom = 15 }: Props) {
   const cfg = usePublicConfig();
@@ -32,6 +33,13 @@ export function PlaceMap({ places, me, height = 260, zoom = 15 }: Props) {
   const first = places[0];
 
   if (!cfg) return <div className="card animate-pulse bg-white/60" style={{ height }} />;
+  if (cfg.mapProvider === "osm") {
+    return (
+      <div data-testid="place-map" data-provider="osm" className="card overflow-hidden p-0">
+        <OpenMap places={places} me={me} height={height} zoom={zoom} />
+      </div>
+    );
+  }
   if (!cfg.mapsKey) {
     return (
       <div data-testid="map-fallback" className="card flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-teal-50 to-white p-6 text-center" style={{ minHeight: Math.min(height, 180) }}>
@@ -54,7 +62,7 @@ export function PlaceMap({ places, me, height = 260, zoom = 15 }: Props) {
       : undefined;
 
   return (
-    <div data-testid="place-map" className="card overflow-hidden p-0">
+    <div data-testid="place-map" data-provider="google" className="card overflow-hidden p-0">
       <APIProvider apiKey={cfg.mapsKey} language="mn" region="MN">
         <div style={{ height }}>
           <Map
