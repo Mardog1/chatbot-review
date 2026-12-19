@@ -28,6 +28,10 @@ const messages: Record<string, string> = {
   too_many_attempts: "Хэт олон удаа оролдлоо. Шинэ код авна уу.",
   otp_cooldown: "Түр хүлээгээд дахин оролдоно уу.",
   validation: "Оруулсан мэдээллээ шалгана уу.",
+  profanity: "Хараалын үг ашиглахгүй байхыг хүсье.",
+  place_not_found: "Газар олдсонгүй.",
+  chat_rate_limited: "Хэт олон мессеж илгээлээ. Түр хүлээнэ үү.",
+  unauthorized: "Дахин нэвтэрнэ үү.",
 };
 
 export function errorText(err: unknown): string {
@@ -37,3 +41,6 @@ export function errorText(err: unknown): string {
   }
   return "Сүлжээний алдаа. Дахин оролдоно уу.";
 }
+
+// Зөвхөн дотоод зам руу буцаана (open redirect-ээс сэргийлнэ).
+export const safeNext = (n: string | null) => (n && n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/\\") ? n : "/");

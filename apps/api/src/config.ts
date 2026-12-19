@@ -20,6 +20,16 @@ const Env = z.object({
   RATE_LIMIT_GLOBAL_PER_MIN: z.coerce.number().default(120),
   RATE_LIMIT_AUTH_PER_MIN: z.coerce.number().default(10),
   LOG_LEVEL: z.string().default("info"),
+  // Chat. ANTHROPIC_API_KEY хоосон бол Claude-гүйгээр (Gate + дүрэм) ажиллана.
+  ANTHROPIC_API_KEY: z.string().optional(),
+  CLAUDE_MODEL: z.string().default("claude-haiku-5-5"),
+  CHAT_PER_MIN: z.coerce.number().default(20),
+  CHAT_LLM_PER_DAY: z.coerce.number().default(100),
+  // Зөвхөн E2E тестэд: /dev/places endpoint-ийг нээнэ.
+  E2E_SEED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
 });
 
 export type Config = z.infer<typeof Env>;

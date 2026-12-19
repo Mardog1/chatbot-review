@@ -11,7 +11,7 @@ Chatbot газар санал болгож, review-г chat-аар цуглуул
 (auth, user, chat real time, review, place/category, ingestion), PostgreSQL, web frontend.
 Архитектурын төлөвлөгөө: `docs/decisions/0001-architecture-v0.1.md`.
 
-**Төлөв (2026-12-19):** 1-р шат (бүртгэл, OTP, нэвтрэлт, token) хийгдсэн. Ажиллуулах, тест хийх заавар `README.md`-д.
+**Төлөв (2026-12-19):** 1-р шат (бүртгэл, OTP, нэвтрэлт, token), 2-р шат (community, chat, review, upvote, OSM import, шинэ дизайн) хийгдсэн. Chat одоогоор api доторх модуль, HTTP NDJSON урсгал (`docs/decisions/0007`). Ажиллуулах, тест хийх заавар `README.md`-д.
 
 ## Код бичих дүрэм
 
@@ -19,6 +19,8 @@ Chatbot газар санал болгож, review-г chat-аар цуглуул
 - Шинэ migration: `apps/api/migrations/NNN_<нэр>.sql`, өмнөхийг засахгүй.
 - Нууц үг, token, OTP, chat-ын агуулгыг log-д бичихгүй.
 - Шинэ боломж бүрт `e2e/tests`-д E2E test нэмнэ.
+- Хараалын үг, intent-ийн түлхүүр үгийг `apps/api/src/lexicon/`-д skeleton (латин) хэлбэрээр нэмнэ.
+- `E2E_SEED=true`-г production-д хэзээ ч асаахгүй.
 
 ## Заавал дагах дүрэм: бүртгэл хөтлөх
 

@@ -11,6 +11,13 @@ import { createMailer } from "./modules/auth/mailer.js";
 import { authRoutes } from "./modules/auth/routes.js";
 import { AuthError, createAuthService } from "./modules/auth/service.js";
 import { loadKeys, verifyAccessToken } from "./modules/auth/tokens.js";
+import { createAssistant } from "./modules/chat/assistant.js";
+import { chatRoutes } from "./modules/chat/routes.js";
+import type { SearchPlaces } from "./modules/chat/types.js";
+import { placesRoutes } from "./modules/places/routes.js";
+import { createPlacesService } from "./modules/places/service.js";
+import { reviewsRoutes } from "./modules/reviews/routes.js";
+import { createReviewsService, ReviewError } from "./modules/reviews/service.js";
 import { usersRoutes } from "./modules/users/routes.js";
 import { createUsersService } from "./modules/users/service.js";
 
@@ -20,6 +27,7 @@ declare module "fastify" {
   }
   interface FastifyInstance {
     requireAuth: (req: FastifyRequest) => Promise<void>;
+    optionalAuth: (req: FastifyRequest) => Promise<void>;
   }
 }
 
@@ -56,8 +64,19 @@ export async function buildApp(config: Config) {
     }
   });
 
+  // Token байвал хэрэглэгчийг таньна, байхгүй/буруу бол нэргүйгээр үргэлжилнэ (community гэх мэт нээлттэй хуудас).
+  app.decorate("optionalAuth", async (req: FastifyRequest) => {
+    const header = req.headers.authorization;
+    if (!header?.startsWith("Bearer ")) return;
+    try {
+      req.accountId = await verifyAccessToken(keys, config.JWT_ISSUER, header.slice(7));
+    } catch {
+      /* нэргүй */
+    }
+  });
+
   app.setErrorHandler((err, req, reply) => {
-    if (err instanceof AuthError) return reply.code(err.status).send({ error: err.code });
+    if (err instanceof AuthError || err instanceof ReviewError) return reply.code(err.status).send({ error: err.code });
     if (err instanceof ZodError) {
       return reply.code(400).send({ error: "validation", fields: err.issues.map((i) => i.path.join(".")) });
     }
@@ -97,6 +116,34 @@ export async function buildApp(config: Config) {
     authRateLimitPerMin: config.RATE_LIMIT_AUTH_PER_MIN,
   });
   await app.register(usersRoutes, { users });
+
+  const places = createPlacesService(db);
+  const reviews = createReviewsService(db, {
+    displayName: async (id) => (await users.getMe(id))?.displayName ?? null,
+  });
+  await app.register(placesRoutes, { places, reviews, devSeed: config.E2E_SEED });
+  await app.register(reviewsRoutes, { reviews, places });
+
+  // Chat модуль газрын санг зөвхөн энэ interface-ээр харна.
+  const search: SearchPlaces = async ({ location, category, query, sort, limit = 5 }) => {
+    const found = await places.nearby({ ...location, category, query, radiusM: 5000, limit: sort === "rating" ? 30 : limit });
+    const stats = await reviews.stats(found.map((p) => p.id));
+    let items = found.map((p) => ({
+      id: p.id,
+      name: p.name,
+      category: p.category,
+      address: p.address,
+      distanceM: p.distanceM ?? null,
+      rating: stats.get(p.id) ?? null,
+    }));
+    if (sort === "rating") {
+      items = items.sort((a, b) => (b.rating?.avg ?? 0) - (a.rating?.avg ?? 0) || (a.distanceM ?? 0) - (b.distanceM ?? 0));
+    }
+    return items.slice(0, limit);
+  };
+  const assistant = config.ANTHROPIC_API_KEY ? createAssistant({ apiKey: config.ANTHROPIC_API_KEY, model: config.CLAUDE_MODEL }) : null;
+  if (!assistant) app.log.warn("ANTHROPIC_API_KEY алга: chat зөвхөн Gate + дүрмээр хариулна.");
+  await app.register(chatRoutes, { redis, search, assistant, perMinute: config.CHAT_PER_MIN, llmPerDay: config.CHAT_LLM_PER_DAY });
 
   app.addHook("onClose", async () => {
     await db.end();

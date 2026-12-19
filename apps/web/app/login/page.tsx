@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { api, ApiError, errorText } from "@/lib/api";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { api, ApiError, errorText, safeNext } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { Button, Card, ErrorText, Field } from "../ui";
+import { Button, Card, ErrorText, Field, PasswordField } from "../ui";
 
-export default function LoginPage() {
+function Login() {
   const router = useRouter();
+  const next = safeNext(useSearchParams().get("next"));
   const { setSession } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -21,7 +22,7 @@ export default function LoginPage() {
     setError(null);
     try {
       await setSession(await api("/auth/login", { method: "POST", body: JSON.stringify({ email, password: f.get("password") }) }));
-      router.replace("/");
+      router.replace(next);
     } catch (err) {
       if (err instanceof ApiError && err.code === "email_not_verified") {
         await api("/auth/otp/resend", { method: "POST", body: JSON.stringify({ email }) }).catch(() => {});
@@ -35,21 +36,32 @@ export default function LoginPage() {
   }
 
   return (
-    <Card title="Нэвтрэх" subtitle="Ойр байгаа газар, бараа, review-г нэг асуултаар.">
+    <Card title="Нэвтрэх" subtitle="Тавтай морил! Үргэлжлүүлэхийн тулд нэвтэрнэ үү.">
       <form onSubmit={onSubmit}>
         <ErrorText>{error}</ErrorText>
-        <Field label="Email" name="email" type="email" required autoComplete="email" />
-        <Field label="Нууц үг" name="password" type="password" required autoComplete="current-password" />
+        <Field label="Email" name="email" type="email" required autoComplete="email" placeholder="name@example.com" />
+        <PasswordField label="Нууц үг" name="password" required autoComplete="current-password" />
         <Button type="submit" disabled={busy}>
           {busy ? "Нэвтэрч байна…" : "Нэвтрэх"}
         </Button>
       </form>
       <p className="mt-6 text-center text-sm text-zinc-500">
         Бүртгэлгүй юу?{" "}
-        <Link href="/register" className="font-medium text-brand">
+        <Link href="/register" className="font-bold text-brand">
           Бүртгүүлэх
         </Link>
       </p>
+      <Link href="/" className="mt-3 block text-center text-sm text-zinc-400 hover:text-brand">
+        Нэвтрэхгүйгээр community үзэх →
+      </Link>
     </Card>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense>
+      <Login />
+    </Suspense>
   );
 }

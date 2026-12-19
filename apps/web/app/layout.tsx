@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from "next";
+// Фонтыг npm-ээс self-host хийнэ: build үед Google Fonts руу хандахгүй, хэрэглэгчийн IP гуравдагч этгээдэд очихгүй.
+import "@fontsource-variable/inter";
+import "@fontsource-variable/manrope";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 
 export const metadata: Metadata = {
-  title: "ChatBot Review",
-  description: "Ойрхон газар, бараа, review-г chat-аар",
+  title: "Ойрхон: газар, review, chat",
+  description: "Ойрхон газар, бараа, бодит review-г chat-аар",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0f766e" };

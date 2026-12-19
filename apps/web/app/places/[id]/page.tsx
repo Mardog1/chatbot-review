@@ -1,0 +1,79 @@
+"use client";
+
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { BackIcon, PinIcon } from "@/components/icons";
+import { ReviewItem } from "@/components/review-item";
+import { ReviewSheet } from "@/components/review-sheet";
+import { Shell } from "@/components/shell";
+import { RatingBadge } from "@/components/stars";
+import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { categoryMeta } from "@/lib/categories";
+import type { Place, Review } from "@/lib/types";
+
+export default function PlacePage() {
+  const { id } = useParams<{ id: string }>();
+  const { me, token, loading } = useAuth();
+  const router = useRouter();
+  const [data, setData] = useState<{ place: Place; reviews: Review[] } | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [sheet, setSheet] = useState(false);
+
+  const load = useCallback(() => {
+    api<{ place: Place; reviews: Review[] }>(`/places/${id}`, { token })
+      .then(setData)
+      .catch(() => setMissing(true));
+  }, [id, token]);
+
+  useEffect(() => {
+    if (!loading) load();
+  }, [loading, load]);
+
+  const meta = data ? categoryMeta(data.place.category) : null;
+  return (
+    <Shell>
+      <Link href="/" className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-zinc-500 hover:text-brand">
+        <BackIcon width={16} height={16} /> Community
+      </Link>
+      {missing && <p className="card mt-4 p-6 text-center text-zinc-500">Газар олдсонгүй.</p>}
+      {data && meta && (
+        <>
+          <section className={`card mt-3 overflow-hidden`}>
+            <div className={`bg-gradient-to-br p-6 ${meta.tint}`}>
+              <span className="text-5xl">{meta.emoji}</span>
+              <h1 className="mt-3 text-2xl font-extrabold text-ink">{data.place.name}</h1>
+              <p className="text-sm font-semibold opacity-80">{meta.label}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 p-5 text-sm text-zinc-600">
+              <RatingBadge rating={data.place.rating} />
+              {data.place.address && (
+                <span className="inline-flex items-center gap-1">
+                  <PinIcon width={14} height={14} /> {data.place.address}
+                </span>
+              )}
+            </div>
+            <div className="px-5 pb-5">
+              <button
+                onClick={() => (me ? setSheet(true) : router.push(`/login?next=/places/${id}`))}
+                className="w-full rounded-2xl bg-brand-gradient py-3.5 font-bold text-white shadow-lg shadow-teal-700/25 transition hover:brightness-110"
+              >
+                Review үлдээх
+              </button>
+            </div>
+          </section>
+          <h2 className="mt-6 text-lg font-extrabold">Review ({data.reviews.length})</h2>
+          <div className="mt-3 space-y-3">
+            {data.reviews.length === 0 && <p className="card p-6 text-center text-sm text-zinc-500">Анхны review-г та үлдээгээрэй!</p>}
+            {data.reviews.map((r) => (
+              <ReviewItem key={r.id} review={r} showPlace={false} />
+            ))}
+          </div>
+          {data.place.attribution && <p className="mt-6 text-center text-xs text-zinc-400">{data.place.attribution}</p>}
+          {sheet && <ReviewSheet place={data.place} onClose={() => setSheet(false)} onDone={load} />}
+        </>
+      )}
+    </Shell>
+  );
+}

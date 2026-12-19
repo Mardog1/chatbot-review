@@ -24,3 +24,33 @@ export async function readOtp(request: APIRequestContext, email: string): Promis
 }
 
 export const CSRF = { "x-requested-with": "chatbot" };
+
+/** Улаанбаатар доторх санамсаргүй цэг: тест бүр өөрийн "байршил"-тай тул өмнөх тестийн өгөгдөлтэй холилдохгүй. */
+export function randomUbPoint(): { latitude: number; longitude: number } {
+  return { latitude: 47.86 + Math.random() * 0.12, longitude: 106.8 + Math.random() * 0.25 };
+}
+
+/** Тест газар үүсгэнэ (API нь E2E_SEED=true үед л энэ endpoint-тэй). */
+export async function seedPlace(
+  request: APIRequestContext,
+  p: { name: string; category: string; latitude: number; longitude: number },
+): Promise<string> {
+  const res = await request.post("/api/dev/places", {
+    data: { sourceId: `${p.name}-${Date.now()}`, name: p.name, category: p.category, lat: p.latitude, lng: p.longitude },
+  });
+  expect(res.status(), "E2E_SEED=true тохируулсан эсэхийг шалгана уу").toBe(201);
+  return ((await res.json()) as { id: string }).id;
+}
+
+/**
+ * API-аар бүртгүүлж, баталгаажуулна. `request` нь page.request бол refresh cookie
+ * хөтөчийн context-д орж, хуудас нээхэд хэрэглэгч нэвтэрсэн байна.
+ */
+export async function signUp(request: APIRequestContext, displayName = "Тестер"): Promise<{ email: string; token: string }> {
+  const email = uniqueEmail("user");
+  expect((await request.post("/api/auth/register", { data: { email, password: "supersecret1", displayName } })).status()).toBe(201);
+  const code = await readOtp(request, email);
+  const res = await request.post("/api/auth/verify", { data: { email, code } });
+  expect(res.status()).toBe(200);
+  return { email, token: ((await res.json()) as { accessToken: string }).accessToken };
+}

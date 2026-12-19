@@ -1,0 +1,112 @@
+import { expect, test } from "@playwright/test";
+import { randomUbPoint, seedPlace, signUp } from "./helpers";
+
+const lastBot = (page: import("@playwright/test").Page) => page.getByTestId("bot-msg").last();
+
+async function send(page: import("@playwright/test").Page, text: string) {
+  await page.getByTestId("chat-input").fill(text);
+  await page.getByRole("button", { name: "Илгээх" }).click();
+}
+
+test("chat нэвтрээгүй бол нэвтрэх хуудас руу шилжинэ", async ({ page }) => {
+  await page.goto("/chat");
+  await expect(page).toHaveURL(/\/login\?next=(%2F|\/)chat$/);
+});
+
+test("chat Gate: мэндчилгээ, хараал, утгагүй текстэд LLM-гүйгээр хариулна", async ({ page }) => {
+  await signUp(page.request, "Сараа");
+  await page.goto("/chat");
+  await expect(page.getByRole("heading", { name: "Юу хайж байна?" })).toBeVisible();
+
+  await send(page, "Сайн уу");
+  await expect(lastBot(page)).toHaveAttribute("data-source", "gate");
+  await expect(lastBot(page)).toContainText("Сайн байна уу");
+
+  await send(page, "novsh");
+  await expect(lastBot(page)).toContainText("Хараалын үг");
+
+  await send(page, "asdfgh");
+  await expect(lastBot(page)).toContainText("ойлгосонгүй");
+  await expect(page.getByTestId("user-msg")).toHaveCount(3);
+});
+
+test("chat: ойрхон шатахуун → санал → нэргүй review → community-д нэвтрэлгүй харагдана", async ({ page, context, browser }) => {
+  const point = randomUbPoint();
+  const name = `E2E Шатахуун ${Date.now()}`;
+  await seedPlace(page.request, { name, category: "fuel", ...point });
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(point);
+
+  await signUp(page.request, "Бат");
+  await page.goto("/chat");
+  await expect(page.getByText("Таны байршлаар хайж байна")).toBeVisible();
+
+  await send(page, "Ойрхон шатахуун хаана байна");
+  await expect(lastBot(page)).toHaveAttribute("data-source", "rules");
+  const card = page.getByTestId("place-card").first();
+  await expect(card).toContainText(name);
+
+  await card.getByRole("button", { name: "Review үлдээх" }).click();
+  const dialog = page.getByRole("dialog", { name: "Review үлдээх" });
+  await dialog.getByRole("radio", { name: "4 од" }).click();
+  const body = `Дараалал багатай, үйлчилгээ хурдан ${Date.now()}`;
+  await dialog.getByLabel("Сэтгэгдэл (заавал биш)").fill(body);
+  await dialog.getByText("Нэргүйгээр нийтлэх").click();
+  await expect(dialog.getByText('"Нэргүй хэрэглэгч" гэж гарна')).toBeVisible();
+  // Зөвшөөрөлгүйгээр нийтлэх боломжгүй
+  await expect(dialog.getByRole("button", { name: "Нийтлэх" })).toBeDisabled();
+  await dialog.getByLabel("Ойлголоо, зөвшөөрч байна").check();
+  await dialog.getByRole("button", { name: "Нийтлэх" }).click();
+  await expect(page.getByRole("status")).toContainText("Review нийтлэгдлээ");
+
+  // Нэвтрээгүй хэрэглэгч community-г үзнэ
+  const guest = await browser.newContext();
+  const g = await guest.newPage();
+  await g.goto("/");
+  await expect(g.getByRole("link", { name: "Нэвтрэх" })).toBeVisible();
+  const review = g.getByTestId("review").filter({ hasText: body });
+  await expect(review).toBeVisible();
+  await expect(review.getByTestId("author")).toHaveText("Нэргүй хэрэглэгч");
+  await expect(review).toContainText(name);
+
+  // Upvote хийхэд нэвтрэх шаардлагатай
+  await review.getByRole("button", { name: "Upvote" }).click();
+  await expect(g).toHaveURL(/\/login\?next=%2F$/);
+  await guest.close();
+
+  // Газрын хуудсанд review харагдана
+  await page.goto("/");
+  await page.getByTestId("review").filter({ hasText: body }).getByRole("link", { name }).click();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect(page.getByTestId("review").filter({ hasText: body })).toBeVisible();
+});
+
+test("community: нэвтэрсэн хэрэглэгч upvote хийж, буцаана", async ({ page }) => {
+  const point = randomUbPoint();
+  const name = `E2E Кофе ${Date.now()}`;
+  const placeId = await seedPlace(page.request, { name, category: "cafe", ...point });
+  const author = await signUp(page.request, "Номин");
+  const body = `Латте нь гоё ${Date.now()}`;
+  const res = await page.request.post("/api/reviews", {
+    headers: { authorization: `Bearer ${author.token}` },
+    data: { placeId, rating: 5, body, anonymous: false, consent: true },
+  });
+  expect(res.status()).toBe(201);
+
+  await page.goto("/");
+  await expect(page.getByTestId("greeting")).toHaveText("Сайн уу, Номин!");
+  const review = page.getByTestId("review").filter({ hasText: body });
+  await expect(review.getByTestId("author")).toHaveText("Номин");
+  const up = review.getByRole("button", { name: "Upvote" });
+  await up.click();
+  await expect(up).toHaveAttribute("aria-pressed", "true");
+  await expect(review.getByTestId("score")).toHaveText("1");
+  await page.reload();
+  await expect(page.getByTestId("review").filter({ hasText: body }).getByTestId("score")).toHaveText("1");
+  await page.getByTestId("review").filter({ hasText: body }).getByRole("button", { name: "Upvote" }).click();
+  await expect(page.getByTestId("review").filter({ hasText: body }).getByTestId("score")).toHaveText("0");
+
+  // Ангиллаар газрын жагсаалт
+  await page.getByRole("button", { name: "Кофе" }).click();
+  await expect(page.getByRole("tab", { name: "Газрууд" })).toHaveAttribute("aria-selected", "true");
+});

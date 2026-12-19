@@ -1,16 +1,34 @@
 import { expect, test } from "@playwright/test";
 import { readOtp, uniqueEmail } from "./helpers";
 
-test("бүртгүүлэх → email код → нүүр хуудас → reload → гарах → нэвтрэх", async ({ page, request }) => {
+test("бүртгүүлэх (нууц үг 2 удаа, харуулах) → email код → нүүр → reload → гарах → нэвтрэх", async ({ page, request }) => {
   const email = uniqueEmail("ui");
 
+  // Нүүр хуудас (community) нэвтрэхгүйгээр нээгдэнэ
   await page.goto("/");
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/$/);
   await page.getByRole("link", { name: "Бүртгүүлэх" }).click();
+  await expect(page).toHaveURL(/\/register$/);
 
   await page.getByLabel("Нэр (заавал биш)").fill("Болд");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Нууц үг (8+ тэмдэгт)").fill("supersecret1");
+  const pw = page.getByLabel("Нууц үг (8+ тэмдэгт)");
+  await pw.fill("supersecret1");
+  await page.getByLabel("Нууц үг давтах").fill("supersecret2");
+
+  // Харуулах товч
+  await expect(pw).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Харуулах" }).first().click();
+  await expect(pw).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Нуух" }).click();
+  await expect(pw).toHaveAttribute("type", "password");
+
+  // Таарахгүй бол илгээхгүй
+  await page.getByRole("button", { name: "Код авах" }).click();
+  await expect(page.locator("p[role=alert]")).toContainText("таарахгүй");
+  await expect(page).toHaveURL(/\/register$/);
+
+  await page.getByLabel("Нууц үг давтах").fill("supersecret1");
   await page.getByRole("button", { name: "Код авах" }).click();
   await expect(page).toHaveURL(/\/verify\?email=/);
 
@@ -28,9 +46,14 @@ test("бүртгүүлэх → email код → нүүр хуудас → reload
   await page.reload();
   await expect(page.getByTestId("greeting")).toHaveText("Сайн уу, Болд!");
 
+  await page.getByRole("link", { name: "Профайл" }).first().click();
   await page.getByRole("button", { name: "Гарах" }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByTestId("greeting")).toHaveCount(0);
   await page.reload();
+  await expect(page.getByRole("link", { name: "Нэвтрэх" })).toBeVisible();
+  await expect(page.getByTestId("greeting")).toHaveCount(0);
+  await page.getByRole("link", { name: "Нэвтрэх" }).click();
   await expect(page).toHaveURL(/\/login$/);
 
   await page.getByLabel("Email").fill(email);

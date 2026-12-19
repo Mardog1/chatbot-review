@@ -38,6 +38,12 @@ services:
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
       COOKIE_SECURE: "false"
       RATE_LIMIT_AUTH_PER_MIN: ${RATE_LIMIT_AUTH_PER_MIN:-10}
+      # Chat: хоосон бол Claude-гүйгээр (Gate + дүрэм) ажиллана. Түлхүүрийг .env-д бичнэ, commit хийхгүй.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-haiku-5-5}
+      CHAT_PER_MIN: ${CHAT_PER_MIN:-20}
+      # Зөвхөн E2E тест: /dev/places-ийг нээнэ. Production-д хэзээ ч true болгохгүй.
+      E2E_SEED: ${E2E_SEED:-false}
     labels:
       - traefik.enable=true
       - traefik.http.routers.api.rule=PathPrefix(`/api`)

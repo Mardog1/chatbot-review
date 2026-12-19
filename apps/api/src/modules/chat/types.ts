@@ -1,0 +1,32 @@
+import type { Category } from "../places/service.js";
+
+export interface Suggestion {
+  id: string;
+  name: string;
+  category: Category;
+  address: string | null;
+  distanceM: number | null;
+  rating: { avg: number; count: number } | null;
+}
+
+export type ChatEvent =
+  | { t: "meta"; source: "gate" | "rules" | "llm"; reason?: string }
+  | { t: "text"; v: string }
+  | { t: "places"; items: Suggestion[] }
+  | { t: "review_ask" }
+  | { t: "error"; code: string }
+  | { t: "done" };
+
+export interface Location {
+  lat: number;
+  lng: number;
+}
+
+/** Газар хайх interface (places + reviews модулийг chat шууд мэдэхгүй). */
+export type SearchPlaces = (opts: {
+  location: Location;
+  category?: Category;
+  query?: string;
+  sort?: "distance" | "rating";
+  limit?: number;
+}) => Promise<Suggestion[]>;

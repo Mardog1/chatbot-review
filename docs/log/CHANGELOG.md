@@ -16,6 +16,21 @@
 
 ---
 
+### 2026-12-19 — 2-р шат: community, chat, review, шинэ дизайн
+- Хэн: Claude Code
+- Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
+- Юу өөрчлөгдсөн:
+  - Бүртгэл: нууц үгийг 2 удаа оруулна (таарахгүй бол илгээхгүй), нууц үгийн талбарт харуулах/нуух товч.
+  - API: migration `002_places_reviews.sql` (schema `places`, `reviews`; consent_log), `GET /places`, `GET /places/:id`, `GET /community/feed` (нэвтрэлтгүй), `POST /reviews` (нэвтрэлт + `consent: true` заавал, хараал шүүнэ, нэг газарт нэг review), `POST /reviews/:id/vote`, `POST /chat` (NDJSON урсгал).
+  - Chat: Gate (урт, хараал, мэндчилгээ/баярлалаа/тусламж, утгагүй текст) → дүрэм (ангиллын түлхүүр үг + ойрын газрын хайлт) → Claude (`ANTHROPIC_API_KEY` байвал, `CLAUDE_MODEL` анхдагч `claude-haiku-5-5`, effort low, `search_places` tool). Хэрэглэгч тус бүр минутад 20, Claude өдөрт 100 хязгаар.
+  - `apps/api/src/lexicon/`: кирилл/латиныг нэг skeleton болгож таних.
+  - `scripts/import-osm.ts`: Overpass-аас УБ-ын газруудыг татна.
+  - Web: шинэ дизайн (градиент hero, ангиллын tile, доод навигаци, карт), community нүүр (нэвтрэлтгүй), `/chat`, `/places/[id]`, `/me`, review цонх (од, сэтгэгдэл, нэргүй, хадгалах анхааруулга + зөвшөөрөл). Фонт `@fontsource-variable` (self-host).
+  - `E2E_SEED` env (зөвхөн тест), CI-д асаасан. `*.tsbuildinfo`-г git-ээс хассан.
+- Яагаад: эзэмшигчийн хүсэлт (2026-12-19): нууц үг 2 удаа + харуулах, chat ажилладаг болгох, нэвтрэхгүйгээр community үзэх, дизайныг илүү өвөрмөц болгох. Шийдвэрүүд: `docs/decisions/0007-chat-module-ndjson.md`.
+- Шалгасан: sandbox дээр docker compose 6 service healthy, Playwright 19/19 тэнцсэн.
+- Rollback хийх арга: энэ commit-ийг revert. Migration 002 нь шинэ schema л нэмдэг; буцаах бол `DROP SCHEMA places CASCADE; DROP SCHEMA reviews CASCADE; DELETE FROM public.schema_migrations WHERE name LIKE '002%';` (ROLLBACKS.md-д бичнэ).
+
 ### 2026-12-19 — Local портуудыг зөвхөн 127.0.0.1-д нээх
 - Хэн: Claude Code
 - Commit / PR: PR #1

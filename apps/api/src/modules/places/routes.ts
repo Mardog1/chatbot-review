@@ -1,0 +1,60 @@
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import type { ReviewsService } from "../reviews/service.js";
+import { CATEGORIES, type Place, type PlacesService } from "./service.js";
+
+const ListQuery = z.object({
+  category: z.enum(CATEGORIES).optional(),
+  after: z.uuid().optional(),
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lng: z.coerce.number().min(-180).max(180).optional(),
+});
+const Id = z.object({ id: z.uuid() });
+
+const DevPlace = z.object({
+  sourceId: z.string().min(1).max(100),
+  name: z.string().min(1).max(200),
+  category: z.enum(CATEGORIES),
+  lat: z.number(),
+  lng: z.number(),
+  address: z.string().max(300).optional(),
+});
+
+export async function placesRoutes(
+  app: FastifyInstance,
+  opts: { places: PlacesService; reviews: ReviewsService; devSeed: boolean },
+) {
+  const withStats = async (list: Place[]) => {
+    const stats = await opts.reviews.stats(list.map((p) => p.id));
+    return list.map((p) => ({ ...p, rating: stats.get(p.id) ?? null }));
+  };
+
+  // Нээлттэй (нэвтрэхгүйгээр). CDN/browser 60 секунд cache хийж болно.
+  app.get("/places", async (req, reply) => {
+    const q = ListQuery.parse(req.query);
+    const list =
+      q.lat != null && q.lng != null
+        ? await opts.places.nearby({ lat: q.lat, lng: q.lng, category: q.category, radiusM: 10_000, limit: 20 })
+        : await opts.places.list({ category: q.category, after: q.after, limit: 20 });
+    reply.header("cache-control", "public, max-age=60");
+    return { items: await withStats(list), next: list.length === 20 ? list[list.length - 1]!.id : null };
+  });
+
+  app.get("/places/:id", { preHandler: app.optionalAuth }, async (req, reply) => {
+    const { id } = Id.parse(req.params);
+    const place = await opts.places.get(id);
+    if (!place) return reply.code(404).send({ error: "not_found" });
+    const [withRating] = await withStats([place]);
+    const reviews = await opts.reviews.feed({ placeId: id, viewer: req.accountId, limit: 20 });
+    return { place: withRating, reviews };
+  });
+
+  // Зөвхөн E2E тестэд: E2E_SEED=true үед л бүртгэгдэнэ (production-д хэзээ ч асаахгүй).
+  if (opts.devSeed) {
+    app.post("/dev/places", async (req, reply) => {
+      const p = DevPlace.parse(req.body);
+      const id = await opts.places.upsert({ ...p, source: "test", attribution: "E2E test" });
+      return reply.code(201).send({ id });
+    });
+  }
+}

@@ -27,6 +27,8 @@ jobs:
     timeout-minutes: 20
     env:
       RATE_LIMIT_AUTH_PER_MIN: "200"
+      E2E_SEED: "true"
+      CHAT_PER_MIN: "200"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

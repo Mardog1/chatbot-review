@@ -1,0 +1,31 @@
+import { CATEGORY_LABEL, detectCategory, wantsRating } from "../../lexicon/intents.js";
+import type { ChatEvent, Location, SearchPlaces } from "./types.js";
+
+/** Тодорхой ангиллын газар хайсан асуултыг LLM-гүйгээр хариулна. null бол дүрмээр шийдэх боломжгүй. */
+export async function answerByRules(
+  text: string,
+  location: Location,
+  search: SearchPlaces,
+  emit: (e: ChatEvent) => void,
+): Promise<boolean> {
+  const category = detectCategory(text);
+  if (!category) return false;
+  const sort = wantsRating(text) ? "rating" : "distance";
+  const items = await search({ location, category, sort, limit: 5 });
+  const label = CATEGORY_LABEL[category];
+  if (!items.length) {
+    emit({ t: "text", v: `Ойролцоо ${label} олдсонгүй 😕 Газрын мэдээлэл одоогоор нэмэгдэж байна.` });
+    return true;
+  }
+  emit({
+    t: "text",
+    v: sort === "rating" ? `Танд ойрхон, үнэлгээ сайтай ${label}:` : `Танд хамгийн ойрхон ${label}:`,
+  });
+  emit({ t: "places", items });
+  emit({ t: "text", v: "Эдгээрээс аль нэгэнд нь очсон бол review үлдээгээрэй, бусдад их тус болно 🙌" });
+  emit({ t: "review_ask" });
+  return true;
+}
+
+export const NO_LLM_FALLBACK =
+  "Одоогоор би ойрхон газрын асуултад хариулж чадна. Жишээ: \"Ойрхон хоолны газар\", \"Шатахуун хаанаас авах вэ?\", \"Кофе шоп\".";

@@ -115,33 +115,55 @@ docker compose up --build -d --wait
 
 | Хаяг | Юу вэ |
 | --- | --- |
-| http://localhost:8080 | Апп (бүртгүүлэх, нэвтрэх) |
+| http://localhost:8080 | Апп: community (нэвтрэхгүйгээр), chat, бүртгэл |
 | http://localhost:8025 | Mailpit: local дээр илгээсэн OTP захидлууд энд ирнэ |
 
 Зогсоох: `docker compose down` (өгөгдлийг устгах бол `docker compose down -v`).
+
+### Газрын мэдээлэл татах (OpenStreetMap)
+
+```bash
+docker compose exec api node dist/scripts/import-osm.js
+```
+
+Улаанбаатарын хоол, кофе, шатахуун, гоо сайхан, кино, дэлгүүр, эмийн санг Overpass API-аас татаж
+`places.places`-д хадгална (дахин ажиллуулахад шинэчилнэ). Лиценз ODbL: апп-д OSM-ийн нэрийг харуулна.
+
+### Chat-д Claude холбох (заавал биш)
+
+Repo root-д `.env` файл үүсгээд (`.env.example`-ийг хуул) `ANTHROPIC_API_KEY=...` бичээд
+`docker compose up -d` хийнэ. `.env`-г хэзээ ч commit хийхгүй. Түлхүүргүй үед chat нь Gate
+(мэндчилгээ, хараал, утгагүй текст) ба дүрмээр (ойрхон газрын асуулт) token зарцуулахгүй хариулна.
 
 ### E2E test
 
 Node 22 ба pnpm хэрэгтэй (`corepack enable`).
 
 ```bash
-RATE_LIMIT_AUTH_PER_MIN=200 docker compose up --build -d --wait   # тестэд rate limit-ийг сулруулна
+RATE_LIMIT_AUTH_PER_MIN=200 CHAT_PER_MIN=200 E2E_SEED=true docker compose up --build -d --wait   # тестэд хязгаар сулруулж, тест газар үүсгэхийг зөвшөөрнө
 pnpm install
 pnpm --filter e2e exec playwright install chromium
 pnpm e2e
 ```
 
-PowerShell дээр: `$env:RATE_LIMIT_AUTH_PER_MIN="200"; docker compose up --build -d --wait`
+PowerShell дээр: `$env:RATE_LIMIT_AUTH_PER_MIN="200"; $env:CHAT_PER_MIN="200"; $env:E2E_SEED="true"; docker compose up --build -d --wait`
+
+Тест нь "E2E ..." нэртэй тест газар, review үүсгэнэ. Тест дууссаны дараа энгийн горимоор
+(`docker compose up -d`) дахин асаахад `/dev/places` хаагдана.
 
 ## Бүтэц
 
 ```
-apps/api     Fastify + TypeScript: auth, users модуль (дараа нь place, review, chat ...)
-apps/web     Next.js (shell + account хуудсууд), Tailwind
+apps/api     Fastify + TypeScript: auth, users, places, reviews, chat модуль; lexicon (хараал, intent)
+apps/web     Next.js: community, chat, газрын хуудас, профайл, бүртгэл; Tailwind
 e2e          Playwright E2E test (утасны дэлгэцээр)
 docker-compose.yml   Traefik gateway, PostgreSQL, Redis, Mailpit
 ```
 
-Одоогийн шат (1): email бүртгэл → 6 оронтой OTP → нэвтрэлт, RS256 JWT access token (15 мин),
+2-р шат: нэвтрэхгүйгээр үзэх community (шинэ review, ангиллаар газрууд, upvote), chat
+(Gate → дүрэм → Claude, газрын санал карт, review үлдээх: од, сэтгэгдэл, нэргүй сонголт,
+хадгалах зөвшөөрөл + consent log), OSM import, шинэ дизайн. Chat-ын мессеж серверт хадгалагдахгүй.
+
+1-р шат: email бүртгэл → 6 оронтой OTP → нэвтрэлт, RS256 JWT access token (15 мин),
 httpOnly refresh cookie (30 хоног, rotation + дахин ашиглалт илрүүлэх), `/users/me`, rate limit,
 security header. Утасны (SMS) OTP нь SMS үйлчилгээ сонгосны дараа нэмэгдэнэ.

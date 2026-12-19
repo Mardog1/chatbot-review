@@ -52,7 +52,7 @@ function Verify() {
           maxLength={6}
           required
           autoComplete="one-time-code"
-          className="tracking-[0.5em]"
+          className="text-center font-display text-2xl font-bold tracking-[0.5em]"
         />
         <Button type="submit" disabled={busy}>
           {busy ? "Шалгаж байна…" : "Баталгаажуулах"}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, errorText } from "@/lib/api";
-import { Button, Card, ErrorText, Field } from "../ui";
+import { Button, Card, ErrorText, Field, PasswordField } from "../ui";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -15,6 +15,10 @@ export default function RegisterPage() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const email = String(f.get("email"));
+    if (f.get("password") !== f.get("password2")) {
+      setError("Нууц үг таарахгүй байна. Дахин шалгана уу.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -34,16 +38,17 @@ export default function RegisterPage() {
     <Card title="Бүртгүүлэх" subtitle="Email хаягаа баталгаажуулахад 6 оронтой код илгээнэ.">
       <form onSubmit={onSubmit}>
         <ErrorText>{error}</ErrorText>
-        <Field label="Нэр (заавал биш)" name="displayName" autoComplete="nickname" maxLength={40} />
-        <Field label="Email" name="email" type="email" required autoComplete="email" />
-        <Field label="Нууц үг (8+ тэмдэгт)" name="password" type="password" required minLength={8} autoComplete="new-password" />
+        <Field label="Нэр (заавал биш)" name="displayName" autoComplete="nickname" maxLength={40} placeholder="Жишээ: Болд" />
+        <Field label="Email" name="email" type="email" required autoComplete="email" placeholder="name@example.com" />
+        <PasswordField label="Нууц үг (8+ тэмдэгт)" name="password" required minLength={8} maxLength={128} autoComplete="new-password" />
+        <PasswordField label="Нууц үг давтах" name="password2" required minLength={8} maxLength={128} autoComplete="new-password" />
         <Button type="submit" disabled={busy}>
           {busy ? "Илгээж байна…" : "Код авах"}
         </Button>
       </form>
       <p className="mt-6 text-center text-sm text-zinc-500">
         Бүртгэлтэй юу?{" "}
-        <Link href="/login" className="font-medium text-brand">
+        <Link href="/login" className="font-bold text-brand">
           Нэвтрэх
         </Link>
       </p>
