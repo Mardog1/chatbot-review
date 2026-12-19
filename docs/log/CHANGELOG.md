@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — Дэд төрөл: дугуй (tyres), хүнсний дэлгүүр, утас/электрон
+- Хэн: Claude Code
+- Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `intents.ts` SUBTYPES: "дугуй/шиномонтаж" → tyres (засвараас өмнө), "хүнсний/маркет" → supermarket/convenience, "утас/компьютер/электрон" → mobile_phone/computer/electronics.
+- Яагаад: эзэмшигчийн компьютер дээрх шалгалт: "Хүнсний дэлгүүр" Unitel, гэр ахуйн бараа холилдсон; "Дугуй засвар" ердийн засвар гаргасан.
+- Шалгасан: E2E 56/56 (дэд төрлийн тестэд 2 асуулт нэмсэн).
+- Rollback хийх арга: commit-ийг `git revert`.
+
 ### 2026-12-19 — Газрын дэд төрөл, ангиллын нэртэй газар байршил солихгүй, үсчин → гоо сайхан
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`

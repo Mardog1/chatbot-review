@@ -61,6 +61,9 @@ test("дэд төрөл: шүдний эмнэлэг, машин засвар, �
   await seed(`E2E Smile ${n}`, "health", "dentist", far);
   await seed(`E2E Угаалга ${n}`, "auto", "car_wash", near);
   await seed(`E2E Auto ${n}`, "auto", "car_repair", far);
+  await seed(`E2E Tyre ${n}`, "auto", "tyres", far);
+  await seed(`E2E Unitel ${n}`, "shop", "mobile_phone", near);
+  await seed(`E2E Хүнс ${n}`, "shop", "convenience", far);
   await seed(`E2E Гоо ${n}`, "beauty", "beauty", near);
   await seed(`E2E Hair ${n}`, "beauty", "hairdresser", far);
   // Яг ангиллын нэртэй газар (OSM-д "Машин угаалга" нэртэй газар бий)
@@ -73,6 +76,8 @@ test("дэд төрөл: шүдний эмнэлэг, машин засвар, �
     ["Шүдний эмнэлэг", `E2E Smile ${n}`],
     ["Машин засвар", `E2E Auto ${n}`],
     ["uschin haana bna", `E2E Hair ${n}`],
+    ["Дугуй засвар", `E2E Tyre ${n}`],
+    ["Хүнсний дэлгүүр", `E2E Хүнс ${n}`],
   ] as const) {
     await send(page, q);
     await expect(lastBot(page), q).toHaveAttribute("data-source", "rules");
