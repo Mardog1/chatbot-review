@@ -60,12 +60,16 @@ export interface Subtype {
 }
 const SUBTYPES: (Subtype & { keys: string[] })[] = [
   { category: "health", keys: ["shud", "dentist", "dental"], kinds: ["dentist"], names: ["шүд", "dent"] },
-  { category: "health", keys: ["mal emneleg", "veterinar"], kinds: ["veterinary"], names: ["мал эмнэлэг", "vet"] },
+  { category: "service", keys: ["mal emneleg", "veterinar", "maliin emch", "mal emch"], kinds: ["veterinary"], names: ["мал эмнэлэг", "vet", "малын"] },
+  { category: "service", keys: ["gutal", "shoe"], kinds: ["shoe_repair", "shoemaker"], names: ["гутал", "shoe"] },
+  { category: "service", keys: ["tulhuur", "tulhuurin"], kinds: ["key_cutter"], names: ["түлхүүр"] },
+  { category: "service", keys: ["foto", "photo", "zurag avah", "hevle", "huvil", "copy"], kinds: ["photo", "photographer", "copyshop"], names: ["фото", "photo", "хэвлэл", "copy"] },
   { category: "auto", keys: ["ugaalga", "car wash", "ugaah"], kinds: ["car_wash"], names: ["угаалга", "wash"] },
   { category: "auto", keys: ["dugui", "shinomont", "tyre", "tire"], kinds: ["tyres"], names: ["дугуй", "шиномонтаж", "tyre", "tire"] },
   { category: "auto", keys: ["zasvar", "selbeg", "motor", "service"], kinds: ["car_repair", "car_parts"], names: ["засвар", "сэлбэг", "service"] },
   { category: "shop", keys: ["hunsni", "huns", "supermarket", "market", "mart"], kinds: ["supermarket", "convenience"], names: ["хүнс", "маркет", "market", "mart"] },
-  { category: "shop", keys: ["utas", "gar utas", "komputer", "kompyuter", "computer", "notebook", "noutbuk", "elektron", "electronic"], kinds: ["mobile_phone", "computer", "electronics"], names: ["утас", "компьютер", "электрон", "unitel", "mobicom", "skytel"] },
+  { category: "shop", keys: ["komputer", "kompyuter", "computer", "notebook", "noutbuk", "laptop"], kinds: ["computer", "electronics"], names: ["компьютер", "computer", "notebook", "электрон"] },
+  { category: "shop", keys: ["utas", "gar utas", "elektron", "electronic"], kinds: ["mobile_phone", "electronics"], names: ["утас", "электрон", "unitel", "mobicom", "skytel", "mobi"] },
   { category: "beauty", keys: ["uschin", "us zasal", "us zasah", "barber"], kinds: ["hairdresser"], names: ["үсчин", "hair", "barber"] },
   { category: "beauty", keys: ["massaj", "massage", "saun", "spa"], kinds: ["massage", "sauna"], names: ["массаж", "саун", "spa", "massage"] },
   { category: "bank", keys: ["atm", "belen mongo", "belen"], kinds: ["atm"], names: ["atm", "атм"] },
@@ -88,9 +92,16 @@ export function detectSubtype(text: string, category: Category): Subtype | null 
   return st ? { category: st.category, kinds: st.kinds, names: st.names } : null;
 }
 
+/** Ерөнхий ангиллын үгээс өмнө шалгах хэллэг ("мал эмнэлэг" нь эмнэлэг биш, "гутал засвар" нь авто биш). */
+const PRIORITY_PHRASES: [string, Category][] = [
+  ["mal emneleg", "service"], ["mal emch", "service"], ["maliin emch", "service"], ["veterinar", "service"],
+  ["gutal zasvar", "service"], ["gutal", "service"], ["tulhuur", "service"],
+];
+
 export function detectCategory(text: string): Category | null {
   const s = skeleton(text);
   const ws = s.split(" ");
+  for (const [k, c] of PRIORITY_PHRASES) if (k.includes(" ") ? s.includes(k) : ws.some((w) => w.startsWith(k))) return c;
   for (const [cat, keys] of Object.entries(CATEGORY_WORDS) as [Category, string[]][]) {
     if (containsPhrase(s, keys) || ws.some((w) => keys.some((k) => !k.includes(" ") && w.startsWith(k)))) return cat;
   }

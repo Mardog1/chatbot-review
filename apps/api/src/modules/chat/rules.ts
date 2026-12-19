@@ -1,4 +1,5 @@
 import { CATEGORY_LABEL, detectCategory, detectSubtype, wantsRating } from "../../lexicon/intents.js";
+import { skeleton } from "../../lexicon/normalize.js";
 import type { ChatEvent, Location, SearchPlaces } from "./types.js";
 
 /** Тодорхой ангиллын газар хайсан асуултыг LLM-гүйгээр хариулна. null бол дүрмээр шийдэх боломжгүй. */
@@ -12,6 +13,11 @@ export async function answerByRules(
   if (!category) return false;
   const sort = wantsRating(text) ? "rating" : "distance";
   const subtype = detectSubtype(text, category) ?? undefined;
+  // Зөвхөн "засвар" гэвэл юуг засуулахыг асууна (хамаагүй үйлчилгээ жагсаахгүй).
+  if (category === "service" && !subtype && /(^| )zasvar/.test(skeleton(text))) {
+    emit({ t: "text", v: "Юу засуулах вэ? Жишээ нь: \"Машин засвар\", \"Утас засвар\", \"Компьютер засвар\", \"Гутал засвар\", \"Дугуй засвар\"." });
+    return true;
+  }
   let items = subtype ? await search({ location, category, subtype, sort, limit: 5 }) : [];
   // Дэд төрөл олдохгүй бол ангиллаар хайгаад, яг тохирохыг олоогүйгээ шударгаар хэлнэ.
   const fallback = !!subtype && !items.length;

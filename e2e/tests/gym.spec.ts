@@ -64,6 +64,9 @@ test("дэд төрөл: шүдний эмнэлэг, машин засвар, �
   await seed(`E2E Tyre ${n}`, "auto", "tyres", far);
   await seed(`E2E Unitel ${n}`, "shop", "mobile_phone", near);
   await seed(`E2E Хүнс ${n}`, "shop", "convenience", far);
+  await seed(`E2E Шуудан ${n}`, "service", "post_office", near);
+  await seed(`E2E Vet ${n}`, "service", "veterinary", far);
+  await seed(`E2E Shoe ${n}`, "service", "shoe_repair", far);
   await seed(`E2E Гоо ${n}`, "beauty", "beauty", near);
   await seed(`E2E Hair ${n}`, "beauty", "hairdresser", far);
   // Яг ангиллын нэртэй газар (OSM-д "Машин угаалга" нэртэй газар бий)
@@ -79,11 +82,15 @@ test("дэд төрөл: шүдний эмнэлэг, машин засвар, �
     ["Дугуй засвар", `E2E Tyre ${n}`],
     ["Хүнсний дэлгүүр", `E2E Хүнс ${n}`],
     ["Компьютер засвар", `E2E Unitel ${n}`],
+    ["Мал эмнэлэг", `E2E Vet ${n}`],
+    ["Гутал засвар", `E2E Shoe ${n}`],
   ] as const) {
     await send(page, q);
     await expect(lastBot(page), q).toHaveAttribute("data-source", "rules");
     await expect(lastBot(page).getByTestId("place-card").first(), q).toContainText(first);
   }
+  await send(page, "Засвар хаана байна");
+  await expect(lastBot(page)).toContainText("Юу засуулах вэ?");
   await send(page, "Машин угаалга");
   await expect(lastBot(page)).toHaveAttribute("data-source", "rules");
   await expect(lastBot(page)).not.toContainText("орчмоос хайя");
