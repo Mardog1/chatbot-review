@@ -193,3 +193,45 @@ test("харанхуй горим: ангиллын tile-ууд бараан, т
     expect(t.cut, t.text!).toBe(false);
   }
 });
+
+test("шинэ chat: устгах уу хадгалах уу гэж асууж, хадгалсныг \"Өмнөх chat\"-аас буцааж нээнэ, устгана", async ({ page, context }) => {
+  const point = randomUbPoint();
+  await seedPlace(page.request, { name: `E2E Түүх кофе ${Date.now()}`, category: "cafe", ...point });
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(point);
+  await signUp(page.request, "Шинэ");
+  await page.goto("/chat");
+
+  await send(page, "Ойрхон кофе шоп");
+  await expect(lastBot(page).getByTestId("place-card").first()).toBeVisible();
+  await page.getByTestId("new-chat").click();
+  await expect(page.getByTestId("new-chat-dialog")).toBeVisible();
+  await page.getByTestId("new-chat-keep").click();
+  await expect(page.getByTestId("user-msg")).toHaveCount(0);
+
+  // Хоёр дахь chat-ыг устгаад шинээр эхлүүлбэл жагсаалтад нэмэгдэхгүй.
+  await send(page, "Ойрхон шатахуун");
+  await expect(page.getByTestId("user-msg")).toHaveCount(1);
+  await page.getByTestId("new-chat").click();
+  await page.getByTestId("new-chat-delete").click();
+  await expect(page.getByTestId("user-msg")).toHaveCount(0);
+
+  // Дахин ачаалсан ч хадгалсан chat үлдэнэ; нээхэд мессежүүд нь сэргэнэ.
+  await page.reload();
+  await page.getByTestId("chat-history-open").click();
+  const drawer = page.getByTestId("chat-history-drawer");
+  await expect(drawer.getByTestId("chat-history-item")).toHaveCount(1);
+  await expect(drawer.getByTestId("chat-history-item")).toContainText("Ойрхон кофе шоп");
+  await drawer.getByTestId("chat-history-item").getByRole("button").first().click();
+  await expect(page.getByTestId("user-msg")).toHaveText(["Ойрхон кофе шоп"]);
+
+  // Устгах нь хоёр алхамтай.
+  await send(page, "Ойрхон эмийн сан");
+  await page.getByTestId("new-chat").click();
+  await page.getByTestId("new-chat-keep").click();
+  await page.getByTestId("chat-history-open").click();
+  await expect(drawer.getByTestId("chat-history-item")).toHaveCount(1);
+  await drawer.getByTestId("chat-history-delete").click();
+  await drawer.getByTestId("chat-history-delete-confirm").click();
+  await expect(drawer.getByTestId("chat-history-item")).toHaveCount(0);
+});

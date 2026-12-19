@@ -8,6 +8,8 @@ import { PlaceCard } from "@/components/place-card";
 import { ProductCard } from "@/components/product-card";
 import { PlaceMap } from "@/components/place-map";
 import { ReviewSheet } from "@/components/review-sheet";
+import { ChatHistory } from "@/components/chat-history";
+import { loadArchive, pushArchive, saveArchive, type ArchivedChat } from "@/lib/chat-archive";
 import { Shell } from "@/components/shell";
 import { useAuth } from "@/lib/auth";
 import { CHAT_TTL_MS, distanceM, MOVED_M, RECONFIRM_MS } from "@/lib/limits";
@@ -93,6 +95,40 @@ export default function ChatPage() {
   const storeKey = me ? `chat:${me.id}` : null;
   const lastCount = useRef(0);
   const [restored, setRestored] = useState(false);
+  // Өмнөх (хадгалсан) chat-ууд ба "Шинэ chat" асуулт.
+  const [archive, setArchive] = useState<ArchivedChat<Msg>[]>([]);
+  const [histOpen, setHistOpen] = useState(false);
+  const [askNew, setAskNew] = useState(false);
+  useEffect(() => {
+    if (storeKey) setArchive(loadArchive<Msg>(storeKey));
+  }, [storeKey]);
+  const doneMsgs = (all: Msg[]) => all.filter((m) => !m.pending).slice(-40);
+  const startNew = (keep: boolean) => {
+    if (storeKey && keep) setArchive(pushArchive(storeKey, doneMsgs(msgs)));
+    setMsgs([]);
+    setReviewFor(null);
+    setAskNew(false);
+  };
+  const openArchived = (id: string) => {
+    if (!storeKey) return;
+    const target = archive.find((c) => c.id === id);
+    if (!target) return;
+    // Одоогийн chat алга болохгүй: хадгалсан жагсаалт руу шилжиж, сонгосон нь идэвхтэй болно.
+    const rest = archive.filter((c) => c.id !== id);
+    saveArchive(storeKey, rest);
+    const next = pushArchive(storeKey, doneMsgs(msgs));
+    setArchive(next);
+    idRef.current = Math.max(idRef.current, ...target.msgs.map((m) => m.id));
+    setMsgs(target.msgs);
+    setReviewFor(null);
+    setHistOpen(false);
+  };
+  const deleteArchived = (id: string) => {
+    if (!storeKey) return;
+    const rest = archive.filter((c) => c.id !== id);
+    saveArchive(storeKey, rest);
+    setArchive(rest);
+  };
 
   useEffect(() => {
     if (!loading && !me) router.replace("/login?next=/chat");
@@ -380,17 +416,52 @@ export default function ChatPage() {
         <div className="mt-3">
           <LocationChip />
         </div>
-        {started && (
-          <button
-            onClick={() => {
-              setMsgs([]);
-              setReviewFor(null);
-            }}
-            disabled={busy}
-            className="mx-auto mt-2 rounded-full px-3 py-1 text-xs font-bold text-zinc-500 hover:bg-white/80 hover:text-brand disabled:opacity-40"
-          >
-            ✨ Шинэ chat
-          </button>
+        <ChatHistory list={archive} open={histOpen} onClose={() => setHistOpen(false)} onOpen={openArchived} onDelete={deleteArchived} />
+        {(started || archive.length > 0) && (
+          <div className="mt-2 flex justify-center gap-1">
+            {archive.length > 0 && (
+              <button
+                type="button"
+                data-testid="chat-history-open"
+                onClick={() => setHistOpen(true)}
+                disabled={busy}
+                className="rounded-full px-3 py-1 text-xs font-bold text-zinc-500 hover:bg-white/80 hover:text-brand disabled:opacity-40 xl:hidden"
+              >
+                🕘 Өмнөх chat ({archive.length})
+              </button>
+            )}
+            {started && (
+              <button
+                type="button"
+                data-testid="new-chat"
+                onClick={() => setAskNew(true)}
+                disabled={busy}
+                className="rounded-full px-3 py-1 text-xs font-bold text-zinc-500 hover:bg-white/80 hover:text-brand disabled:opacity-40"
+              >
+                ✨ Шинэ chat
+              </button>
+            )}
+          </div>
+        )}
+        {askNew && (
+          <div className="fixed inset-0 z-[70] grid place-items-center p-4" role="dialog" aria-modal="true" aria-labelledby="new-chat-title">
+            <button type="button" aria-label="Болих" onClick={() => setAskNew(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+            <div data-testid="new-chat-dialog" className="card relative w-full max-w-sm p-5 shadow-2xl">
+              <h2 id="new-chat-title" className="text-lg font-extrabold">Шинэ chat эхлүүлэх</h2>
+              <p className="mt-1 text-sm text-zinc-500">Одоогийн chat-ыг устгах уу, эсвэл "Өмнөх chat" хэсэгт хадгалах уу? Хадгалсан chat зөвхөн энэ төхөөрөмжид 24 цаг үлдэнэ.</p>
+              <div className="mt-4 grid gap-2">
+                <button type="button" data-testid="new-chat-keep" onClick={() => startNew(true)} className="rounded-2xl bg-brand-gradient px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-teal-700/20">
+                  Хадгалаад шинээр эхлэх
+                </button>
+                <button type="button" data-testid="new-chat-delete" onClick={() => startNew(false)} className="rounded-2xl bg-red-50 px-4 py-2.5 text-sm font-bold text-red-600">
+                  Устгаад шинээр эхлэх
+                </button>
+                <button type="button" onClick={() => setAskNew(false)} className="rounded-2xl px-4 py-2 text-sm font-bold text-zinc-500 hover:text-brand">
+                  Болих
+                </button>
+              </div>
+            </div>
+          </div>
         )}
 
         {!started && (

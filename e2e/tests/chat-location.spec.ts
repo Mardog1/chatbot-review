@@ -42,7 +42,8 @@ test("chat-ын түүх газрын хуудас руу ороод буцах�
   // "Шинэ chat" түүхийг цэвэрлэнэ.
   await page.reload();
   await expect(page.getByTestId("user-msg")).toHaveCount(1);
-  await page.getByRole("button", { name: "✨ Шинэ chat" }).click();
+  await page.getByTestId("new-chat").click();
+  await page.getByTestId("new-chat-delete").click();
   await expect(page.getByTestId("user-msg")).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Юу хайж байна?" })).toBeVisible();
@@ -126,7 +127,8 @@ test("chat нээгдэхэд: байршил нээлттэй бол \"Та ...
   await expect(lastBot(page)).toContainText("Юу хайж байна?");
   await expect(page.getByTestId("location-confirm")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "✨ Шинэ chat" }).click();
+  await page.getByTestId("new-chat").click();
+  await page.getByTestId("new-chat-delete").click();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Юу хайж байна?" })).toBeVisible();
   await expect(page.getByTestId("location-confirm")).toHaveCount(0);
