@@ -19,7 +19,7 @@ const inUb = (l: Location) => l.lat >= 47.5 && l.lat <= 48.3 && l.lng >= 106.4 &
 /** Байршил тогтоосны дараа: өмнө асуусан (ангилалтай) асуултад шинэ байршлаар хариулна. */
 async function followUp(question: string | null, location: Location, search: SearchPlaces, emit: (e: ChatEvent) => void) {
   if (question && (await answerByRules(question, location, search, emit))) return;
-  emit({ t: "text", v: "Юу хайж байна? Жишээ нь: хоол, кофе, шатахуун, эмийн сан." });
+  emit({ t: "text", v: "\n\nЮу хайж байна? Жишээ нь: хоол, кофе, шатахуун, эмийн сан." });
 }
 
 /** Яг өмнөх хэрэглэгчийн асуулт ангилалтай бол түүнийг буцаана. Хуучин асуултыг (дунд нь өөр яриа орсон бол) авахгүй. */
@@ -28,7 +28,11 @@ function pendingQuestion(history: Msg[]): string | null {
     const m = history[i]!;
     // Сонголтын товч, "байршил буруу" нь асуулт биш: түүнээс өмнөхийг харна.
     if (m.role !== "user" || m.content.startsWith(CHOICE_PREFIX) || wantsLocationFix(m.content)) continue;
-    return detectCategory(m.content) ? m.content : null;
+    if (detectCategory(m.content)) return m.content;
+    // "Би Соёмбо орчим байна" гэх мэт байршлын мэдэгдэл нь асуулт биш: түүнээс өмнөхийг харна.
+    const lp = parseLocationPhrase(m.content);
+    if (lp.marker && !lp.question && !aboutPlace(m.content)) continue;
+    return null;
   }
   return null;
 }

@@ -75,7 +75,16 @@ interface El {
 /** Нэрээр нь тодорхой: караоке нь OSM-д ихэвчлэн bar/nightclub гэж бүртгэгдсэн. */
 const isKaraoke = (t: Record<string, string>) => /karaoke|карао?кэ|караоке/i.test(`${t.name ?? ""} ${t["name:mn"] ?? ""}`);
 
+/** OSM-д буруу tag-тай (жишээ нь amenity=pharmacy) ч нэр нь илт гоо сайхны газар: "Шүүдэр үсчин маникюр". */
+const BEAUTY_NAME = /үсчин|маникюр|педикюр|салон|гоо сайхны салон|hair|nail|salon|barber/i;
+
 function categoryOf(t: Record<string, string>): Category | null {
+  const c = categoryOfTags(t);
+  if ((c === "pharmacy" || c === "shop" || c === "food") && BEAUTY_NAME.test(t.name ?? "")) return "beauty";
+  return c;
+}
+
+function categoryOfTags(t: Record<string, string>): Category | null {
   if (isKaraoke(t) || t.amenity === "karaoke_box") return "karaoke";
   if (t.amenity === "internet_cafe") return "game";
   if (["amusement_arcade", "bowling_alley", "escape_game", "adult_gaming_centre"].includes(t.leisure ?? "")) return "game";

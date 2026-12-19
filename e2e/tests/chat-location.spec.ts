@@ -336,3 +336,26 @@ test("chat-ын үргэлжлэл: \"X-д гарч байгаа юу\" байр
   await send(page, `${w.cyr} хороололд байна`);
   await expect(lastBot(page)).toContainText("Юу хайж байна?");
 });
+
+test("байршлаа засахад өмнөх хайлтыг (24 цагийн эмийн сан) шинэ байршлаас дахин хийнэ", async ({ page, context }) => {
+  const w = uniqueAreaWord();
+  const point = randomUbPoint();
+  const n = Date.now();
+  await seedArea(page.request, { name: `${w.cyr} зах`, kind: "marketplace", ...point });
+  const ph = `E2E Шөнийн эм ${n}`;
+  await page.request.post("/api/dev/places", { data: { sourceId: `ph-${n}`, name: ph, category: "pharmacy", openingHours: "24/7", lat: point.latitude + 0.002, lng: point.longitude } });
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(randomUbPoint());
+  await signUp(page.request, "Дахин");
+  await page.goto("/chat");
+  await send(page, "24n tsagiin emiin san");
+  await expect(lastBot(page)).toContainText("24 цаг");
+  await send(page, `Би ${w.cyr} орчим байна`);
+  await expect(lastBot(page)).toContainText(`${w.cyr} зах орчмоос хайя. `);
+  await expect(lastBot(page)).not.toContainText("Юу хайж байна");
+  await expect(lastBot(page).getByTestId("place-card").first()).toContainText(ph);
+  // Дахин байршлаа хэлэхэд ч (өмнөх нь байршлын мэдэгдэл) сүүлийн хайлтаа санана.
+  await send(page, `Би ${w.cyr} зах орчим байна`);
+  await expect(lastBot(page)).not.toContainText("Юу хайж байна");
+  await expect(lastBot(page).getByTestId("place-card").first()).toContainText(ph);
+});

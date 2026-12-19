@@ -147,7 +147,7 @@ export function refersToContext(text: string): boolean {
 /** "24 цагийн", "шөнө ажилладаг", "24/7". */
 export function wants24h(text: string): boolean {
   const s = skeleton(text);
-  return /(^| )24 ?(tsag|7|h)/.test(s) || /(^| )(shoni|shono|shonii)/.test(s) || s.includes("odor shono") || s.includes("24 7");
+  return /(^| )24( ?n)? ?(tsag|7|h)/.test(s) || /(^| )(shoni|shono|shonii)/.test(s) || s.includes("odor shono") || s.includes("24 7");
 }
 
 export function wantsRating(text: string): boolean {

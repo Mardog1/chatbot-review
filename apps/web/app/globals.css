@@ -164,6 +164,12 @@ h1, h2, h3, .font-display {
 .dark .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: #12201d; }
 .dark .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: #12201d; }
 .dark .maplibregl-popup-close-button { color: #e6f0ee; }
-.dark .maplibregl-ctrl-attrib { background: rgba(18, 32, 29, 0.85); color: #a3b8b3; }
-.dark .maplibregl-ctrl-attrib a { color: #5eead4; }
-.dark .maplibregl-ctrl-attrib-button { filter: invert(1); }
+/* Газрын зургийн popup-ийн холбоос (open-map.tsx): inline өнгө биш, энд тодорхойлно. */
+.map-pop-name { font-weight: 700; color: #0b1f1d; }
+.map-pop-link { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; color: #0f766e; }
+.dark .map-pop-name { color: #eef5f3; }
+.dark .map-pop-link { color: #5eead4; }
+.dark .maplibregl-ctrl.maplibregl-ctrl-attrib,
+.dark .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact { background-color: rgba(18, 32, 29, 0.9); color: #a3b8b3; }
+.dark .maplibregl-ctrl.maplibregl-ctrl-attrib a { color: #5eead4; }
+.dark .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button { background-color: rgba(255, 255, 255, 0.12); filter: invert(1); }
