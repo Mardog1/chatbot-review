@@ -158,6 +158,7 @@ export async function buildApp(config: Config) {
       distanceM: p.distanceM ?? null,
       rating: stats.get(p.id) ?? null,
       open24: p.open24,
+      open24Assumed: p.open24Assumed,
     }));
     if (sort === "rating") {
       items = items.sort((a, b) => (b.rating?.avg ?? 0) - (a.rating?.avg ?? 0) || (a.distanceM ?? 0) - (b.distanceM ?? 0));

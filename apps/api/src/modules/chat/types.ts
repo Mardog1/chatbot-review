@@ -11,6 +11,7 @@ export interface Suggestion {
   distanceM: number | null;
   rating: { avg: number; count: number } | null;
   open24?: boolean;
+  open24Assumed?: boolean;
 }
 
 export type ChatEvent =

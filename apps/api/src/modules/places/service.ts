@@ -14,6 +14,8 @@ export interface Place {
   distanceM?: number;
   /** 24 цаг ажилладаг (OSM opening_hours "24/7" эсвэл 24 цагийн сүлжээ). */
   open24: boolean;
+  /** Цаг нь бүртгэлгүй, сүлжээний нэрээр (GS25, CU) 24 цаг гэж таамагласан. */
+  open24Assumed: boolean;
 }
 
 export interface PlaceInput {
@@ -51,6 +53,7 @@ const toPlace = (r: Row): Place => ({
   address: r.address,
   attribution: r.attribution,
   open24: isOpen24(r.opening_hours ?? null, r.name),
+  open24Assumed: isOpen24(r.opening_hours ?? null, r.name) && !isOpen24(r.opening_hours ?? null, ""),
   ...(r.distance_m != null ? { distanceM: Math.round(r.distance_m) } : {}),
 });
 

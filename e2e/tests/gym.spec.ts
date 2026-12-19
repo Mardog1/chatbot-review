@@ -114,6 +114,9 @@ test("24 цагийн газар: \"24 цагийн эмийн сан\", \"Шө�
   await page.request.post("/api/dev/places", { data: { sourceId: `ph-${n}`, name: `E2E Энгийн эм ${n}`, category: "pharmacy", ...at(0.0005) } });
   await page.request.post("/api/dev/places", { data: { sourceId: `ph24-${n}`, name: `E2E 24 эм ${n}`, category: "pharmacy", openingHours: "24/7", ...at(0.003) } });
   await page.request.post("/api/dev/places", { data: { sourceId: `gs-${n}`, name: `GS25 E2E ${n}`, category: "shop", ...at(0.002) } });
+  // "24 цаг" нэртэй дэлгүүр байсан ч "24 цагийн ..." асуулт байршил солихгүй.
+  await page.request.post("/api/dev/places", { data: { sourceId: `24c-${n}`, name: "24 цаг", category: "shop", ...at(0.03) } });
+  await page.request.post("/api/dev/places", { data: { sourceId: `cu-${n}`, name: `CU E2E ${n}`, category: "shop", ...at(0.0003) } });
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation(point);
   await signUp(page.request, "24 цаг");
@@ -121,6 +124,7 @@ test("24 цагийн газар: \"24 цагийн эмийн сан\", \"Шө�
 
   await send(page, "24 цагийн эмийн сан");
   await expect(lastBot(page)).toHaveAttribute("data-source", "rules");
+  await expect(lastBot(page)).not.toContainText("орчмоос хайя");
   const cards = lastBot(page).getByTestId("place-card");
   await expect(cards.first()).toContainText(`E2E 24 эм ${n}`);
   await expect(cards.first().getByTestId("open24")).toBeVisible();
@@ -129,4 +133,9 @@ test("24 цагийн газар: \"24 цагийн эмийн сан\", \"Шө�
   await send(page, "Шөнө ажилладаг газар");
   await expect(lastBot(page).getByTestId("place-card").filter({ hasText: `GS25 E2E ${n}` })).toHaveCount(1);
   await expect(lastBot(page).getByTestId("place-card").filter({ hasText: `E2E Энгийн эм ${n}` })).toHaveCount(0);
+
+  // "GS" гэвэл ойрхон CU биш, GS25 гарна.
+  await send(page, "GS хаана байна");
+  await expect(lastBot(page).getByTestId("place-card").first()).toContainText(`GS25 E2E ${n}`);
+  await expect(lastBot(page).getByTestId("place-card").filter({ hasText: `CU E2E ${n}` })).toHaveCount(0);
 });

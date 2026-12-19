@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — "24 цагийн ..." байршил солихгүй, GS ба CU ялгах, сүлжээний 24 цагийг "ихэвчлэн" гэж тэмдэглэх
+- Хэн: Claude Code
+- Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `location.ts` wants24h ба байршлын тэмдэггүй бол байршил тогтоохгүй; `intents.ts` GS25, CU, Circle K тус тусдаа дэд төрөл; Place `open24Assumed` (цаг бүртгэлгүй, сүлжээний нэрээр), карт "🌙 ихэвчлэн 24 цаг"; prompt: "кино" = кино (театр гэвэл театр).
+- Яагаад: INCIDENTS 2026-12-19 "24 цаг нэртэй дэлгүүр".
+- Шалгасан: E2E 60/60 (24 цагийн тестэд "24 цаг" нэртэй газар, CU/GS шалгалт нэмсэн).
+- Rollback хийх арга: commit-ийг `git revert`.
+
 ### 2026-12-19 — 24 цаг ажилладаг газар (opening_hours, GS25/CU)
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`

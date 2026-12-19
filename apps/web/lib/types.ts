@@ -15,6 +15,7 @@ export interface Place {
   distanceM?: number | null;
   rating: Rating | null;
   open24?: boolean;
+  open24Assumed?: boolean;
 }
 export interface Review {
   id: string;

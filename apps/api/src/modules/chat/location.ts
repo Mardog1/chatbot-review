@@ -1,4 +1,4 @@
-import { detectCategory } from "../../lexicon/intents.js";
+import { detectCategory, wants24h } from "../../lexicon/intents.js";
 import { ABOUT_PLACE_VERBS, parseLocationPhrase, wantsLocationFix } from "../../lexicon/location.js";
 import { skeleton } from "../../lexicon/normalize.js";
 import { answerByRules } from "./rules.js";
@@ -74,6 +74,8 @@ export async function handleLocation(
   if (p.question && !askedWhere) return false;
   // "Соёмбод гарч байгаа юу" бол тэр газрын тухай асуулт (chat-ын үргэлжлэл), байршил биш.
   if (aboutPlace(last)) return false;
+  // "24 цагийн эмийн сан": "24 цаг" нэртэй дэлгүүр байдаг ч энэ нь цагийн шүүлт, байршил биш.
+  if (wants24h(last) && !p.marker) return false;
   const category0 = detectCategory(last);
   if (!p.marker && !askedWhere && !category0) return false;
 

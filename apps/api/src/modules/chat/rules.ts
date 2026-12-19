@@ -63,7 +63,7 @@ async function answer24h(category: ReturnType<typeof detectCategory>, location: 
   }
   emit({ t: "text", v: `🌙 Танд ойрхон, 24 цаг ажилладаг ${label}:` });
   emit({ t: "places", items });
-  emit({ t: "text", v: "Цагийн мэдээлэл OpenStreetMap болон сүлжээ дэлгүүрийн мэдээллээс авсан тул баярын өдөр өөр байж болно." });
+  emit({ t: "text", v: "Цагийг OpenStreetMap-аас авсан. \"Ихэвчлэн 24 цаг\" гэсэн нь GS25, CU зэрэг сүлжээ тул зарим салбар өөр цагтай байж болно." });
   emit({ t: "review_ask" });
   return true;
 }

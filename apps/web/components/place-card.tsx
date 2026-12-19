@@ -23,7 +23,7 @@ export function PlaceCard({ place, onReview, from }: { place: Place; onReview?: 
           <span>{meta.label}</span>
           {place.open24 && (
             <span data-testid="open24" className="rounded-full bg-indigo-50 px-1.5 py-0.5 font-bold text-indigo-700">
-              🌙 24/7
+              {place.open24Assumed ? "🌙 ихэвчлэн 24 цаг" : "🌙 24/7"}
             </span>
           )}
         </div>
