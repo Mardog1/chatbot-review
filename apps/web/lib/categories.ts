@@ -1,4 +1,4 @@
-export type Category = "food" | "cafe" | "fuel" | "beauty" | "cinema" | "shop" | "pharmacy";
+export type Category = "food" | "cafe" | "fuel" | "beauty" | "cinema" | "shop" | "pharmacy" | "gym" | "bar" | "health" | "auto" | "bank" | "service";
 
 export const CATEGORIES: { id: Category; label: string; emoji: string; tint: string }[] = [
   { id: "food", label: "Хоол", emoji: "🍜", tint: "from-orange-100 to-amber-50 text-orange-900" },
@@ -8,6 +8,12 @@ export const CATEGORIES: { id: Category; label: string; emoji: string; tint: str
   { id: "cinema", label: "Кино", emoji: "🎬", tint: "from-violet-100 to-purple-50 text-violet-900" },
   { id: "shop", label: "Дэлгүүр", emoji: "🛒", tint: "from-emerald-100 to-teal-50 text-emerald-900" },
   { id: "pharmacy", label: "Эмийн сан", emoji: "💊", tint: "from-lime-100 to-green-50 text-lime-900" },
+  { id: "gym", label: "Фитнесс", emoji: "🏋️", tint: "from-red-100 to-orange-50 text-red-900" },
+  { id: "bar", label: "Баар", emoji: "🍺", tint: "from-yellow-100 to-amber-50 text-yellow-900" },
+  { id: "health", label: "Эмнэлэг", emoji: "🏥", tint: "from-rose-100 to-red-50 text-rose-900" },
+  { id: "auto", label: "Авто", emoji: "🚗", tint: "from-slate-200 to-zinc-50 text-slate-900" },
+  { id: "bank", label: "Банк, ATM", emoji: "🏦", tint: "from-blue-100 to-indigo-50 text-blue-900" },
+  { id: "service", label: "Үйлчилгээ", emoji: "🧺", tint: "from-teal-100 to-cyan-50 text-teal-900" },
 ];
 
 export const categoryMeta = (id: string) => CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[0]!;

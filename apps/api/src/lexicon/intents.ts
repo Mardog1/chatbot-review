@@ -1,6 +1,6 @@
 import { skeleton, words } from "./normalize.js";
 
-export type Category = "food" | "cafe" | "fuel" | "beauty" | "cinema" | "shop" | "pharmacy";
+export type Category = "food" | "cafe" | "fuel" | "beauty" | "cinema" | "shop" | "pharmacy" | "gym" | "bar" | "health" | "auto" | "bank" | "service";
 
 export const CATEGORY_LABEL: Record<Category, string> = {
   food: "хоолны газар",
@@ -10,6 +10,12 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   cinema: "кино театр",
   shop: "дэлгүүр",
   pharmacy: "эмийн сан",
+  gym: "фитнесс, спорт заал",
+  bar: "баар, паб",
+  health: "эмнэлэг",
+  auto: "авто үйлчилгээ",
+  bank: "банк, ATM",
+  service: "үйлчилгээний газар",
 };
 
 // Үгийн эхлэлээр таних түлхүүр үгс (skeleton хэлбэр).
@@ -21,7 +27,17 @@ const CATEGORY_WORDS: Record<Category, string[]> = {
   cinema: ["kino", "cinema", "movie", "film"],
   shop: ["delguur", "supermarket", "market", "zah", "hudaldaa", "mart", "shop"],
   pharmacy: ["emiin", "aptek", "pharmacy", "apteek"],
+  // "jim" нь "жимс"-тэй давхцах тул оруулаагүй.
+  gym: ["gym", "gim", "fitnes", "fitness", "bieiin tamir", "bie tamir", "dasgal", "sport", "trenaj", "krossfit", "crossfit", "ioga", "yoga", "joga", "zumba", "boks", "barild", "baruil", "djim", "pilates", "pilatis", "bassein", "usan san", "mosun gulguur"],
+  bar: ["baar", "pivo", "beer", "shar ais", "shar airag", "lounge", "launj", "nightclub", "shoni klub", "klub", "club", "paab"],
+  health: ["emneleg", "emnelg", "klinik", "clinic", "hospital", "shudni", "shud", "dentist", "emch", "uzlege", "shinjilgee"],
+  auto: ["avto", "auto", "mashin", "car wash", "dugui", "selbeg", "shinomont", "motor"],
+  bank: ["bank", "valyut", "valiut", "valut", "belen mongo", "mongo solih", "hansh"],
+  service: ["himi tsever", "himi", "oyodol", "oedol", "gutal zasvar", "tulhuur", "shuudan", "post", "optik", "nud shil", "mal emneleg", "veterinar", "utas zasvar", "foto", "hevle", "huvila", "huvil", "copy", "ugaalgiin gazar", "laundry", "zasvar", "uschin", "us zasal", "massaj", "massage", "saun"],
 };
+
+/** Богино тул бүтэн үгээр л танина ("bar" нь "baraa"-тай давхцахгүйн тулд). */
+const EXACT_WORDS: Record<string, Category> = { em: "pharmacy", bar: "bar", pab: "bar", pub: "bar", atm: "bank", gym: "gym", jim: "gym" };
 
 /** Бүх ангиллын түлхүүр үгс нэг жагсаалтаар (байршлын нэрээс ялгахад). */
 export const CATEGORY_WORDS_FLAT: string[] = Object.values(CATEGORY_WORDS).flat();
@@ -41,8 +57,8 @@ export function detectCategory(text: string): Category | null {
   for (const [cat, keys] of Object.entries(CATEGORY_WORDS) as [Category, string[]][]) {
     if (containsPhrase(s, keys) || ws.some((w) => keys.some((k) => !k.includes(" ") && w.startsWith(k)))) return cat;
   }
-  // "эм" гэх мэт богино үгийг бүтэн үгээр л танина.
-  if (ws.includes("em")) return "pharmacy";
+  // "эм", "бар", "ATM" гэх мэт богино үгийг бүтэн үгээр л танина.
+  for (const w of ws) if (EXACT_WORDS[w]) return EXACT_WORDS[w];
   return null;
 }
 

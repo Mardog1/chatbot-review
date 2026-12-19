@@ -16,6 +16,11 @@ const QUERY = `[out:json][timeout:120];
 (
   nwr["amenity"~"^(restaurant|fast_food|food_court|cafe|fuel|cinema|pharmacy)$"]["name"](${BBOX});
   nwr["shop"~"^(supermarket|convenience|mall|cosmetics|beauty|department_store)$"]["name"](${BBOX});
+  nwr["leisure"~"^(fitness_centre|sports_centre|sports_hall|swimming_pool|ice_rink|sauna)$"]["name"](${BBOX});
+  nwr["amenity"~"^(gym|bar|pub|nightclub|clinic|hospital|dentist|doctors|car_wash|bank|bureau_de_change|post_office|veterinary)$"]["name"](${BBOX});
+  nwr["amenity"="atm"](${BBOX});
+  nwr["shop"~"^(hairdresser|massage|car_repair|car_parts|tyres|laundry|dry_cleaning|tailor|shoe_repair|copyshop|photo|optician|mobile_phone|computer|electronics)$"]["name"](${BBOX});
+  nwr["craft"~"^(shoemaker|tailor|key_cutter|photographer)$"]["name"](${BBOX});
 );
 out center tags;`;
 
@@ -78,11 +83,59 @@ function categoryOf(t: Record<string, string>): Category | null {
       return "cinema";
     case "pharmacy":
       return "pharmacy";
+    case "gym":
+      return "gym";
+    case "bar":
+    case "pub":
+    case "nightclub":
+      return "bar";
+    case "clinic":
+    case "hospital":
+    case "dentist":
+    case "doctors":
+      return "health";
+    case "car_wash":
+      return "auto";
+    case "bank":
+    case "atm":
+    case "bureau_de_change":
+      return "bank";
+    case "post_office":
+    case "veterinary":
+      return "service";
   }
+  switch (t.leisure) {
+    case "fitness_centre":
+    case "sports_centre":
+    case "sports_hall":
+    case "swimming_pool":
+    case "ice_rink":
+      return "gym";
+    case "sauna":
+      return "beauty";
+  }
+  if (t.craft) return "service";
   switch (t.shop) {
     case "cosmetics":
     case "beauty":
+    case "hairdresser":
+    case "massage":
       return "beauty";
+    case "car_repair":
+    case "car_parts":
+    case "tyres":
+      return "auto";
+    case "laundry":
+    case "dry_cleaning":
+    case "tailor":
+    case "shoe_repair":
+    case "copyshop":
+    case "photo":
+    case "optician":
+      return "service";
+    case "mobile_phone":
+    case "computer":
+    case "electronics":
     case "supermarket":
     case "convenience":
     case "mall":
@@ -113,7 +166,9 @@ async function main() {
     const cat = categoryOf(t);
     const lat = el.lat ?? el.center?.lat;
     const lng = el.lon ?? el.center?.lon;
-    const name = t["name:mn"] ?? t.name;
+    // Нэргүй ATM-д банкны нэр (brand/operator) өгнө, тэр ч алга бол алгасна.
+    const atmOwner = t.brand ?? t.operator;
+    const name = t["name:mn"] ?? t.name ?? (t.amenity === "atm" && atmOwner ? `${atmOwner} ATM` : undefined);
     if (!cat || lat == null || lng == null || !name) continue;
     await places.upsert({
       source: "osm",

@@ -16,6 +16,15 @@
 
 ---
 
+### 2026-12-19 — Шинэ ангилал: фитнесс, баар, эмнэлэг, авто, банк/ATM, үйлчилгээ
+- Хэн: Claude Code
+- Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `places/service.ts` CATEGORIES-д gym, bar, health, auto, bank, service; `import-osm.ts` OSM-оос leisure fitness_centre/sports_centre/sports_hall/swimming_pool/ice_rink/sauna, amenity gym/bar/pub/nightclub/clinic/hospital/dentist/doctors/car_wash/bank/atm/bureau_de_change/post_office/veterinary, shop hairdresser/massage/car_repair/car_parts/tyres/laundry/dry_cleaning/tailor/shoe_repair/copyshop/photo/optician (+ mobile_phone/computer/electronics → shop), craft татна; нэргүй ATM-д brand/operator + " ATM"; үсчин, массаж, саун → beauty. `lexicon/intents.ts` түлхүүр үгс, богино үгийг ("бар", "pub", "ATM", "эм", "jim") бүтэн үгээр таних EXACT_WORDS. Web: ангиллын tile, chat-ын санал.
+- Яагаад: эзэмшигч "gym, бар, үйлчилгээний газруудыг бүгдийг нь оруулж өг" гэсэн (2026-12-19). Migration хэрэггүй (category багананд CHECK байхгүй).
+- Анхаар: "bar"-ыг prefix-ээр таних нь "бараа"-тай давхцана, тиймээс бүтэн үгээр л танина; web `suggest.ts`-д ч "baar" түлхүүр. "jim" prefix "жимс"-тэй давхцана. OSM-д бүртгэгдээгүй газар орохгүй.
+- Шалгасан: E2E 55/55 (шинэ `gym.spec.ts` 2 тест).
+- Rollback хийх арга: commit-ийг `git revert`; импортолсон газрыг `DELETE FROM places.places WHERE source='osm' AND category IN ('gym','bar','health','auto','bank','service')` (review-гүй эсэхийг эхлээд шалга, эзэмшигчийн зөвшөөрөлтэй).
+
 ### 2026-12-19 — Барааны chat: ангиллаар хайх, "хаанаас авах" газрын асуулт, review цонх утсанд багтах
 - Хэн: Claude Code
 - Commit / PR: энэ commit (0b0ee32-ийн дараах), PR #1, branch `claude/project-thread-huwo5p`
