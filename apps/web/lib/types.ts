@@ -8,6 +8,8 @@ export interface Place {
   id: string;
   name: string;
   category: Category;
+  lat: number;
+  lng: number;
   address: string | null;
   attribution?: string | null;
   distanceM?: number | null;

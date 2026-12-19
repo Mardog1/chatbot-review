@@ -16,6 +16,17 @@
 
 ---
 
+### 2026-12-19 — Газрын зураг: Google Maps
+- Хэн: Claude Code
+- Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
+- Юу өөрчлөгдсөн:
+  - API: `GET /config/public` (`mapsKey`, `mapsMapId`); env `GOOGLE_MAPS_API_KEY`, `GOOGLE_MAPS_MAP_ID`; chat-ын санал болон газрын хариултад `lat`, `lng`.
+  - Web: `components/place-map.tsx` (Google Maps, emoji marker, InfoWindow, таны байршил), `map-links.tsx` (Google Maps-д нээх, чиглэл). Газрын хуудас, chat ("Зураг дээр харах"), community "Газрууд"-д Жагсаалт/Зураг; байршлын зөвшөөрөлтэй бол газруудыг ойроос эрэмбэлнэ.
+  - E2E: `maps.spec.ts` (3 тест).
+- Яагаад: эзэмшигчийн хүсэлт "газрын зурагтай холбох, эхний ээлжинд Google Maps" (2026-12-19). Шийдвэр: `docs/decisions/0008-google-maps-display.md`.
+- Шалгасан: sandbox дээр Playwright 22/22 (key-гүй горим). Жинхэнэ зургийг key тавьсны дараа эзэмшигчийн компьютер дээр шалгана.
+- Rollback хийх арга: энэ commit-ийг revert; migration байхгүй.
+
 ### 2026-12-19 — Claude-ийн system prompt: байхгүй мэдээлэл рүү заахгүй
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1

@@ -4,6 +4,8 @@ export interface Suggestion {
   id: string;
   name: string;
   category: Category;
+  lat: number;
+  lng: number;
   address: string | null;
   distanceM: number | null;
   rating: { avg: number; count: number } | null;

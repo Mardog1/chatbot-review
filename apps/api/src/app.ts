@@ -95,6 +95,12 @@ export async function buildApp(config: Config) {
     profiles: users,
   });
 
+  // Browser-т хэрэгтэй нээлттэй тохиргоо. Maps key нь browser key тул нууц биш (referrer-ээр хязгаарлана).
+  app.get("/config/public", async (_req, reply) => {
+    reply.header("cache-control", "public, max-age=300");
+    return { mapsKey: config.GOOGLE_MAPS_API_KEY || null, mapsMapId: config.GOOGLE_MAPS_MAP_ID };
+  });
+
   app.get("/healthz", { config: { rateLimit: false } }, async () => ({ status: "ok" }));
   app.get("/readyz", { config: { rateLimit: false } }, async (_req, reply) => {
     try {
@@ -132,6 +138,8 @@ export async function buildApp(config: Config) {
       id: p.id,
       name: p.name,
       category: p.category,
+      lat: p.lat,
+      lng: p.lng,
       address: p.address,
       distanceM: p.distanceM ?? null,
       rating: stats.get(p.id) ?? null,

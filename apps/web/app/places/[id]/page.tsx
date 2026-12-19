@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { BackIcon, PinIcon } from "@/components/icons";
+import { MapLinks } from "@/components/map-links";
+import { PlaceMap } from "@/components/place-map";
 import { ReviewItem } from "@/components/review-item";
 import { ReviewSheet } from "@/components/review-sheet";
 import { Shell } from "@/components/shell";
@@ -53,6 +55,10 @@ export default function PlacePage() {
                   <PinIcon width={14} height={14} /> {data.place.address}
                 </span>
               )}
+            </div>
+            <div className="space-y-3 px-5 pb-4">
+              <MapLinks lat={data.place.lat} lng={data.place.lng} />
+              <PlaceMap places={[data.place]} height={220} zoom={16} />
             </div>
             <div className="px-5 pb-5">
               <button

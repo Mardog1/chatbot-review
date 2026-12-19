@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { PinIcon, SendIcon, SparkIcon } from "@/components/icons";
 import { PlaceCard } from "@/components/place-card";
+import { PlaceMap } from "@/components/place-map";
 import { ReviewSheet } from "@/components/review-sheet";
 import { Shell } from "@/components/shell";
 import { useAuth } from "@/lib/auth";
@@ -183,11 +184,7 @@ export default function ChatPage() {
                       <p className="whitespace-pre-line text-[15px] leading-relaxed">{part.v}</p>
                     </BotBubble>
                   ) : (
-                    <div key={i} className="space-y-2 pl-10">
-                      {part.items.map((p) => (
-                        <PlaceCard key={p.id} place={p} onReview={m.reviewAsk ? () => setReviewFor(p) : undefined} />
-                      ))}
-                    </div>
+                    <ChatPlaces key={i} items={part.items} me={loc} onReview={m.reviewAsk ? setReviewFor : undefined} />
                   ),
                 )}
               </div>
@@ -238,6 +235,25 @@ function BotBubble({ children }: { children: React.ReactNode }) {
     <div className="flex items-end gap-2">
       <span className="grid size-8 shrink-0 place-items-center rounded-2xl bg-brand-gradient text-xs font-extrabold text-white">О</span>
       <div className="card max-w-[85%] rounded-bl-lg px-4 py-2.5">{children}</div>
+    </div>
+  );
+}
+
+function ChatPlaces({ items, me, onReview }: { items: Place[]; me: { lat: number; lng: number } | null; onReview?: (p: Place) => void }) {
+  const [map, setMap] = useState(false);
+  return (
+    <div className="space-y-2 pl-10">
+      {items.map((p) => (
+        <PlaceCard key={p.id} place={p} onReview={onReview ? () => onReview(p) : undefined} />
+      ))}
+      <button
+        onClick={() => setMap((v) => !v)}
+        aria-expanded={map}
+        className="rounded-xl bg-white/80 px-3 py-2 text-xs font-bold text-brand shadow-sm hover:bg-white"
+      >
+        {map ? "Зургийг хаах" : "🗺️ Зураг дээр харах"}
+      </button>
+      {map && <PlaceMap places={items} me={me} height={240} />}
     </div>
   );
 }

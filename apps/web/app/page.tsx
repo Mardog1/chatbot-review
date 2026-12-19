@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ChatIcon, SparkIcon } from "@/components/icons";
 import { PlaceCard } from "@/components/place-card";
+import { PlaceMap } from "@/components/place-map";
 import { ReviewItem } from "@/components/review-item";
 import { Shell } from "@/components/shell";
 import { api } from "@/lib/api";
@@ -21,6 +22,19 @@ export default function Community() {
   const [feed, setFeed] = useState<Review[] | null>(null);
   const [places, setPlaces] = useState<Place[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
+  const [view, setView] = useState<"list" | "map">("list");
+  const [loc, setLoc] = useState<{ lat: number; lng: number } | null>(null);
+
+  // Байршлын зөвшөөрөл аль хэдийн өгсөн бол газруудыг ойроос нь эрэмбэлнэ (асуулт гаргахгүй).
+  useEffect(() => {
+    navigator.permissions
+      ?.query({ name: "geolocation" })
+      .then((st) => {
+        if (st.state === "granted")
+          navigator.geolocation.getCurrentPosition((p) => setLoc({ lat: p.coords.latitude, lng: p.coords.longitude }), () => {}, { maximumAge: 300_000 });
+      })
+      .catch(() => {});
+  }, []);
 
   const loadFeed = useCallback(
     async (before?: string) => {
@@ -39,10 +53,18 @@ export default function Community() {
   useEffect(() => {
     if (tab !== "places") return;
     setPlaces(null);
-    api<{ items: Place[] }>(`/places${category ? `?category=${category}` : ""}`)
+    const qs = new URLSearchParams();
+    if (category) qs.set("category", category);
+    // Зураг харахад эсвэл байршил мэдэгдэж байвал ойролцоох газрууд (байршилгүй бол хотын төв).
+    if (view === "map" || loc) {
+      const c = loc ?? { lat: 47.9186, lng: 106.9177 };
+      qs.set("lat", String(c.lat));
+      qs.set("lng", String(c.lng));
+    }
+    api<{ items: Place[] }>(`/places${qs.size ? `?${qs}` : ""}`)
       .then((r) => setPlaces(r.items))
       .catch(() => setPlaces([]));
-  }, [tab, category]);
+  }, [tab, category, view, loc]);
 
   return (
     <Shell>
@@ -130,8 +152,26 @@ export default function Community() {
         )}
         {tab === "places" && (
           <>
+            <div className="flex justify-end gap-1">
+              {(
+                [
+                  ["list", "Жагсаалт"],
+                  ["map", "🗺️ Зураг"],
+                ] as ["list" | "map", string][]
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  onClick={() => setView(id)}
+                  aria-pressed={view === id}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${view === id ? "bg-teal-50 text-brand" : "text-zinc-500 hover:text-ink"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             {places === null && <Skeleton />}
             {places?.length === 0 && <Empty text="Энэ ангилалд газар алга байна. Газрын мэдээлэл нэмэгдэж байна." />}
+            {view === "map" && places && places.length > 0 && <PlaceMap places={places} me={loc} height={380} />}
             {places?.map((p) => <PlaceCard key={p.id} place={p} />)}
           </>
         )}
