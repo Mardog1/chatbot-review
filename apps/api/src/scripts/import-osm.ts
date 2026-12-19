@@ -1,8 +1,10 @@
-// OpenStreetMap-аас Улаанбаатарын газруудыг татаж places.places-д upsert хийнэ.
+// OpenStreetMap-аас Улаанбаатарын газруудыг татаж places.places-д, хороолол/зах/буудлын нэрсийг
+// places.areas-д upsert хийнэ (chat-д "1-р хороололд байна" гэж бичихэд байршил олоход).
 // Ажиллуулах: docker compose exec api node dist/scripts/import-osm.js
 // Лиценз: OSM өгөгдөл ODbL. Апп-д "© OpenStreetMap contributors" гэж заавал харуулна.
 import { loadConfig } from "../config.js";
 import { createDb, migrate } from "../db.js";
+import { createAreasService } from "../modules/places/areas.js";
 import { createPlacesService, type Category } from "../modules/places/service.js";
 import { join } from "node:path";
 
@@ -16,6 +18,34 @@ const QUERY = `[out:json][timeout:120];
   nwr["shop"~"^(supermarket|convenience|mall|cosmetics|beauty|department_store)$"]["name"](${BBOX});
 );
 out center tags;`;
+
+// Байршил заахад хэрэглэдэг нэрс: хороолол, автобусны буудал, зах, их сургууль, эмнэлэг, том төв, цэцэрлэгт хүрээлэн.
+const AREA_QUERY = `[out:json][timeout:180];
+(
+  nwr["place"~"^(suburb|neighbourhood|quarter|locality|village|hamlet|square)$"]["name"](${BBOX});
+  node["highway"="bus_stop"]["name"](${BBOX});
+  nwr["amenity"~"^(marketplace|university|college|hospital|bus_station|theatre)$"]["name"](${BBOX});
+  nwr["shop"~"^(mall|department_store)$"]["name"](${BBOX});
+  nwr["tourism"~"^(hotel|attraction|museum)$"]["name"](${BBOX});
+  nwr["leisure"~"^(park|stadium)$"]["name"](${BBOX});
+);
+out center tags;`;
+
+function areaKind(t: Record<string, string>): string {
+  if (t.place) return t.place;
+  if (t.highway === "bus_stop") return "bus_stop";
+  return t.amenity ?? t.shop ?? t.tourism ?? t.leisure ?? "landmark";
+}
+
+async function overpass(query: string): Promise<El[]> {
+  const res = await fetch(OVERPASS, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "chatbot-review-osm-import/0.1" },
+    body: new URLSearchParams({ data: query }),
+  });
+  if (!res.ok) throw new Error(`Overpass ${res.status}`);
+  return ((await res.json()) as { elements: El[] }).elements;
+}
 
 interface El {
   type: "node" | "way" | "relation";
@@ -66,17 +96,11 @@ async function main() {
   const places = createPlacesService(db);
 
   console.log(`Overpass-аас татаж байна (${BBOX})…`);
-  const res = await fetch(OVERPASS, {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "chatbot-review-osm-import/0.1" },
-    body: new URLSearchParams({ data: QUERY }),
-  });
-  if (!res.ok) throw new Error(`Overpass ${res.status}`);
-  const data = (await res.json()) as { elements: El[] };
+  const elements = await overpass(QUERY);
 
   let saved = 0;
   const byCat: Record<string, number> = {};
-  for (const el of data.elements) {
+  for (const el of elements) {
     const t = el.tags ?? {};
     const cat = categoryOf(t);
     const lat = el.lat ?? el.center?.lat;
@@ -97,6 +121,26 @@ async function main() {
     byCat[cat] = (byCat[cat] ?? 0) + 1;
   }
   console.log(`Хадгалсан: ${saved}`, byCat);
+
+  // Байршлын нэрс. Нэг газар олон нэртэй байж болно ("Хархорин" / "Хар хорин"), тус бүрийг хадгална.
+  console.log("Хороолол, буудал, захын нэрсийг татаж байна…");
+  const areas = createAreasService(db);
+  let areaCount = 0;
+  const byKind: Record<string, number> = {};
+  for (const el of await overpass(AREA_QUERY)) {
+    const t = el.tags ?? {};
+    const lat = el.lat ?? el.center?.lat;
+    const lng = el.lon ?? el.center?.lon;
+    if (lat == null || lng == null) continue;
+    const kind = areaKind(t);
+    const names = [...new Set([t["name:mn"], t.name, t.alt_name, t.old_name, t["name:en"], t.short_name].flatMap((n) => (n ? n.split(";") : [])).map((n) => n.trim()).filter(Boolean))];
+    for (const [i, name] of names.entries()) {
+      await areas.upsert({ source: "osm", sourceId: `${el.type}/${el.id}${i ? `#${i}` : ""}`, name, kind, lat, lng });
+      areaCount++;
+    }
+    byKind[kind] = (byKind[kind] ?? 0) + 1;
+  }
+  console.log(`Байршлын нэр: ${areaCount}`, byKind);
   await db.end();
 }
 

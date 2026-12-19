@@ -1,22 +1,32 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { UB_CENTER, useLocation } from "@/lib/location";
 import { PinIcon } from "./icons";
 
 const OpenMap = dynamic(() => import("./open-map").then((m) => m.OpenMap), { ssr: false });
 
+export const OPEN_PICKER = "open-location-picker";
+
 /** Одоогийн байршлыг харуулж, GPS-ээр эсвэл зураг дээрээс солих товч. */
 export function LocationChip() {
   const { loc, busy, error, locate, outside } = useLocation();
   const [picking, setPicking] = useState(false);
+  // Chat-ын "байршлаа заах" товч энэ цонхыг нээнэ.
+  useEffect(() => {
+    const open = () => setPicking(true);
+    window.addEventListener(OPEN_PICKER, open);
+    return () => window.removeEventListener(OPEN_PICKER, open);
+  }, []);
 
   const label =
     loc.source === "gps"
       ? `Таны байршил${loc.accuracyM ? ` (±${loc.accuracyM >= 1000 ? `${(loc.accuracyM / 1000).toFixed(1)} км` : `${loc.accuracyM} м`})` : ""}`
       : loc.source === "manual"
         ? "Зураг дээр сонгосон байршил"
+        : loc.source === "chat"
+          ? `${loc.label ?? "Бичсэн газар"} орчим`
         : "Хотын төвөөс тооцож байна";
   const inaccurate = loc.source === "gps" && (loc.accuracyM ?? 0) > 1500;
 

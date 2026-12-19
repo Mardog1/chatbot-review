@@ -15,6 +15,7 @@ import { createAssistant } from "./modules/chat/assistant.js";
 import { chatRoutes } from "./modules/chat/routes.js";
 import type { SearchPlaces } from "./modules/chat/types.js";
 import { placesRoutes } from "./modules/places/routes.js";
+import { createAreasService } from "./modules/places/areas.js";
 import { createPlacesService } from "./modules/places/service.js";
 import { reviewsRoutes } from "./modules/reviews/routes.js";
 import { createReviewsService, ReviewError } from "./modules/reviews/service.js";
@@ -129,10 +130,11 @@ export async function buildApp(config: Config) {
   await app.register(usersRoutes, { users });
 
   const places = createPlacesService(db);
+  const areas = createAreasService(db);
   const reviews = createReviewsService(db, {
     displayName: async (id) => (await users.getMe(id))?.displayName ?? null,
   });
-  await app.register(placesRoutes, { places, reviews, devSeed: config.E2E_SEED });
+  await app.register(placesRoutes, { places, areas, reviews, devSeed: config.E2E_SEED });
   await app.register(reviewsRoutes, { reviews, places });
 
   // Chat модуль газрын санг зөвхөн энэ interface-ээр харна.
@@ -156,7 +158,7 @@ export async function buildApp(config: Config) {
   };
   const assistant = config.ANTHROPIC_API_KEY ? createAssistant({ apiKey: config.ANTHROPIC_API_KEY, model: config.CLAUDE_MODEL }) : null;
   if (!assistant) app.log.warn("ANTHROPIC_API_KEY алга: chat зөвхөн Gate + дүрмээр хариулна.");
-  await app.register(chatRoutes, { redis, search, assistant, perMinute: config.CHAT_PER_MIN, llmPerDay: config.CHAT_LLM_PER_DAY });
+  await app.register(chatRoutes, { redis, search, resolveArea: (spans) => areas.resolve(spans), assistant, perMinute: config.CHAT_PER_MIN, llmPerDay: config.CHAT_LLM_PER_DAY });
 
   app.addHook("onClose", async () => {
     await db.end();

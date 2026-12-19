@@ -83,7 +83,7 @@ export default function Community() {
         </div>
       </section>
 
-      <section className="no-scrollbar -mx-4 mt-4 flex gap-2.5 overflow-x-auto px-4 py-2">
+      <section className="no-scrollbar -mx-4 mt-4 flex gap-2.5 overflow-x-auto px-4 py-2 sm:mx-0 sm:grid sm:grid-cols-7 sm:gap-2 sm:overflow-visible sm:px-0">
         {CATEGORIES.map((c) => {
           const active = category === c.id;
           return (
@@ -94,7 +94,7 @@ export default function Community() {
                 setTab("places");
               }}
               aria-pressed={active}
-              className={`relative flex w-[5.5rem] shrink-0 flex-col items-center gap-1 rounded-3xl border-2 bg-gradient-to-br px-2 py-3 text-xs font-bold transition ${c.tint} ${
+              className={`relative flex w-[5.5rem] shrink-0 flex-col sm:w-auto items-center gap-1 rounded-3xl border-2 bg-gradient-to-br px-2 py-3 text-xs font-bold transition ${c.tint} ${
                 active ? "border-brand shadow-md shadow-teal-700/20" : "border-transparent hover:-translate-y-0.5"
               }`}
             >

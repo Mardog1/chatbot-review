@@ -16,6 +16,20 @@
 
 ---
 
+### 2026-12-19 — Chat: түүх хадгалах, chat руу буцах, байршлыг chat-аар асууж/бичгээр тогтоох
+- Хэн: Claude Code
+- Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
+- Юу өөрчлөгдсөн:
+  - Chat-ын түүх sessionStorage-д (`chat:<accountId>`), гарахад устгана, "✨ Шинэ chat" товч. Серверт хадгалахгүй (0007).
+  - Газрын карт/зургаас `?from=chat` → газрын хуудасны буцах товч "Chat руу буцах".
+  - Migration `003_areas.sql` (`places.areas`), `import-osm.js` хороолол/буудал/захын нэрсийг хамт татна, `GET /places/where`, `POST /dev/areas` (зөвхөн E2E_SEED).
+  - Chat: "...-д байна" → `location_set` (өмнөх асуултыг дахин хайна), олон таарвал `location_choices`, "байршил буруу" / олдоогүй → `location_ask`. Бүгд дүрмээр, Claude-гүй (`lexicon/location.ts`, `places/areas.ts`, `chat/location.ts`).
+  - Web анх ороход байршил асууна; chat нээгдэхэд "Та X орчим байна уу?" (Тийм/Үгүй) эсвэл "байршил унтраалттай, хаана байгаагаа бичнэ үү". Claude-д илгээх түүх хэрэглэгчийн мессежээр эхэлнэ.
+  - Ангиллын tile: 640px+ дэлгэцэд 7 багана grid (760px дээр "Эмийн сан" тасарч байсан).
+- Яагаад: эзэмшигчийн хүсэлт 2026-12-19 (түүх алдагддаг, буцахад community руу очдог, газрын зураг дээр сонгохгүйгээр бичиж хэлэх, chat-д байршлаа асуух). Шийдвэр `docs/decisions/0010`.
+- Шалгасан: Playwright 36/36 (шинэ `chat-location.spec.ts` 8 тест).
+- Rollback хийх арга: commit-ийг revert. `places.areas` хүснэгт үлдсэн ч хор хөнөөлгүй (migration-ийг засахгүй, хэрэгтэй бол шинэ migration-аар DROP).
+
 ### 2026-12-19 — Ангиллын tile: сонгосон хүрээ тасардаг байсныг засав
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1

@@ -9,8 +9,10 @@ export const inUb = (l: { lat: number; lng: number }) => l.lat >= 47.5 && l.lat 
 export interface Loc {
   lat: number;
   lng: number;
-  source: "gps" | "manual" | "default";
+  source: "gps" | "manual" | "chat" | "default";
   accuracyM?: number;
+  /** Chat-д бичсэн газрын нэр ("1-р хороолол"). */
+  label?: string;
 }
 
 interface LocationState {
@@ -20,9 +22,13 @@ interface LocationState {
   outside: boolean;
   busy: boolean;
   error: string | null;
+  /** Анхны байршил тодорхойлох оролдлого дууссан эсэх (chat-ын анхны асуултад). */
+  ready: boolean;
   /** GPS/browser-ээс байршил авна. Амжилттай бол Loc буцаана. */
   locate: () => Promise<Loc | null>;
   setManual: (lat: number, lng: number) => void;
+  /** Chat-д бичсэн газрын нэрээр олсон байршил. */
+  setFromChat: (lat: number, lng: number, label: string) => void;
 }
 
 const Ctx = createContext<LocationState | null>(null);
@@ -33,6 +39,7 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
   const [loc, setLoc] = useState<Loc>({ ...UB_CENTER, source: "default" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
 
   const save = (l: Loc) => {
     setLoc(l);
@@ -92,6 +99,11 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
     save({ lat, lng, source: "manual" });
   }, []);
 
+  const setFromChat = useCallback((lat: number, lng: number, label: string) => {
+    setError(null);
+    save({ lat, lng, source: "chat", label });
+  }, []);
+
   useEffect(() => {
     let saved: Loc | null = null;
     try {
@@ -101,19 +113,25 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
         setLoc(saved);
       }
     } catch {}
-    // Гараар сонгосон байршлыг хүндэтгэнэ. Бусад үед зөвшөөрөл байвал асуулгүйгээр шинэчилнэ (өөр газар очсон байж болно).
-    if (saved?.source === "manual") return;
+    // Гараар сонгосон эсвэл chat-д бичсэн байршлыг хүндэтгэнэ. Бусад үед зөвшөөрөл байвал асуулгүйгээр шинэчилнэ (өөр газар очсон байж болно).
+    if (saved?.source === "manual" || saved?.source === "chat") return setReady(true);
+    // Анх ороход байршил асууна (хэрэглэгчийн шийдвэр 2026-12-19). Өмнө нь татгалзсан бол browser дахин асуудаггүй тул шууд дуусгана.
+    const ask = () => void locate().finally(() => setReady(true));
+    if (!navigator.permissions) return ask();
     navigator.permissions
-      ?.query({ name: "geolocation" })
+      .query({ name: "geolocation" })
       .then((s) => {
-        if (s.state === "granted") void locate();
+        if (s.state === "denied") {
+          setError("Байршлын зөвшөөрөл хаалттай байна. Хаана байгаагаа chat-д бичих эсвэл зураг дээрээс сонгоно уу.");
+          setReady(true);
+        } else ask();
       })
-      .catch(() => {});
+      .catch(ask);
   }, [locate]);
 
   const outside = loc.source !== "default" && !inUb(loc);
   const searchAt = outside ? UB_CENTER : { lat: loc.lat, lng: loc.lng };
-  return <Ctx.Provider value={{ loc, searchAt, outside, busy, error, locate, setManual }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ loc, searchAt, outside, busy, error, ready, locate, setManual, setFromChat }}>{children}</Ctx.Provider>;
 }
 
 export function useLocation(): LocationState {

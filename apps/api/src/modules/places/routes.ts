@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { ReviewsService } from "../reviews/service.js";
+import type { AreasService } from "./areas.js";
 import { CATEGORIES, type Place, type PlacesService } from "./service.js";
 
 const ListQuery = z.object({
@@ -8,6 +9,13 @@ const ListQuery = z.object({
   after: z.uuid().optional(),
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
+});
+const DevArea = z.object({
+  sourceId: z.string().min(1).max(100),
+  name: z.string().min(1).max(200),
+  kind: z.string().min(1).max(40),
+  lat: z.number(),
+  lng: z.number(),
 });
 const Id = z.object({ id: z.uuid() });
 
@@ -22,7 +30,7 @@ const DevPlace = z.object({
 
 export async function placesRoutes(
   app: FastifyInstance,
-  opts: { places: PlacesService; reviews: ReviewsService; devSeed: boolean },
+  opts: { places: PlacesService; areas: AreasService; reviews: ReviewsService; devSeed: boolean },
 ) {
   const withStats = async (list: Place[]) => {
     const stats = await opts.reviews.stats(list.map((p) => p.id));
@@ -40,6 +48,12 @@ export async function placesRoutes(
     return { items: await withStats(list), next: list.length === 20 ? list[list.length - 1]!.id : null };
   });
 
+  // Байршлын ойролцоох танигдах нэр ("1-р хороолол"): chat-д "Та ... орчим байна уу?" гэж асуухад.
+  app.get("/places/where", async (req) => {
+    const q = z.object({ lat: z.coerce.number().min(-90).max(90), lng: z.coerce.number().min(-180).max(180) }).parse(req.query);
+    return { area: await opts.areas.nearest(q) };
+  });
+
   app.get("/places/:id", { preHandler: app.optionalAuth }, async (req, reply) => {
     const { id } = Id.parse(req.params);
     const place = await opts.places.get(id);
@@ -54,7 +68,14 @@ export async function placesRoutes(
     app.post("/dev/places", async (req, reply) => {
       const p = DevPlace.parse(req.body);
       const id = await opts.places.upsert({ ...p, source: "test", attribution: "E2E test" });
+      opts.areas.invalidate();
       return reply.code(201).send({ id });
+    });
+    app.post("/dev/areas", async (req, reply) => {
+      const a = DevArea.parse(req.body);
+      await opts.areas.upsert({ ...a, source: "test" });
+      opts.areas.invalidate();
+      return reply.code(201).send({ ok: true });
     });
   }
 }

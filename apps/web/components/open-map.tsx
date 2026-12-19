@@ -16,6 +16,7 @@ export function OpenMap({
   height,
   zoom,
   onPick,
+  linkSuffix = "",
 }: {
   places: MapPlace[];
   me?: { lat: number; lng: number } | null;
@@ -23,6 +24,7 @@ export function OpenMap({
   zoom: number;
   /** Өгвөл зураг дээр дарж/чирж байршил сонгоно. */
   onPick?: (lat: number, lng: number) => void;
+  linkSuffix?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const pinRef = useRef<import("maplibre-gl").Marker | null>(null);
@@ -82,7 +84,7 @@ export function OpenMap({
         el.className = "grid size-10 place-items-center rounded-2xl border-2 border-white bg-white text-xl shadow-lg shadow-teal-900/20 cursor-pointer";
         el.textContent = categoryMeta(p.category).emoji;
         const popup = new maplibregl.Popup({ offset: 24, closeButton: false }).setHTML(
-          `<a href="/places/${esc(p.id)}" style="font-weight:700;color:#0b1f1d">${esc(p.name)}</a>` +
+          `<a href="/places/${esc(p.id)}${esc(linkSuffix)}" style="font-weight:700;color:#0b1f1d">${esc(p.name)}</a>` +
             `<a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noreferrer" style="display:block;margin-top:4px;font-size:12px;font-weight:700;color:#0f766e">Чиглэл (Google Maps) →</a>`,
         );
         new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([p.lng, p.lat]).setPopup(popup).addTo(map);

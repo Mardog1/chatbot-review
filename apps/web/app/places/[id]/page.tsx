@@ -22,6 +22,11 @@ export default function PlacePage() {
   const [data, setData] = useState<{ place: Place; reviews: Review[] } | null>(null);
   const [missing, setMissing] = useState(false);
   const [sheet, setSheet] = useState(false);
+  // Chat-аас ирсэн бол chat руу буцна (chat-ын түүх хадгалагдсан тул тасрахгүй).
+  const [fromChat, setFromChat] = useState(false);
+  useEffect(() => {
+    setFromChat(new URLSearchParams(window.location.search).get("from") === "chat");
+  }, []);
 
   const load = useCallback(() => {
     api<{ place: Place; reviews: Review[] }>(`/places/${id}`, { token })
@@ -36,8 +41,12 @@ export default function PlacePage() {
   const meta = data ? categoryMeta(data.place.category) : null;
   return (
     <Shell>
-      <Link href="/" className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-zinc-500 hover:text-brand">
-        <BackIcon width={16} height={16} /> Community
+      <Link
+        href={fromChat ? "/chat" : "/"}
+        data-testid="back-link"
+        className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-zinc-500 hover:text-brand"
+      >
+        <BackIcon width={16} height={16} /> {fromChat ? "Chat руу буцах" : "Community"}
       </Link>
       {missing && <p className="card mt-4 p-6 text-center text-zinc-500">Газар олдсонгүй.</p>}
       {data && meta && (
@@ -62,7 +71,7 @@ export default function PlacePage() {
             </div>
             <div className="px-5 pb-5">
               <button
-                onClick={() => (me ? setSheet(true) : router.push(`/login?next=/places/${id}`))}
+                onClick={() => (me ? setSheet(true) : router.push(`/login?next=/places/${id}${fromChat ? "%3Ffrom%3Dchat" : ""}`))}
                 className="w-full rounded-2xl bg-brand-gradient py-3.5 font-bold text-white shadow-lg shadow-teal-700/25 transition hover:brightness-110"
               >
                 Review үлдээх

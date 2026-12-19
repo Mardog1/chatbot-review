@@ -21,13 +21,16 @@ interface Props {
   me?: { lat: number; lng: number } | null;
   height?: number;
   zoom?: number;
+  /** "chat" бол газрын хуудаснаас chat руу буцна. */
+  from?: "chat";
 }
 
 /**
  * Газрын зураг. Анхдагч нь нээлттэй зураг (MapLibre + OpenFreeMap, key/төлбөргүй).
  * MAP_PROVIDER=google ба key байвал Google Maps (billing шаардлагатай). Газрын өгөгдөл OSM-ээс (ODbL).
  */
-export function PlaceMap({ places, me, height = 260, zoom = 15 }: Props) {
+export function PlaceMap({ places, me, height = 260, zoom = 15, from }: Props) {
+  const suffix = from ? `?from=${from}` : "";
   const cfg = usePublicConfig();
   const [open, setOpen] = useState<string | null>(null);
   const first = places[0];
@@ -36,7 +39,7 @@ export function PlaceMap({ places, me, height = 260, zoom = 15 }: Props) {
   if (cfg.mapProvider === "osm") {
     return (
       <div data-testid="place-map" data-provider="osm" className="card overflow-hidden p-0">
-        <OpenMap places={places} me={me} height={height} zoom={zoom} />
+        <OpenMap places={places} me={me} height={height} zoom={zoom} linkSuffix={suffix} />
       </div>
     );
   }
@@ -94,7 +97,7 @@ export function PlaceMap({ places, me, height = 260, zoom = 15 }: Props) {
                 return (
                   <InfoWindow position={{ lat: p.lat, lng: p.lng }} pixelOffset={[0, -44]} onCloseClick={() => setOpen(null)} headerDisabled>
                     <div className="max-w-[200px] p-1">
-                      <Link href={`/places/${p.id}`} className="font-bold text-ink hover:text-brand">
+                      <Link href={`/places/${p.id}${suffix}`} className="font-bold text-ink hover:text-brand">
                         {p.name}
                       </Link>
                       <a href={`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`} target="_blank" rel="noreferrer" className="mt-1 block text-xs font-bold text-brand">

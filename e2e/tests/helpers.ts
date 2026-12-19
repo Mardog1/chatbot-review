@@ -54,3 +54,23 @@ export async function signUp(request: APIRequestContext, displayName = "Тест
   expect(res.status()).toBe(200);
   return { email, token: ((await res.json()) as { accessToken: string }).accessToken };
 }
+
+const SYL: [string, string][] = [["ба", "ba"], ["ло", "lo"], ["ри", "ri"], ["ма", "ma"], ["ту", "tu"], ["нэ", "ne"], ["со", "so"], ["да", "da"], ["ги", "gi"], ["зу", "zu"]];
+
+/** Тест бүрт давтагдашгүй газрын нэр (кирилл ба латин хэлбэр). Жишээ: "Балориту" / "balori tu". */
+export function uniqueAreaWord(): { cyr: string; lat: string } {
+  const picks = Array.from({ length: 5 }, () => SYL[Math.floor(Math.random() * SYL.length)]!);
+  const cyr = picks.map((p) => p[0]).join("");
+  return { cyr: cyr[0]!.toUpperCase() + cyr.slice(1), lat: picks.map((p) => p[1]).join("") };
+}
+
+/** Байршлын нэр үүсгэнэ (хороолол, зах, буудал). API нь E2E_SEED=true үед л энэ endpoint-тэй. */
+export async function seedArea(
+  request: APIRequestContext,
+  a: { name: string; kind: string; latitude: number; longitude: number },
+): Promise<void> {
+  const res = await request.post("/api/dev/areas", {
+    data: { sourceId: `${a.name}-${Date.now()}-${Math.random()}`, name: a.name, kind: a.kind, lat: a.latitude, lng: a.longitude },
+  });
+  expect(res.status(), "E2E_SEED=true тохируулсан эсэхийг шалгана уу").toBe(201);
+}

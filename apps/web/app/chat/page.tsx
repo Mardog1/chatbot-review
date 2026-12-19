@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { SendIcon, SparkIcon } from "@/components/icons";
-import { LocationChip } from "@/components/location-chip";
+import { LocationChip, OPEN_PICKER } from "@/components/location-chip";
 import { PlaceCard } from "@/components/place-card";
 import { PlaceMap } from "@/components/place-map";
 import { ReviewSheet } from "@/components/review-sheet";
@@ -16,17 +16,28 @@ interface Msg {
   id: number;
   role: "user" | "assistant";
   text: string; // түүхэнд илгээх бүтэн текст
-  parts?: ({ kind: "text"; v: string } | { kind: "places"; items: Place[] })[]; // ирсэн дарааллаар харуулна
+  parts?: Part[]; // ирсэн дарааллаар харуулна
   reviewAsk?: boolean;
   source?: string;
   pending?: boolean;
 }
+
+type Choice = { label: string; lat: number; lng: number };
+type Part =
+  | { kind: "text"; v: string }
+  | { kind: "places"; items: Place[] }
+  | { kind: "choices"; items: Choice[] }
+  | { kind: "ask" }
+  | { kind: "confirm"; label: string; done?: boolean };
 
 type ChatEvent =
   | { t: "meta"; source: string; reason?: string }
   | { t: "text"; v: string }
   | { t: "places"; items: Place[] }
   | { t: "review_ask" }
+  | { t: "location_set"; lat: number; lng: number; label: string }
+  | { t: "location_choices"; items: Choice[] }
+  | { t: "location_ask" }
   | { t: "error"; code: string }
   | { t: "done" };
 
@@ -38,17 +49,41 @@ export default function ChatPage() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const { loc: current, locate } = useLocation();
+  const { loc: current, locate, setFromChat, ready, outside } = useLocation();
   const loc = current.source === "default" ? null : current;
   const askedRef = useRef(false);
   const [reviewFor, setReviewFor] = useState<Place | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const idRef = useRef(0);
+  // Chat-ын түүх: серверт хадгалахгүй (0007), зөвхөн энэ tab-ийн sessionStorage-д. Газрын хуудас руу ороод буцахад үлдэнэ.
+  const storeKey = me ? `chat:${me.id}` : null;
+  const [restored, setRestored] = useState(false);
 
   useEffect(() => {
     if (!loading && !me) router.replace("/login?next=/chat");
   }, [loading, me, router]);
+
+  useEffect(() => {
+    if (!storeKey) return;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storeKey) ?? "[]") as Msg[];
+      if (Array.isArray(saved) && saved.length) {
+        setMsgs(saved);
+        idRef.current = Math.max(...saved.map((m) => m.id));
+      }
+    } catch {}
+    setRestored(true);
+  }, [storeKey]);
+
+  useEffect(() => {
+    if (!storeKey || !restored) return;
+    try {
+      const done = msgs.filter((m) => !m.pending).slice(-40);
+      if (done.length) sessionStorage.setItem(storeKey, JSON.stringify(done));
+      else sessionStorage.removeItem(storeKey);
+    } catch {}
+  }, [msgs, storeKey, restored]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -60,7 +95,67 @@ export default function ChatPage() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  async function send(text: string) {
+  // Chat нээгдэхэд байршлыг нэг удаа баталгаажуулна (дүрмээр, Claude-гүй).
+  // GPS байвал "Та X орчим байна уу?", байхгүй бол "хаана байгаагаа бичнэ үү". "Тийм" гэсэн бол байршил 1 км-ээс их өөрчлөгдтөл дахин асуухгүй.
+  useEffect(() => {
+    if (!storeKey || !restored || !ready || msgs.length) return;
+    if (current.source === "manual" || current.source === "chat") return;
+    const askedKey = `${storeKey}:asked`;
+    let asked: { lat: number; lng: number } | null = null;
+    try {
+      asked = JSON.parse(sessionStorage.getItem(askedKey) ?? "null");
+    } catch {}
+    const say = (text: string, extra: Part[] = []) => {
+      setMsgs((m) => (m.length ? m : [{ id: ++idRef.current, role: "assistant", text, parts: [{ kind: "text", v: text }, ...extra], source: "rules" }]));
+    };
+    if (current.source === "default") {
+      if (asked && asked.lat === 0) return;
+      sessionStorage.setItem(askedKey, JSON.stringify({ lat: 0, lng: 0 }));
+      say(`Таны байршил унтраалттай байна. Та хаана байгаагаа chat-аар бичнэ үү (жишээ нь: "1-р хороололд байна").`, [{ kind: "ask" }]);
+      return;
+    }
+    // GPS
+    if (asked && asked.lat !== 0 && Math.hypot((asked.lat - current.lat) * 111, (asked.lng - current.lng) * 75) < 1) return;
+    if (outside) {
+      say("Та Улаанбаатараас гадна байгаа бололтой. Одоогоор зөвхөн Улаанбаатарын газрууд байгаа. Хотын аль хэсэгт хайхаа бичнэ үү (жишээ нь: \"Хархорин зах орчим\"), хаана байгаагаа мэдвэл тэр орчмоос хайна.", [{ kind: "ask" }]);
+      sessionStorage.setItem(askedKey, JSON.stringify({ lat: current.lat, lng: current.lng }));
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/places/where?lat=${current.lat}&lng=${current.lng}`)
+      .then((r) => (r.ok ? r.json() : { area: null }))
+      .catch(() => ({ area: null }))
+      .then((d: { area: { name: string } | null }) => {
+        if (cancelled) return;
+        const rough = (current.accuracyM ?? 0) > 1500;
+        const label = d.area?.name ?? "тодорхойлсон байршил";
+        const q = d.area ? `Та ${d.area.name} орчим байна уу?` : "Таны байршлыг тодорхойллоо. Зөв үү?";
+        say(rough ? `${q} (Байршил ойролцоо тодорхойлогдсон тул шалгая.)` : q, [{ kind: "confirm", label }]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [storeKey, restored, ready, msgs.length, current.source, current.lat, current.lng, current.accuracyM, outside]);
+
+  function answerConfirm(msgId: number, yes: boolean) {
+    setMsgs((all) => {
+      const marked = all.map((m) =>
+        m.id === msgId ? { ...m, parts: m.parts?.map((p) => (p.kind === "confirm" ? { ...p, done: true } : p)) } : m,
+      );
+      const userText = yes ? "Тийм" : "Үгүй";
+      const botText = yes
+        ? "👍 Сайн байна. Юу хайж байна? Жишээ нь: хоол, кофе, шатахуун, эмийн сан."
+        : "Ойлголоо. Та хаана байгаагаа бичнэ үү (жишээ нь: \"1-р хороололд байна\"), эсвэл доорх товчоор заана уу.";
+      return [
+        ...marked,
+        { id: ++idRef.current, role: "user", text: userText },
+        { id: ++idRef.current, role: "assistant", text: botText, parts: [{ kind: "text", v: botText }, ...(yes ? [] : [{ kind: "ask" } as Part])], source: "rules" },
+      ];
+    });
+    if (yes && storeKey) sessionStorage.setItem(`${storeKey}:asked`, JSON.stringify({ lat: current.lat, lng: current.lng }));
+  }
+
+  async function send(text: string, at?: { lat: number; lng: number }) {
     const content = text.trim();
     if (!content || busy || !token) return;
     const userMsg: Msg = { id: ++idRef.current, role: "user", text: content };
@@ -70,7 +165,7 @@ export default function ChatPage() {
     setInput("");
     setBusy(true);
     // Анхны асуултын өмнө байршлыг нэг удаа асууна (татгалзвал хотын төвөөр хайна).
-    let where = loc;
+    let where: { lat: number; lng: number } | null = at ?? loc;
     if (!where && !askedRef.current) {
       askedRef.current = true;
       const got = await locate();
@@ -90,6 +185,9 @@ export default function ChatPage() {
         });
       else if (e.t === "places") update((m) => ({ ...m, pending: false, parts: [...(m.parts ?? []), { kind: "places", items: e.items }] }));
       else if (e.t === "review_ask") update((m) => ({ ...m, reviewAsk: true }));
+      else if (e.t === "location_set") setFromChat(e.lat, e.lng, e.label);
+      else if (e.t === "location_choices") update((m) => ({ ...m, pending: false, parts: [...(m.parts ?? []), { kind: "choices", items: e.items }] }));
+      else if (e.t === "location_ask") update((m) => ({ ...m, pending: false, parts: [...(m.parts ?? []), { kind: "ask" }] }));
     };
 
     try {
@@ -124,6 +222,7 @@ export default function ChatPage() {
     }
   }
 
+  const started = msgs.some((m) => m.role === "user");
   if (loading || !me) return <Shell><p className="mt-20 text-center text-zinc-400">Ачаалж байна…</p></Shell>;
 
   return (
@@ -132,8 +231,20 @@ export default function ChatPage() {
         <div className="mt-3">
           <LocationChip />
         </div>
+        {started && (
+          <button
+            onClick={() => {
+              setMsgs([]);
+              setReviewFor(null);
+            }}
+            disabled={busy}
+            className="mx-auto mt-2 rounded-full px-3 py-1 text-xs font-bold text-zinc-500 hover:bg-white/80 hover:text-brand disabled:opacity-40"
+          >
+            ✨ Шинэ chat
+          </button>
+        )}
 
-        {msgs.length === 0 && (
+        {!started && (
           <div className="animate-fade-up mt-10 text-center">
             <span className="mx-auto grid size-16 place-items-center rounded-3xl bg-brand-gradient text-white shadow-xl shadow-teal-700/30">
               <SparkIcon width={30} height={30} />
@@ -174,8 +285,50 @@ export default function ChatPage() {
                     <BotBubble key={i}>
                       <p className="whitespace-pre-line text-[15px] leading-relaxed">{part.v}</p>
                     </BotBubble>
-                  ) : (
+                  ) : part.kind === "places" ? (
                     <ChatPlaces key={i} items={part.items} me={loc} onReview={m.reviewAsk ? setReviewFor : undefined} />
+                  ) : part.kind === "confirm" ? (
+                    !part.done && (
+                      <div key={i} className="flex gap-2 pl-10" data-testid="location-confirm">
+                        <button onClick={() => answerConfirm(m.id, true)} className="rounded-full bg-brand-gradient px-4 py-2 text-sm font-bold text-white shadow-sm">
+                          Тийм
+                        </button>
+                        <button onClick={() => answerConfirm(m.id, false)} className="rounded-full bg-white/90 px-4 py-2 text-sm font-bold text-zinc-600 shadow-sm hover:text-brand">
+                          Үгүй
+                        </button>
+                      </div>
+                    )
+                  ) : part.kind === "choices" ? (
+                    <div key={i} className="flex flex-wrap gap-2 pl-10" data-testid="location-choices">
+                      {part.items.map((c) => (
+                        <button
+                          key={c.label}
+                          disabled={busy}
+                          onClick={() => {
+                            setFromChat(c.lat, c.lng, c.label);
+                            void send(`📍 ${c.label}`, c);
+                          }}
+                          className="card px-3 py-2 text-left text-sm font-bold transition hover:-translate-y-0.5 hover:text-brand disabled:opacity-50"
+                        >
+                          📍 {c.label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div key={i} className="flex flex-wrap gap-2 pl-10" data-testid="location-ask">
+                      <button
+                        onClick={() => locate()}
+                        className="rounded-full bg-brand-gradient px-3 py-2 text-xs font-bold text-white shadow-sm"
+                      >
+                        📍 Миний байршил (GPS)
+                      </button>
+                      <button
+                        onClick={() => window.dispatchEvent(new Event(OPEN_PICKER))}
+                        className="rounded-full bg-white/90 px-3 py-2 text-xs font-bold text-zinc-600 shadow-sm hover:text-brand"
+                      >
+                        🗺️ Зураг дээр сонгох
+                      </button>
+                    </div>
                   ),
                 )}
               </div>
@@ -235,7 +388,7 @@ function ChatPlaces({ items, me, onReview }: { items: Place[]; me: { lat: number
   return (
     <div className="space-y-2 pl-10">
       {items.map((p) => (
-        <PlaceCard key={p.id} place={p} onReview={onReview ? () => onReview(p) : undefined} />
+        <PlaceCard key={p.id} place={p} from="chat" onReview={onReview ? () => onReview(p) : undefined} />
       ))}
       <button
         onClick={() => setMap((v) => !v)}
@@ -244,7 +397,7 @@ function ChatPlaces({ items, me, onReview }: { items: Place[]; me: { lat: number
       >
         {map ? "Зургийг хаах" : "🗺️ Зураг дээр харах"}
       </button>
-      {map && <PlaceMap places={items} me={me} height={240} />}
+      {map && <PlaceMap places={items} me={me} height={240} from="chat" />}
     </div>
   );
 }

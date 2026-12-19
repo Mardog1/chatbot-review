@@ -11,7 +11,7 @@ Chatbot газар санал болгож, review-г chat-аар цуглуул
 (auth, user, chat real time, review, place/category, ingestion), PostgreSQL, web frontend.
 Архитектурын төлөвлөгөө: `docs/decisions/0001-architecture-v0.1.md`.
 
-**Төлөв (2026-12-19):** 1-р шат (бүртгэл, OTP, нэвтрэлт, token), 2-р шат (community, chat, review, upvote, OSM import, шинэ дизайн), газрын зураг (анхдагч нээлттэй MapLibre + OpenFreeMap `docs/decisions/0009`, Google Maps сонголтоор `0008`) хийгдсэн. Chat одоогоор api доторх модуль, HTTP NDJSON урсгал (`docs/decisions/0007`). Ажиллуулах, тест хийх заавар `README.md`-д.
+**Төлөв (2026-12-19):** 1-р шат (бүртгэл, OTP, нэвтрэлт, token), 2-р шат (community, chat, review, upvote, OSM import, шинэ дизайн), газрын зураг (анхдагч нээлттэй MapLibre + OpenFreeMap `docs/decisions/0009`, Google Maps сонголтоор `0008`) хийгдсэн. Chat одоогоор api доторх модуль, HTTP NDJSON урсгал (`docs/decisions/0007`). Байршлыг chat-аар асууж, бичсэн газрын нэрээр тогтооно (`0010`). Ажиллуулах, тест хийх заавар `README.md`-д.
 
 ## Код бичих дүрэм
 
