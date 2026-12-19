@@ -19,6 +19,7 @@ services:
       REDIS_URL: redis://redis:6379/1
       RATE_LIMIT_AUTH_PER_MIN: "200"
       CHAT_PER_MIN: "200"
+      RATE_LIMIT_GLOBAL_PER_MIN: "2000"
       E2E_SEED: "true"
       # Тест Claude API-д төлбөр үүсгэхгүй, Google Maps key-гүй горимыг шалгана.
       ANTHROPIC_API_KEY: ""

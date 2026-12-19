@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — "Ойрхон" хайлтын засвар: байршлыг нэг газраас удирдах
+- Хэн: Claude Code
+- Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
+- Юу өөрчлөгдсөн: `lib/location.tsx` (LocationProvider: GPS enableHighAccuracy, нарийвчлал, sessionStorage, 12 сек watchdog, татгалзсан/алдааны тайлбар), `components/location-chip.tsx` ("📍 Миний ойролцоо", "🗺️ Зураг дээр сонгох" + зураг дээр дарж/чирж сонгох цонх). Community газрууд үргэлж зайгаар эрэмбэлэгдэнэ (байршилгүй бол хотын төвөөс, тэгж бичнэ). Chat анхны асуултын өмнө байршил асууна. API chat: Улаанбаатараас гадуурх байршилд 400 биш, хотын төвөөр хайж тайлбарлана. `docker-compose.e2e.yml`: RATE_LIMIT_GLOBAL_PER_MIN=2000. E2E: `location.spec.ts` (4 тест).
+- Яагаад: эзэмшигч "near by сайн ажиллахгүй байна" гэсэн (2026-12-19). Шалтгаан `docs/log/INCIDENTS.md`-д.
+- Шалгасан: sandbox дээр Playwright 26/26 (хоёр удаа).
+- Rollback хийх арга: энэ commit-ийг revert.
+
 ### 2026-12-19 — Газрын зураг: нээлттэй зураг анхдагч болсон (MapLibre + OpenFreeMap)
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1

@@ -2,12 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { PinIcon, SendIcon, SparkIcon } from "@/components/icons";
+import { SendIcon, SparkIcon } from "@/components/icons";
+import { LocationChip } from "@/components/location-chip";
 import { PlaceCard } from "@/components/place-card";
 import { PlaceMap } from "@/components/place-map";
 import { ReviewSheet } from "@/components/review-sheet";
 import { Shell } from "@/components/shell";
 import { useAuth } from "@/lib/auth";
+import { useLocation } from "@/lib/location";
 import type { Place } from "@/lib/types";
 
 interface Msg {
@@ -36,7 +38,9 @@ export default function ChatPage() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [loc, setLoc] = useState<{ lat: number; lng: number } | null>(null);
+  const { loc: current, locate } = useLocation();
+  const loc = current.source === "default" ? null : current;
+  const askedRef = useRef(false);
   const [reviewFor, setReviewFor] = useState<Place | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -45,20 +49,6 @@ export default function ChatPage() {
   useEffect(() => {
     if (!loading && !me) router.replace("/login?next=/chat");
   }, [loading, me, router]);
-
-  // Байршлын зөвшөөрөл аль хэдийн өгсөн бол автоматаар авна; үгүй бол товчоор асууна.
-  const askLocation = () =>
-    navigator.geolocation?.getCurrentPosition(
-      (p) => setLoc({ lat: p.coords.latitude, lng: p.coords.longitude }),
-      () => setLoc(null),
-      { maximumAge: 300_000, timeout: 8000 },
-    );
-  useEffect(() => {
-    navigator.permissions
-      ?.query({ name: "geolocation" })
-      .then((s) => s.state === "granted" && askLocation())
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -79,6 +69,13 @@ export default function ChatPage() {
     setMsgs((m) => [...m, userMsg, { id: botId, role: "assistant", text: "", pending: true }]);
     setInput("");
     setBusy(true);
+    // Анхны асуултын өмнө байршлыг нэг удаа асууна (татгалзвал хотын төвөөр хайна).
+    let where = loc;
+    if (!where && !askedRef.current) {
+      askedRef.current = true;
+      const got = await locate();
+      where = got;
+    }
 
     const update = (fn: (m: Msg) => Msg) => setMsgs((all) => all.map((m) => (m.id === botId ? fn(m) : m)));
     const apply = (e: ChatEvent) => {
@@ -99,7 +96,7 @@ export default function ChatPage() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${token}`, "x-requested-with": "chatbot" },
-        body: JSON.stringify({ messages: history, location: loc ?? undefined }),
+        body: JSON.stringify({ messages: history, location: where ? { lat: where.lat, lng: where.lng } : undefined }),
       });
       if (!res.ok || !res.body) {
         apply({ t: "text", v: res.status === 429 ? "Хэт олон мессеж илгээлээ. Түр хүлээнэ үү." : "Уучлаарай, алдаа гарлаа. Дахин оролдоно уу." });
@@ -132,14 +129,8 @@ export default function ChatPage() {
   return (
     <Shell>
       <div className="flex min-h-[calc(100dvh-12rem)] flex-col">
-        <div className="mt-3 flex justify-center">
-          <button
-            onClick={askLocation}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-xs font-bold text-zinc-600 shadow-sm hover:text-brand"
-          >
-            <PinIcon width={14} height={14} className={loc ? "text-brand" : ""} />
-            {loc ? "Таны байршлаар хайж байна" : "Байршил: хотын төв · Миний байршлыг ашиглах"}
-          </button>
+        <div className="mt-3">
+          <LocationChip />
         </div>
 
         {msgs.length === 0 && (

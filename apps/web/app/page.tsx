@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ChatIcon, SparkIcon } from "@/components/icons";
 import { PlaceCard } from "@/components/place-card";
+import { LocationChip } from "@/components/location-chip";
 import { PlaceMap } from "@/components/place-map";
 import { ReviewItem } from "@/components/review-item";
 import { Shell } from "@/components/shell";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { CATEGORIES, type Category } from "@/lib/categories";
+import { useLocation } from "@/lib/location";
 import type { Place, Review } from "@/lib/types";
 
 type Tab = "feed" | "places";
@@ -23,18 +25,8 @@ export default function Community() {
   const [places, setPlaces] = useState<Place[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [view, setView] = useState<"list" | "map">("list");
-  const [loc, setLoc] = useState<{ lat: number; lng: number } | null>(null);
-
-  // Байршлын зөвшөөрөл аль хэдийн өгсөн бол газруудыг ойроос нь эрэмбэлнэ (асуулт гаргахгүй).
-  useEffect(() => {
-    navigator.permissions
-      ?.query({ name: "geolocation" })
-      .then((st) => {
-        if (st.state === "granted")
-          navigator.geolocation.getCurrentPosition((p) => setLoc({ lat: p.coords.latitude, lng: p.coords.longitude }), () => {}, { maximumAge: 300_000 });
-      })
-      .catch(() => {});
-  }, []);
+  const { loc } = useLocation();
+  const here = loc.source === "default" ? null : loc;
 
   const loadFeed = useCallback(
     async (before?: string) => {
@@ -53,18 +45,13 @@ export default function Community() {
   useEffect(() => {
     if (tab !== "places") return;
     setPlaces(null);
-    const qs = new URLSearchParams();
+    // Үргэлж зайгаар эрэмбэлнэ: байршил мэдэгдэхгүй бол хотын төвөөс (дээр нь тодорхой бичнэ).
+    const qs = new URLSearchParams({ lat: String(loc.lat), lng: String(loc.lng) });
     if (category) qs.set("category", category);
-    // Зураг харахад эсвэл байршил мэдэгдэж байвал ойролцоох газрууд (байршилгүй бол хотын төв).
-    if (view === "map" || loc) {
-      const c = loc ?? { lat: 47.9186, lng: 106.9177 };
-      qs.set("lat", String(c.lat));
-      qs.set("lng", String(c.lng));
-    }
-    api<{ items: Place[] }>(`/places${qs.size ? `?${qs}` : ""}`)
+    api<{ items: Place[] }>(`/places?${qs}`)
       .then((r) => setPlaces(r.items))
       .catch(() => setPlaces([]));
-  }, [tab, category, view, loc]);
+  }, [tab, category, loc.lat, loc.lng]);
 
   return (
     <Shell>
@@ -152,6 +139,7 @@ export default function Community() {
         )}
         {tab === "places" && (
           <>
+            <LocationChip />
             <div className="flex justify-end gap-1">
               {(
                 [
@@ -171,7 +159,7 @@ export default function Community() {
             </div>
             {places === null && <Skeleton />}
             {places?.length === 0 && <Empty text="Энэ ангилалд газар алга байна. Газрын мэдээлэл нэмэгдэж байна." />}
-            {view === "map" && places && places.length > 0 && <PlaceMap places={places} me={loc} height={380} />}
+            {view === "map" && places && places.length > 0 && <PlaceMap places={places} me={here} height={380} />}
             {places?.map((p) => <PlaceCard key={p.id} place={p} />)}
           </>
         )}

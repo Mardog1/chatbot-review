@@ -17,7 +17,7 @@ const Body = z.object({
     .min(1)
     .max(12),
   location: z
-    .object({ lat: z.number().min(47.5).max(48.3), lng: z.number().min(106.4).max(107.6) })
+    .object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) })
     .optional(),
 });
 
@@ -46,7 +46,10 @@ export async function chatRoutes(app: FastifyInstance, opts: Opts) {
 
     const last = body.messages[body.messages.length - 1]!;
     if (last.role !== "user") return reply.code(400).send({ error: "validation" });
-    const location = body.location ?? UB_CENTER;
+    // Газрын өгөгдөл одоогоор зөвхөн Улаанбаатарт. Хотоос гадуурх байршилд хотын төвөөр хайж, хэлнэ.
+    const inUb = (l: { lat: number; lng: number }) => l.lat >= 47.5 && l.lat <= 48.3 && l.lng >= 106.4 && l.lng <= 107.6;
+    const outside = body.location != null && !inUb(body.location);
+    const location = body.location && !outside ? body.location : UB_CENTER;
 
     const out = new PassThrough();
     reply
@@ -69,6 +72,7 @@ export async function chatRoutes(app: FastifyInstance, opts: Opts) {
           emit({ t: "text", v: g.text });
           return;
         }
+        if (outside) emit({ t: "text", v: "Та Улаанбаатараас гадна байгаа бололтой. Одоогоор зөвхөн Улаанбаатарын газрууд байгаа тул хотын төвөөс хайлаа.\n\n" });
         // Богино, тодорхой асуултыг дүрмээр (хурдан, token-гүй); бусдыг Claude-ээр.
         const short = words(last.content).length <= 8;
         if (short || !opts.assistant) {

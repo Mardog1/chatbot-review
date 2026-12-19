@@ -4,6 +4,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
+import { LocationProvider } from "@/lib/location";
 
 export const metadata: Metadata = {
   title: "Ойрхон: газар, review, chat",
@@ -16,7 +17,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="mn">
       <body>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <LocationProvider>{children}</LocationProvider>
+        </AuthProvider>
       </body>
     </html>
   );

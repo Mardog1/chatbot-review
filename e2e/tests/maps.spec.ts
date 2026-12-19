@@ -37,7 +37,7 @@ test("chat: санал болгосон газруудыг зураг дээр �
   await signUp(page.request, "Газар");
 
   await page.goto("/chat");
-  await expect(page.getByText("Таны байршлаар хайж байна")).toBeVisible();
+  await expect(page.getByTestId("location-chip")).toHaveAttribute("data-source", "gps");
   await page.getByTestId("chat-input").fill("Ойрхон кофе");
   await page.getByRole("button", { name: "Илгээх" }).click();
   await expect(page.getByTestId("place-card").first()).toContainText(name);
@@ -57,6 +57,6 @@ test("community: газруудыг жагсаалт эсвэл зургаар �
   await page.getByRole("button", { name: "Эмийн сан" }).click();
   // Байршил мэдэгдэж байгаа тул хамгийн ойрын газар эхэнд гарна
   await expect(page.getByTestId("place-card").first()).toContainText(name);
-  await page.getByRole("button", { name: "🗺️ Зураг" }).click();
+  await page.getByRole("button", { name: "🗺️ Зураг", exact: true }).click();
   await expectMap(page, cfg, name);
 });

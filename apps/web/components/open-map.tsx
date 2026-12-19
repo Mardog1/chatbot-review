@@ -10,7 +10,20 @@ export const OPEN_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function OpenMap({ places, me, height, zoom }: { places: MapPlace[]; me?: { lat: number; lng: number } | null; height: number; zoom: number }) {
+export function OpenMap({
+  places,
+  me,
+  height,
+  zoom,
+  onPick,
+}: {
+  places: MapPlace[];
+  me?: { lat: number; lng: number } | null;
+  height: number;
+  zoom: number;
+  /** Өгвөл зураг дээр дарж/чирж байршил сонгоно. */
+  onPick?: (lat: number, lng: number) => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const key = places.map((p) => p.id).join(",") + (me ? `|${me.lat},${me.lng}` : "");
 
@@ -29,7 +42,7 @@ export function OpenMap({ places, me, height, zoom }: { places: MapPlace[]; me?:
         center: [first.lng, first.lat],
         zoom,
         attributionControl: { compact: true },
-        cooperativeGestures: true,
+        cooperativeGestures: !onPick,
       });
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
@@ -40,7 +53,18 @@ export function OpenMap({ places, me, height, zoom }: { places: MapPlace[]; me?:
         map.fitBounds(b, { padding: 48, maxZoom: 16, animate: false });
       }
 
-      if (me) {
+      if (me && onPick) {
+        const pin = new maplibregl.Marker({ color: "#0f766e", draggable: true }).setLngLat([me.lng, me.lat]).addTo(map);
+        pin.getElement().dataset.testid = "pick-marker";
+        pin.on("dragend", () => {
+          const p = pin.getLngLat();
+          onPick(p.lat, p.lng);
+        });
+        map.on("click", (e) => {
+          pin.setLngLat(e.lngLat);
+          onPick(e.lngLat.lat, e.lngLat.lng);
+        });
+      } else if (me) {
         const el = document.createElement("div");
         el.className = "size-4 rounded-full border-[3px] border-white bg-sky-500 shadow-[0_0_0_6px_rgba(14,165,233,0.25)]";
         el.title = "Таны байршил";
@@ -65,7 +89,7 @@ export function OpenMap({ places, me, height, zoom }: { places: MapPlace[]; me?:
       map?.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, zoom]);
+  }, [onPick ? "pick" : key, zoom]);
 
   return <div ref={ref} style={{ height }} className="w-full" />;
 }

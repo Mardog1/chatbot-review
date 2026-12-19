@@ -39,7 +39,7 @@ test("chat: ойрхон шатахуун → санал → нэргүй review
 
   await signUp(page.request, "Бат");
   await page.goto("/chat");
-  await expect(page.getByText("Таны байршлаар хайж байна")).toBeVisible();
+  await expect(page.getByTestId("location-chip")).toHaveAttribute("data-source", "gps");
 
   await send(page, "Ойрхон шатахуун хаана байна");
   await expect(lastBot(page)).toHaveAttribute("data-source", "rules");
