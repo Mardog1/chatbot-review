@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — "Ухаалаг цаг", "бугуйн цаг" барааны түлхүүр
+- Хэн: Claude Code
+- Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `lexicon/products.ts` электрон бараанд "uhaalag tsag", "buguin tsag".
+- Яагаад: e0e940a-д "tsag"-ийг хассанаар "Ухаалаг цаг ямар нь сайн бэ" барааны intent-ээ алдаж, review товч гарахгүй болсон.
+- Шалгасан: lexicon шалгалт; E2E-д нөлөөгүй.
+- Rollback хийх арга: commit-ийг `git revert`.
+
 ### 2026-12-19 — "24 цагийн шатахуун" бараа гэж андуурагдахгүй
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`

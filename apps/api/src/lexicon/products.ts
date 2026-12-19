@@ -23,7 +23,7 @@ const CATEGORY_WORDS: Record<Exclude<ProductCategory, "other">, string[]> = {
   haircare: ["shampun", "shampoo", "kondits", "usni tos", "usni"],
   perfume: ["unert", "parfum", "perfume", "duhi", "sunt"],
   household: ["ugaalgi", "nunj", "tsevrlegch", "ugaagch"],
-  electronics: ["utas", "iphone", "samsung", "xiaomi", "notebook", "noutbuk", "laptop", "chihevch", "airpods", "gar tsag", "smart tsag", "smartwatch", "televiz", "tv"],
+  electronics: ["utas", "iphone", "samsung", "xiaomi", "notebook", "noutbuk", "laptop", "chihevch", "airpods", "gar tsag", "smart tsag", "smartwatch", "uhaalag tsag", "buguin tsag", "televiz", "tv"],
   food: ["suu", "tarag", "talh", "shokolad", "undaa", "kofeni ur"],
 };
 
