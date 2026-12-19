@@ -21,6 +21,11 @@ export function PlaceCard({ place, onReview, from }: { place: Place; onReview?: 
             </span>
           )}
           <span>{meta.label}</span>
+          {place.open24 && (
+            <span data-testid="open24" className="rounded-full bg-indigo-50 px-1.5 py-0.5 font-bold text-indigo-700">
+              🌙 24/7
+            </span>
+          )}
         </div>
       </Link>
       {onReview && (

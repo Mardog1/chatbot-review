@@ -12,6 +12,8 @@ export interface Place {
   address: string | null;
   attribution: string | null;
   distanceM?: number;
+  /** 24 цаг ажилладаг (OSM opening_hours "24/7" эсвэл 24 цагийн сүлжээ). */
+  open24: boolean;
 }
 
 export interface PlaceInput {
@@ -25,6 +27,7 @@ export interface PlaceInput {
   attribution?: string | null;
   /** OSM tag-ийн утга (dentist, car_wash ...). */
   kind?: string | null;
+  openingHours?: string | null;
 }
 
 interface Row {
@@ -35,6 +38,7 @@ interface Row {
   lng: number;
   address: string | null;
   attribution: string | null;
+  opening_hours?: string | null;
   distance_m?: number | null;
 }
 
@@ -46,6 +50,7 @@ const toPlace = (r: Row): Place => ({
   lng: r.lng,
   address: r.address,
   attribution: r.attribution,
+  open24: isOpen24(r.opening_hours ?? null, r.name),
   ...(r.distance_m != null ? { distanceM: Math.round(r.distance_m) } : {}),
 });
 
@@ -57,6 +62,18 @@ const DIST = `6371000 * 2 * asin(sqrt(power(sin(radians(lat - $1) / 2), 2) + cos
 const dedupe = (list: Place[]) =>
   list.filter((p, i) => !list.slice(0, i).some((q) => q.name.trim().toLowerCase() === p.name.trim().toLowerCase() && Math.abs(q.lat - p.lat) < 0.0018 && Math.abs(q.lng - p.lng) < 0.0027));
 
+/** 24 цаг ажилладаг сүлжээ (UB-д GS25, CU дэлгүүрүүд ихэвчлэн 24 цаг; OSM-д цаг бичигдээгүй байдаг). */
+const CHAINS_24 = ["gs25", "gs 25", "cu ", "circle k"];
+const isOpen24 = (oh: string | null, name: string) => {
+  const h = (oh ?? "").toLowerCase().replace(/ /g, "");
+  if (h.startsWith("24/7") || h === "mo-su00:00-24:00" || h === "mo-su00:00-23:59") return true;
+  const n = `${name.toLowerCase()} `;
+  return CHAINS_24.some((c) => n.startsWith(c));
+};
+const OPEN24_SQL = `replace(lower(coalesce(opening_hours, '')), ' ', '') IN ('24/7', 'mo-su00:00-24:00', 'mo-su00:00-23:59')
+  OR lower(coalesce(opening_hours, '')) LIKE '24/7%'
+  OR lower(name) LIKE 'gs25%' OR lower(name) LIKE 'gs 25%' OR lower(name) LIKE 'cu %' OR lower(name) = 'cu' OR lower(name) LIKE 'circle k%'`;
+
 /** LIKE-д тусгай тэмдэгтүүдийг хасна. */
 const likeSafe = (s: string) => [...s.toLowerCase()].filter((c) => c !== "%" && c !== "_" && c !== "\\").join("");
 
@@ -64,33 +81,33 @@ export function createPlacesService(db: Db) {
   return {
     async upsert(p: PlaceInput): Promise<string> {
       const r = await db.query<{ id: string }>(
-        `INSERT INTO places.places (source, source_id, name, category, lat, lng, address, attribution, kind)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+        `INSERT INTO places.places (source, source_id, name, category, lat, lng, address, attribution, kind, opening_hours)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
          ON CONFLICT (source, source_id) DO UPDATE
            SET name = EXCLUDED.name, category = EXCLUDED.category, lat = EXCLUDED.lat, lng = EXCLUDED.lng,
-               address = EXCLUDED.address, attribution = EXCLUDED.attribution, kind = EXCLUDED.kind, updated_at = now()
+               address = EXCLUDED.address, attribution = EXCLUDED.attribution, kind = EXCLUDED.kind, opening_hours = EXCLUDED.opening_hours, updated_at = now()
          RETURNING id`,
-        [p.source, p.sourceId, p.name, p.category, p.lat, p.lng, p.address ?? null, p.attribution ?? null, p.kind ?? null],
+        [p.source, p.sourceId, p.name, p.category, p.lat, p.lng, p.address ?? null, p.attribution ?? null, p.kind ?? null, p.openingHours ?? null],
       );
       return r.rows[0]!.id;
     },
 
     async get(id: string): Promise<Place | null> {
-      const r = await db.query<Row>("SELECT id, name, category, lat, lng, address, attribution FROM places.places WHERE id = $1", [id]);
+      const r = await db.query<Row>("SELECT id, name, category, lat, lng, address, attribution, opening_hours FROM places.places WHERE id = $1", [id]);
       return r.rows[0] ? toPlace(r.rows[0]) : null;
     },
 
     async getMany(ids: string[]): Promise<Map<string, Place>> {
       if (!ids.length) return new Map();
       const r = await db.query<Row>(
-        "SELECT id, name, category, lat, lng, address, attribution FROM places.places WHERE id = ANY($1::uuid[])",
+        "SELECT id, name, category, lat, lng, address, attribution, opening_hours FROM places.places WHERE id = ANY($1::uuid[])",
         [ids],
       );
       return new Map(r.rows.map((row) => [row.id, toPlace(row)]));
     },
 
     /** Байршлын ойролцоох газрууд (радиус метр), зайгаар эрэмбэлнэ. */
-    async nearby(opts: { lat: number; lng: number; category?: Category; query?: string; subtype?: { kinds: string[]; names: string[] }; radiusM?: number; limit?: number }): Promise<Place[]> {
+    async nearby(opts: { lat: number; lng: number; category?: Category; query?: string; subtype?: { kinds: string[]; names: string[] }; open24?: boolean; radiusM?: number; limit?: number }): Promise<Place[]> {
       const radius = opts.radiusM ?? 5000;
       const limit = Math.min(opts.limit ?? 10, 50);
       // Bounding box-оор эхэлж шүүгээд дараа нь яг зайг тооцно.
@@ -112,9 +129,10 @@ export function createPlacesService(db: Db) {
         params.push(opts.subtype.names.map((n) => `%${likeSafe(n)}%`));
         where += ` AND (kind = ANY($${k}::text[]) OR lower(name) LIKE ANY($${params.length}::text[]))`;
       }
+      if (opts.open24) where += ` AND (${OPEN24_SQL})`;
       const r = await db.query<Row>(
         `SELECT * FROM (
-           SELECT id, name, category, lat, lng, address, attribution, ${DIST} AS distance_m
+           SELECT id, name, category, lat, lng, address, attribution, opening_hours, ${DIST} AS distance_m
            FROM places.places WHERE ${where}
          ) t WHERE distance_m <= $7 ORDER BY distance_m LIMIT $8`,
         params,
@@ -135,7 +153,7 @@ export function createPlacesService(db: Db) {
         conds.push(`(lower(name), id::text) > (SELECT lower(name), id::text FROM places.places WHERE id::text = $${params.length})`);
       }
       const r = await db.query<Row>(
-        `SELECT id, name, category, lat, lng, address, attribution FROM places.places
+        `SELECT id, name, category, lat, lng, address, attribution, opening_hours FROM places.places
          ${conds.length ? `WHERE ${conds.join(" AND ")}` : ""} ORDER BY lower(name), id::text LIMIT $1`,
         params,
       );

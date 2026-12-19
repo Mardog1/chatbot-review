@@ -106,3 +106,27 @@ test("ижил нэртэй, ойролцоо (OSM цэг ба барилга) �
   const r = await (await request.get(`/api/places?lat=${point.latitude}&lng=${point.longitude}&category=cinema`)).json();
   expect(r.items.filter((p: { name: string }) => p.name === name)).toHaveLength(1);
 });
+
+test("24 цагийн газар: \"24 цагийн эмийн сан\", \"Шөнө ажилладаг газар\" зөвхөн 24/7 газрыг 🌙 тэмдэгтэй гаргана", async ({ page, context }) => {
+  const point = randomUbPoint();
+  const n = Date.now();
+  const at = (d: number) => ({ lat: point.latitude + d, lng: point.longitude });
+  await page.request.post("/api/dev/places", { data: { sourceId: `ph-${n}`, name: `E2E Энгийн эм ${n}`, category: "pharmacy", ...at(0.0005) } });
+  await page.request.post("/api/dev/places", { data: { sourceId: `ph24-${n}`, name: `E2E 24 эм ${n}`, category: "pharmacy", openingHours: "24/7", ...at(0.003) } });
+  await page.request.post("/api/dev/places", { data: { sourceId: `gs-${n}`, name: `GS25 E2E ${n}`, category: "shop", ...at(0.002) } });
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(point);
+  await signUp(page.request, "24 цаг");
+  await page.goto("/chat");
+
+  await send(page, "24 цагийн эмийн сан");
+  await expect(lastBot(page)).toHaveAttribute("data-source", "rules");
+  const cards = lastBot(page).getByTestId("place-card");
+  await expect(cards.first()).toContainText(`E2E 24 эм ${n}`);
+  await expect(cards.first().getByTestId("open24")).toBeVisible();
+  await expect(cards.filter({ hasText: `E2E Энгийн эм ${n}` })).toHaveCount(0);
+
+  await send(page, "Шөнө ажилладаг газар");
+  await expect(lastBot(page).getByTestId("place-card").filter({ hasText: `GS25 E2E ${n}` })).toHaveCount(1);
+  await expect(lastBot(page).getByTestId("place-card").filter({ hasText: `E2E Энгийн эм ${n}` })).toHaveCount(0);
+});

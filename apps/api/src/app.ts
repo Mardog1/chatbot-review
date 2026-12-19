@@ -143,9 +143,9 @@ export async function buildApp(config: Config) {
   await app.register(reviewsRoutes, { reviews, places, catalog });
 
   // Chat модуль газрын санг зөвхөн энэ interface-ээр харна.
-  const search: SearchPlaces = async ({ location, category, query, subtype, sort, limit = 5 }) => {
+  const search: SearchPlaces = async ({ location, category, query, subtype, open24, sort, limit = 5 }) => {
     const take = sort === "rating" ? 30 : limit + 5;
-    const found = await places.nearby({ ...location, category, query, subtype, radiusM: 5000, limit: take });
+    const found = await places.nearby({ ...location, category, query, subtype, open24, radiusM: open24 ? 10_000 : 5000, limit: take });
     // Давхардлыг places.nearby өөрөө хасна.
     const stats = await reviews.stats(found.map((p) => p.id));
     let items = found.map((p) => ({
@@ -157,6 +157,7 @@ export async function buildApp(config: Config) {
       address: p.address,
       distanceM: p.distanceM ?? null,
       rating: stats.get(p.id) ?? null,
+      open24: p.open24,
     }));
     if (sort === "rating") {
       items = items.sort((a, b) => (b.rating?.avg ?? 0) - (a.rating?.avg ?? 0) || (a.distanceM ?? 0) - (b.distanceM ?? 0));

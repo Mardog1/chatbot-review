@@ -44,6 +44,8 @@ const POOL: Sug[] = [
   { text: "Ойрхон кино театр", cat: "cinema", keys: ["kino", "cinema", "movie", "film"], hours: [16, 23] },
   { text: "Ойрхон дэлгүүр", cat: "shop", keys: ["delguur", "market", "supermarket", "mart", "shop", "zah"] },
   { text: "Шөнийн дэлгүүр", cat: "shop", keys: ["shon", "delguur", "24"], hours: [21, 24] },
+  { text: "24 цагийн эмийн сан", cat: "pharmacy", keys: ["24", "shon", "em", "emiin"], hours: [20, 24] },
+  { text: "24 цаг ажилладаг газрууд", cat: "shop", keys: ["24", "shon", "tsag"] },
   { text: "Ойрхон эмийн сан", cat: "pharmacy", keys: ["em", "emiin", "aptek", "pharmacy"] },
   { text: "Ойрхон фитнесс, gym", cat: "gym", keys: ["gym", "fitnes", "sport", "dasgal", "bieiin", "trenaj"] },
   { text: "Ойрхон баар, паб", cat: "bar", keys: ["baar", "pab", "pub", "pivo", "beer", "klub"], hours: [17, 24] },

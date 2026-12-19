@@ -16,6 +16,15 @@
 
 ---
 
+### 2026-12-19 — 24 цаг ажилладаг газар (opening_hours, GS25/CU)
+- Хэн: Claude Code
+- Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: migration `007_opening_hours.sql`; import-osm OSM `opening_hours` хадгална; `places.nearby` `open24` шүүлт (opening_hours 24/7 эсвэл GS25, CU, Circle K нэртэй); Place-д `open24`; `intents.ts` wants24h ("24 цагийн", "шөнө", "24/7"), "GS", "CU" → дэлгүүр; `rules.ts` answer24h (олдохгүй бол шударгаар хэлж, ойрын энгийнийг "цагийг шалгаарай" гэж санал болгоно); карт дээр "🌙 24/7"; chat санал.
+- Яагаад: эзэмшигч "24 цагийн үйлчилгээний газруудыг гаргаж ирдэг байх, жишээ нь эмийн сан, GS, хоолны газар" (2026-12-19).
+- Анхаар: UB-д OSM opening_hours цөөн бөглөгдсөн; GS25/CU-г сүлжээний нэрээр 24 цаг гэж үзсэн (зарим салбар өөр байж болно). Компьютер дээр `ONLY=places import-osm.js` дахин ажиллуулж opening_hours бөглөнө.
+- Шалгасан: E2E 60/60.
+- Rollback хийх арга: commit-ийг `git revert`; багана үлдэж болно.
+
 ### 2026-12-19 — E2E тусдаа stack (8081), газрын давхардал, chat-ын үргэлжлэл, chat талбарын ард нуугдах
 - Хэн: Claude Code
 - Commit / PR: энэ commit (мөн 0d050d3-ийн дараах chat scroll commit), PR #1, branch `claude/project-thread-huwo5p`

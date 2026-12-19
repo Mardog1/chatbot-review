@@ -25,6 +25,7 @@ const DevPlace = z.object({
   name: z.string().min(1).max(200),
   category: z.enum(CATEGORIES),
   kind: z.string().max(40).optional(),
+  openingHours: z.string().max(100).optional(),
   lat: z.number(),
   lng: z.number(),
   address: z.string().max(300).optional(),

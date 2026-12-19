@@ -10,6 +10,7 @@ export interface Suggestion {
   address: string | null;
   distanceM: number | null;
   rating: { avg: number; count: number } | null;
+  open24?: boolean;
 }
 
 export type ChatEvent =
@@ -37,6 +38,8 @@ export type SearchPlaces = (opts: {
   query?: string;
   /** Ангилал доторх дэд төрөл: зөвхөн тохирох газрууд (олдохгүй бол rules.ts бүх ангиллаас хайж, тэгж хэлнэ). */
   subtype?: { kinds: string[]; names: string[] };
+  /** Зөвхөн 24 цаг ажилладаг газрууд. */
+  open24?: boolean;
   sort?: "distance" | "rating";
   limit?: number;
 }) => Promise<Suggestion[]>;

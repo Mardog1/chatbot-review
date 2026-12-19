@@ -37,7 +37,7 @@ const CATEGORY_WORDS: Record<Category, string[]> = {
 };
 
 /** Богино тул бүтэн үгээр л танина ("bar" нь "baraa"-тай давхцахгүйн тулд). */
-const EXACT_WORDS: Record<string, Category> = { em: "pharmacy", bar: "bar", pab: "bar", pub: "bar", atm: "bank", gym: "gym", gim: "gym", jim: "gym" };
+const EXACT_WORDS: Record<string, Category> = { em: "pharmacy", bar: "bar", pab: "bar", pub: "bar", atm: "bank", gym: "gym", gim: "gym", jim: "gym", gs: "shop", cu: "shop", gs25: "shop" };
 
 /** Бүх ангиллын түлхүүр үгс нэг жагсаалтаар (байршлын нэрээс ялгахад). */
 export const CATEGORY_WORDS_FLAT: string[] = Object.values(CATEGORY_WORDS).flat();
@@ -67,6 +67,7 @@ const SUBTYPES: (Subtype & { keys: string[] })[] = [
   { category: "auto", keys: ["ugaalga", "car wash", "ugaah"], kinds: ["car_wash"], names: ["угаалга", "wash"] },
   { category: "auto", keys: ["dugui", "shinomont", "tyre", "tire"], kinds: ["tyres"], names: ["дугуй", "шиномонтаж", "tyre", "tire"] },
   { category: "auto", keys: ["zasvar", "selbeg", "motor", "service"], kinds: ["car_repair", "car_parts"], names: ["засвар", "сэлбэг", "service"] },
+  { category: "shop", keys: ["gs", "gs25", "cu", "circle"], kinds: [], names: ["gs25", "gs 25", "cu ", "circle k"] },
   { category: "shop", keys: ["hunsni", "huns", "supermarket", "market", "mart"], kinds: ["supermarket", "convenience"], names: ["хүнс", "маркет", "market", "mart"] },
   { category: "shop", keys: ["komputer", "kompyuter", "computer", "notebook", "noutbuk", "laptop"], kinds: ["computer", "electronics"], names: ["компьютер", "computer", "notebook", "электрон"] },
   { category: "shop", keys: ["utas", "gar utas", "elektron", "electronic"], kinds: ["mobile_phone", "electronics"], names: ["утас", "электрон", "unitel", "mobicom", "skytel", "mobi"] },
@@ -116,6 +117,12 @@ export function refersToContext(text: string): boolean {
   const s = skeleton(text);
   const ws = s.split(" ");
   return CONTEXT_REF.some((k) => (k.includes(" ") ? s.includes(k) : ws.includes(k) || (k.length > 4 && ws.some((w) => w.startsWith(k)))));
+}
+
+/** "24 цагийн", "шөнө ажилладаг", "24/7". */
+export function wants24h(text: string): boolean {
+  const s = skeleton(text);
+  return /(^| )24 ?(tsag|7|h)/.test(s) || /(^| )(shoni|shono|shonii)/.test(s) || s.includes("odor shono") || s.includes("24 7");
 }
 
 export function wantsRating(text: string): boolean {

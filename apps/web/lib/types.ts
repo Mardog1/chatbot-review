@@ -14,6 +14,7 @@ export interface Place {
   attribution?: string | null;
   distanceM?: number | null;
   rating: Rating | null;
+  open24?: boolean;
 }
 export interface Review {
   id: string;

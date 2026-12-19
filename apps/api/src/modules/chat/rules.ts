@@ -1,4 +1,4 @@
-import { CATEGORY_LABEL, detectCategory, detectSubtype, wantsRating } from "../../lexicon/intents.js";
+import { CATEGORY_LABEL, detectCategory, detectSubtype, wants24h, wantsRating } from "../../lexicon/intents.js";
 import { skeleton } from "../../lexicon/normalize.js";
 import type { ChatEvent, Location, SearchPlaces } from "./types.js";
 
@@ -10,6 +10,7 @@ export async function answerByRules(
   emit: (e: ChatEvent) => void,
 ): Promise<boolean> {
   const category = detectCategory(text);
+  if (wants24h(text)) return answer24h(category, location, search, emit);
   if (!category) return false;
   const sort = wantsRating(text) ? "rating" : "distance";
   const subtype = detectSubtype(text, category) ?? undefined;
@@ -37,6 +38,32 @@ export async function answerByRules(
   });
   emit({ t: "places", items });
   emit({ t: "text", v: "Эдгээрээс аль нэгэнд нь очсон бол review үлдээгээрэй, бусдад их тус болно 🙌" });
+  emit({ t: "review_ask" });
+  return true;
+}
+
+/** 24 цагийн газар: ангилалтай бол тэр ангиллаас, үгүй бол бүх ангиллаас. Олдохгүй бол шударгаар хэлнэ. */
+async function answer24h(category: ReturnType<typeof detectCategory>, location: Location, search: SearchPlaces, emit: (e: ChatEvent) => void) {
+  const label = category ? CATEGORY_LABEL[category] : "газар";
+  const items = await search({ location, category: category ?? undefined, open24: true, sort: "distance", limit: 5 });
+  emit({ t: "meta", source: "rules", reason: "open24" });
+  if (!items.length) {
+    emit({
+      t: "text",
+      v: `Ойролцоо 24 цаг ажилладаг ${label} манай мэдээлэлд алга 😕 Ажиллах цаг бүртгэгдсэн газар цөөн байна. Мэдэх газар байвал review-д бичээрэй.`,
+    });
+    if (category) {
+      const near = await search({ location, category, sort: "distance", limit: 3 });
+      if (near.length) {
+        emit({ t: "text", v: `Хамгийн ойрхон ${label} (цагийг нь урьдчилан шалгаарай):` });
+        emit({ t: "places", items: near });
+      }
+    }
+    return true;
+  }
+  emit({ t: "text", v: `🌙 Танд ойрхон, 24 цаг ажилладаг ${label}:` });
+  emit({ t: "places", items });
+  emit({ t: "text", v: "Цагийн мэдээлэл OpenStreetMap болон сүлжээ дэлгүүрийн мэдээллээс авсан тул баярын өдөр өөр байж болно." });
   emit({ t: "review_ask" });
   return true;
 }
