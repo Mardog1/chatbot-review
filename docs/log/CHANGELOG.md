@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — Header, доод цэс бараг тод
+- Хэн: Claude Code
+- Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
+- Юу өөрчлөгдсөн: `.glass` дэвсгэр 0.78 → 0.96 тунгалаг бус (header, доод навигаци).
+- Яагаад: утсан дээр chat-ын текст "Community"/"Профайл", "Ойрхон" бичгийн ард нэвт харагдаж байсан (эзэмшигчийн компьютер дээрх шалгалт).
+- Шалгасан: зөвхөн CSS; CI E2E.
+- Rollback хийх арга: commit-ийг revert.
+
 ### 2026-12-19 — Байршил шалгагч хариултын дунд асуулт оруулахгүй
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
