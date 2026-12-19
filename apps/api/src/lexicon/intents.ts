@@ -23,7 +23,7 @@ const CATEGORY_WORDS: Record<Category, string[]> = {
   food: ["hool", "restor", "restar", "resturan", "food", "ideh", "idmeer", "guanz", "pizza", "pitsa", "burger", "lunch", "budaa", "huushuur", "buuz", "lanch", "oroi hool"],
   cafe: ["kofe", "kofi", "coffee", "cafe", "kafe", "latte", "americano", "tsai uuh"],
   fuel: ["shatah", "benzin", "dizel", "fuel", "petrol", "shts", "kolonk", "ai92", "ai95", "tulsh"],
-  beauty: ["goo", "kosmet", "cosmet", "beauty", "salon", "makeup", "nuur budal", "krem", "manikur", "us zasal"],
+  beauty: ["goo", "kosmet", "cosmet", "beauty", "salon", "makeup", "nuur budal", "krem", "manikur", "us zasal", "us zasah", "uschin", "barber", "massaj", "massage", "saun", "spa"],
   cinema: ["kino", "cinema", "movie", "film"],
   shop: ["delguur", "supermarket", "market", "zah", "hudaldaa", "mart", "shop"],
   pharmacy: ["emiin", "aptek", "pharmacy", "apteek"],
@@ -33,7 +33,7 @@ const CATEGORY_WORDS: Record<Category, string[]> = {
   health: ["emneleg", "emnelg", "klinik", "clinic", "hospital", "shudni", "shud", "dentist", "emch", "uzlege", "shinjilgee"],
   auto: ["avto", "auto", "mashin", "car wash", "dugui", "selbeg", "shinomont", "motor"],
   bank: ["bank", "valyut", "valiut", "valut", "belen mongo", "mongo solih", "hansh"],
-  service: ["himi tsever", "himi", "oyodol", "oedol", "gutal zasvar", "tulhuur", "shuudan", "post", "optik", "nud shil", "mal emneleg", "veterinar", "utas zasvar", "foto", "hevle", "huvila", "huvil", "copy", "ugaalgiin gazar", "laundry", "zasvar", "uschin", "us zasal", "massaj", "massage", "saun"],
+  service: ["himi tsever", "himi", "oyodol", "oedol", "gutal zasvar", "tulhuur", "shuudan", "post", "optik", "nud shil", "mal emneleg", "veterinar", "utas zasvar", "foto", "hevle", "huvila", "huvil", "copy", "ugaalgiin gazar", "laundry", "zasvar", "hims", "tseverleg"],
 };
 
 /** Богино тул бүтэн үгээр л танина ("bar" нь "baraa"-тай давхцахгүйн тулд). */
@@ -50,6 +50,40 @@ const NEAR = ["oir", "oirhon", "oirolts", "haana", "near", "nearby", "end", "zam
 
 const startsAny = (w: string, list: string[]) => list.some((k) => w.startsWith(k));
 const containsPhrase = (s: string, list: string[]) => list.some((p) => p.includes(" ") && s.includes(p));
+
+/** Ангилал доторх дэд төрөл: OSM tag (kind) эсвэл нэрийн хэсгээр эхэнд гаргана. */
+export interface Subtype {
+  category: Category;
+  kinds: string[];
+  /** Нэрэнд агуулагдвал тохирно (kind-гүй, хэрэглэгч/тестийн газарт). Жижиг үсгээр. */
+  names: string[];
+}
+const SUBTYPES: (Subtype & { keys: string[] })[] = [
+  { category: "health", keys: ["shud", "dentist", "dental"], kinds: ["dentist"], names: ["шүд", "dent"] },
+  { category: "health", keys: ["mal emneleg", "veterinar"], kinds: ["veterinary"], names: ["мал эмнэлэг", "vet"] },
+  { category: "auto", keys: ["ugaalga", "car wash", "ugaah"], kinds: ["car_wash"], names: ["угаалга", "wash"] },
+  { category: "auto", keys: ["zasvar", "dugui", "selbeg", "shinomont", "motor", "service"], kinds: ["car_repair", "car_parts", "tyres"], names: ["засвар", "сэлбэг", "дугуй", "шиномонтаж", "service"] },
+  { category: "beauty", keys: ["uschin", "us zasal", "us zasah", "barber"], kinds: ["hairdresser"], names: ["үсчин", "hair", "barber"] },
+  { category: "beauty", keys: ["massaj", "massage", "saun", "spa"], kinds: ["massage", "sauna"], names: ["массаж", "саун", "spa", "massage"] },
+  { category: "bank", keys: ["atm", "belen mongo", "belen"], kinds: ["atm"], names: ["atm", "атм"] },
+  { category: "bank", keys: ["valyut", "valiut", "valut", "mongo solih", "hansh"], kinds: ["bureau_de_change"], names: ["валют", "exchange", "солилцоо"] },
+  { category: "service", keys: ["himi", "hims", "tseverleg", "ugaalgiin", "laundry"], kinds: ["laundry", "dry_cleaning"], names: ["хими", "угаалгын", "laundry", "цэвэрлэгээ"] },
+  { category: "service", keys: ["oyodol", "oedol", "tailor"], kinds: ["tailor"], names: ["оёдол", "tailor"] },
+  { category: "service", keys: ["shuudan", "post"], kinds: ["post_office"], names: ["шуудан", "post"] },
+  { category: "service", keys: ["optik", "nud shil"], kinds: ["optician"], names: ["оптик", "нүдний шил"] },
+  { category: "gym", keys: ["bassein", "usan san"], kinds: ["swimming_pool"], names: ["бассейн", "усан сан", "pool"] },
+  { category: "bar", keys: ["nightclub", "shoni klub", "klub", "club"], kinds: ["nightclub"], names: ["club", "клуб"] },
+];
+
+const matches = (s: string, ws: string[], keys: string[]) =>
+  keys.some((k) => (k.includes(" ") ? s.includes(k) : k.length <= 3 ? ws.includes(k) : ws.some((w) => w.startsWith(k))));
+
+export function detectSubtype(text: string, category: Category): Subtype | null {
+  const s = skeleton(text);
+  const ws = s.split(" ");
+  const st = SUBTYPES.find((x) => x.category === category && matches(s, ws, x.keys));
+  return st ? { category: st.category, kinds: st.kinds, names: st.names } : null;
+}
 
 export function detectCategory(text: string): Category | null {
   const s = skeleton(text);

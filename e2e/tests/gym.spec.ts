@@ -34,7 +34,7 @@ test("баар, эмнэлэг, авто, банк, үйлчилгээ: chat б�
     { category: "health", name: `E2E Шүдний ${n}`, q: "shudnii emneleg haana bna" },
     { category: "auto", name: `E2E Угаалга ${n}`, q: "Машин угаалга" },
     { category: "bank", name: `E2E Банк ${n}`, q: "ATM хаана байна" },
-    { category: "service", name: `E2E Хими ${n}`, q: "uschin haana bna" },
+    { category: "service", name: `E2E Хими ${n}`, q: "hims tseverlegee oirhon" },
   ];
   for (const c of cases) await seedPlace(page.request, { name: c.name, category: c.category, latitude: point.latitude + 0.001, longitude: point.longitude });
   await context.grantPermissions(["geolocation"]);
@@ -48,4 +48,39 @@ test("баар, эмнэлэг, авто, банк, үйлчилгээ: chat б�
   }
   await send(page, "goo saihnii baraanii suggest ug");
   await expect(lastBot(page).getByTestId("place-card")).toHaveCount(0);
+});
+
+test("дэд төрөл: шүдний эмнэлэг, машин засвар, үсчин эхэнд гарна; ангиллын нэртэй газар байршлыг солихгүй", async ({ page, context }) => {
+  const point = randomUbPoint();
+  const n = Date.now();
+  const near = { latitude: point.latitude + 0.001, longitude: point.longitude };
+  const far = { latitude: point.latitude + 0.004, longitude: point.longitude };
+  const seed = (name: string, category: string, kind: string, at: typeof near) =>
+    page.request.post("/api/dev/places", { data: { sourceId: `${name}-${n}`, name, category, kind, lat: at.latitude, lng: at.longitude } });
+  await seed(`E2E Клиник ${n}`, "health", "clinic", near);
+  await seed(`E2E Smile ${n}`, "health", "dentist", far);
+  await seed(`E2E Угаалга ${n}`, "auto", "car_wash", near);
+  await seed(`E2E Auto ${n}`, "auto", "car_repair", far);
+  await seed(`E2E Гоо ${n}`, "beauty", "beauty", near);
+  await seed(`E2E Hair ${n}`, "beauty", "hairdresser", far);
+  // Яг ангиллын нэртэй газар (OSM-д "Машин угаалга" нэртэй газар бий)
+  await seed("Машин угаалга", "auto", "car_wash", far);
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(point);
+  await signUp(page.request, "Дэд төрөл");
+  await page.goto("/chat");
+  for (const [q, first] of [
+    ["Шүдний эмнэлэг", `E2E Smile ${n}`],
+    ["Машин засвар", `E2E Auto ${n}`],
+    ["uschin haana bna", `E2E Hair ${n}`],
+  ] as const) {
+    await send(page, q);
+    await expect(lastBot(page), q).toHaveAttribute("data-source", "rules");
+    await expect(lastBot(page).getByTestId("place-card").first(), q).toContainText(first);
+  }
+  await send(page, "Машин угаалга");
+  await expect(lastBot(page)).toHaveAttribute("data-source", "rules");
+  await expect(lastBot(page)).not.toContainText("орчмоос хайя");
+  await expect(lastBot(page)).not.toContainText("Хэд хэдэн газар таарлаа");
+  await expect(lastBot(page).getByTestId("place-card").first()).toContainText(`E2E Угаалга ${n}`);
 });

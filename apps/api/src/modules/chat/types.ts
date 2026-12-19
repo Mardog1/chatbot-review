@@ -35,6 +35,8 @@ export type SearchPlaces = (opts: {
   location: Location;
   category?: Category;
   query?: string;
+  /** Ангилал доторх дэд төрөл: тохирох газрыг эхэнд (олдохгүй бол бүх ангиллаас). */
+  subtype?: { kinds: string[]; names: string[] };
   sort?: "distance" | "rating";
   limit?: number;
 }) => Promise<Suggestion[]>;

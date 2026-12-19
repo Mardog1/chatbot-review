@@ -23,6 +23,8 @@ export interface PlaceInput {
   lng: number;
   address?: string | null;
   attribution?: string | null;
+  /** OSM tag-ийн утга (dentist, car_wash ...). */
+  kind?: string | null;
 }
 
 interface Row {
@@ -51,17 +53,20 @@ const toPlace = (r: Row): Place => ({
 // өсвөл PostGIS + GiST индекс рүү шилжинэ (0006).
 const DIST = `6371000 * 2 * asin(sqrt(power(sin(radians(lat - $1) / 2), 2) + cos(radians($1)) * cos(radians(lat)) * power(sin(radians(lng - $2) / 2), 2)))`;
 
+/** LIKE-д тусгай тэмдэгтүүдийг хасна. */
+const likeSafe = (s: string) => [...s.toLowerCase()].filter((c) => c !== "%" && c !== "_" && c !== "\\").join("");
+
 export function createPlacesService(db: Db) {
   return {
     async upsert(p: PlaceInput): Promise<string> {
       const r = await db.query<{ id: string }>(
-        `INSERT INTO places.places (source, source_id, name, category, lat, lng, address, attribution)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+        `INSERT INTO places.places (source, source_id, name, category, lat, lng, address, attribution, kind)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
          ON CONFLICT (source, source_id) DO UPDATE
            SET name = EXCLUDED.name, category = EXCLUDED.category, lat = EXCLUDED.lat, lng = EXCLUDED.lng,
-               address = EXCLUDED.address, attribution = EXCLUDED.attribution, updated_at = now()
+               address = EXCLUDED.address, attribution = EXCLUDED.attribution, kind = EXCLUDED.kind, updated_at = now()
          RETURNING id`,
-        [p.source, p.sourceId, p.name, p.category, p.lat, p.lng, p.address ?? null, p.attribution ?? null],
+        [p.source, p.sourceId, p.name, p.category, p.lat, p.lng, p.address ?? null, p.attribution ?? null, p.kind ?? null],
       );
       return r.rows[0]!.id;
     },
@@ -81,7 +86,7 @@ export function createPlacesService(db: Db) {
     },
 
     /** Байршлын ойролцоох газрууд (радиус метр), зайгаар эрэмбэлнэ. */
-    async nearby(opts: { lat: number; lng: number; category?: Category; query?: string; radiusM?: number; limit?: number }): Promise<Place[]> {
+    async nearby(opts: { lat: number; lng: number; category?: Category; query?: string; subtype?: { kinds: string[]; names: string[] }; radiusM?: number; limit?: number }): Promise<Place[]> {
       const radius = opts.radiusM ?? 5000;
       const limit = Math.min(opts.limit ?? 10, 50);
       // Bounding box-оор эхэлж шүүгээд дараа нь яг зайг тооцно.
@@ -96,6 +101,12 @@ export function createPlacesService(db: Db) {
       if (opts.query) {
         params.push(`%${opts.query.toLowerCase().replace(/[%_\\]/g, "")}%`);
         where += ` AND lower(name) LIKE $${params.length}`;
+      }
+      if (opts.subtype) {
+        params.push(opts.subtype.kinds);
+        const k = params.length;
+        params.push(opts.subtype.names.map((n) => `%${likeSafe(n)}%`));
+        where += ` AND (kind = ANY($${k}::text[]) OR lower(name) LIKE ANY($${params.length}::text[]))`;
       }
       const r = await db.query<Row>(
         `SELECT * FROM (

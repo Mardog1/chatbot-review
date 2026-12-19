@@ -179,6 +179,7 @@ async function main() {
       lng,
       address: addressOf(t),
       attribution: "© OpenStreetMap contributors (ODbL)",
+      kind: t.amenity ?? t.shop ?? t.leisure ?? t.craft ?? null,
     });
     saved++;
     byCat[cat] = (byCat[cat] ?? 0) + 1;

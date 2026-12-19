@@ -1,4 +1,4 @@
-import { CATEGORY_LABEL, detectCategory, wantsRating } from "../../lexicon/intents.js";
+import { CATEGORY_LABEL, detectCategory, detectSubtype, wantsRating } from "../../lexicon/intents.js";
 import type { ChatEvent, Location, SearchPlaces } from "./types.js";
 
 /** Тодорхой ангиллын газар хайсан асуултыг LLM-гүйгээр хариулна. null бол дүрмээр шийдэх боломжгүй. */
@@ -11,7 +11,8 @@ export async function answerByRules(
   const category = detectCategory(text);
   if (!category) return false;
   const sort = wantsRating(text) ? "rating" : "distance";
-  const items = await search({ location, category, sort, limit: 5 });
+  const subtype = detectSubtype(text, category) ?? undefined;
+  const items = await search({ location, category, subtype, sort, limit: 5 });
   const label = CATEGORY_LABEL[category];
   if (!items.length) {
     emit({ t: "text", v: `Ойролцоо ${label} олдсонгүй 😕 Газрын мэдээлэл одоогоор нэмэгдэж байна.` });

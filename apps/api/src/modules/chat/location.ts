@@ -81,6 +81,10 @@ export async function handleLocation(
     }
     return false;
   }
+  // "Машин угаалга", "Эмийн сан" гэх мэт ангиллын үг нь өөрөө газрын нэр байж болно: байршлын тэмдэг
+  // ("...д байна", "орчим") байхгүй бол үүнийг байршил биш, газар хайсан гэж үзнэ (INCIDENTS 2026-12-19).
+  const rest0 = p.tokens.filter((_, i) => i < found.span.from || i >= found.span.to).join(" ");
+  if (!p.marker && category0 && !detectCategory(rest0)) return false;
   if (found.hits[0]?.district) {
     emit({ t: "meta", source: "rules", reason: "location_district" });
     emit({

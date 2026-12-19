@@ -143,8 +143,12 @@ export async function buildApp(config: Config) {
   await app.register(reviewsRoutes, { reviews, places, catalog });
 
   // Chat модуль газрын санг зөвхөн энэ interface-ээр харна.
-  const search: SearchPlaces = async ({ location, category, query, sort, limit = 5 }) => {
-    const found = await places.nearby({ ...location, category, query, radiusM: 5000, limit: sort === "rating" ? 30 : limit });
+  const search: SearchPlaces = async ({ location, category, query, subtype, sort, limit = 5 }) => {
+    const take = sort === "rating" ? 30 : limit + 5;
+    let found = subtype ? await places.nearby({ ...location, category, query, subtype, radiusM: 5000, limit: take }) : [];
+    if (!found.length) found = await places.nearby({ ...location, category, query, radiusM: 5000, limit: take });
+    // OSM-д нэг газар node ба way хэлбэрээр давхар байдаг: ижил нэртэй, ~200 м дотор бол нэгийг нь үлдээнэ.
+    found = found.filter((p, i) => !found.slice(0, i).some((q) => q.name.toLowerCase() === p.name.toLowerCase() && Math.abs(q.lat - p.lat) < 0.0018 && Math.abs(q.lng - p.lng) < 0.0027));
     const stats = await reviews.stats(found.map((p) => p.id));
     let items = found.map((p) => ({
       id: p.id,
