@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — Claude-ийн system prompt: байхгүй мэдээлэл рүү заахгүй
+- Хэн: Claude Code
+- Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
+- Юу өөрчлөгдсөн: `apps/api/src/modules/chat/assistant.ts` SYSTEM-д дүрэм нэмсэн: ажиллах цаг, утас, цэс, үнэ манай өгөгдөлд байхгүй, хаяг null бол дурдахгүй.
+- Яагаад: эзэмшигчийн компьютер дээр Claude холбож шалгахад (2026-12-19) кофе шопын хариултад "картаас хаяг, цагийн мэдээллийг хараарай" гэсэн боловч OSM газруудын хаяг хоосон, цагийн мэдээлэл огт хадгалдаггүй.
+- Шалгасан: typecheck; Claude-ийн хариултыг E2E-д шалгадаггүй (CI-д API түлхүүргүй).
+- Rollback хийх арга: энэ commit-ийг revert.
+
 ### 2026-12-19 — 2-р шат: community, chat, review, шинэ дизайн
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
