@@ -56,6 +56,21 @@ export default function ChatPage() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  // Дээш гүйлгэж уншиж байхад "доош очих" товч харагдана.
+  const [awayFromBottom, setAwayFromBottom] = useState(false);
+  useEffect(() => {
+    const onScroll = () => {
+      const el = document.scrollingElement;
+      if (el) setAwayFromBottom(el.scrollHeight - el.scrollTop - el.clientHeight > 240);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
   const { loc: current, locate, setFromChat, ready, outside, freshen, peekGps, touch } = useLocation();
   const loc = current.source === "default" ? null : current;
   const askedRef = useRef(false);
@@ -487,6 +502,20 @@ export default function ChatPage() {
         </div>
 
         <div className="sticky bottom-24 mt-4">
+        {awayFromBottom && (
+          <button
+            type="button"
+            data-testid="scroll-bottom"
+            aria-label="Хамгийн доош очих"
+            onClick={() => {
+              const el = document.scrollingElement;
+              if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+            }}
+            className="animate-pop absolute -top-14 right-1 grid size-11 place-items-center rounded-full bg-white text-xl text-brand shadow-lg shadow-teal-900/20 ring-1 ring-zinc-200 transition hover:scale-105"
+          >
+            ↓
+          </button>
+        )}
         {chips.length > 0 && !busy && (
           <div data-testid="chat-suggestions" className="no-scrollbar -mx-1 mb-2 flex gap-2 overflow-x-auto rounded-2xl bg-white/95 px-1 py-1 shadow-sm">
             {chips.map((c) => (

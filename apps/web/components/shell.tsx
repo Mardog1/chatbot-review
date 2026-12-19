@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { Logo } from "@/app/ui";
+import { ThemeToggle } from "@/lib/theme";
 import { ChatIcon, CommunityIcon, UserIcon } from "./icons";
 
 const NAV = [
@@ -22,6 +23,8 @@ export function Shell({ children, header = true }: { children: React.ReactNode; 
         <header className="glass sticky top-0 z-20 border-b border-white/60">
           <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
             <Logo />
+            <div className="flex items-center gap-2">
+            <ThemeToggle />
             {!loading && !me && (
               <Link href="/login" className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-white transition hover:bg-brand">
                 Нэвтрэх
@@ -32,6 +35,7 @@ export function Shell({ children, header = true }: { children: React.ReactNode; 
                 {me.displayName.slice(0, 1).toUpperCase()}
               </Link>
             )}
+            </div>
           </div>
         </header>
       )}

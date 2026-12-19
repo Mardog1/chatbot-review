@@ -134,3 +134,35 @@ test("chat: шинэ хариу бичих талбарын ард нуугда�
     })
     .toBe(true);
 });
+
+test("харанхуй горим: товчоор асааж, дахин ачаалахад хадгалагдана", async ({ page }) => {
+  await page.goto("/");
+  const toggle = page.getByTestId("theme-toggle");
+  await toggle.click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(bg).toBe("rgb(10, 20, 18)");
+  await page.getByTestId("theme-toggle").click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+});
+
+test("chat: дээш гүйлгэхэд \"доош очих\" товч гарч, дарахад хамгийн доош очно", async ({ page, context }) => {
+  const point = randomUbPoint();
+  for (let i = 0; i < 4; i++)
+    await seedPlace(page.request, { name: `E2E Доош ${i} ${Date.now()}`, category: "cafe", latitude: point.latitude + 0.0005 * i, longitude: point.longitude });
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(point);
+  await signUp(page.request, "Доош");
+  await page.goto("/chat");
+  for (let i = 0; i < 3; i++) {
+    await send(page, "Ойрхон кофе шоп");
+    await expect(lastBot(page).getByTestId("place-card").first()).toBeVisible();
+  }
+  await expect(page.getByTestId("scroll-bottom")).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByTestId("scroll-bottom").click();
+  await expect.poll(() => page.evaluate(() => { const el = document.scrollingElement!; return el.scrollHeight - el.scrollTop - el.clientHeight; })).toBeLessThan(5);
+  await expect(page.getByTestId("scroll-bottom")).toHaveCount(0);
+});

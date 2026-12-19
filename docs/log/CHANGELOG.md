@@ -16,6 +16,15 @@
 
 ---
 
+### 2026-12-19 — Харанхуй горим, chat-д "доош очих" товч
+- Хэн: Claude Code
+- Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `lib/theme.tsx` (ThemeToggle, THEME_SCRIPT: localStorage "theme" эсвэл системийн тохиргоо, зурагдахаас өмнө `<html class="dark">`); header-т 🌙/☀️ товч; `globals.css` `.dark` дор zinc хуваарь эргүүлэх, цагаан дэвсгэр/карт/glass/mesh, өнгөт badge-уудыг бараан болгох (компонент бүрт dark: класс бичихгүй, нэг газар). Chat: 240px-ээс дээш гүйлгэвэл "↓" товч.
+- Яагаад: эзэмшигч "dark mode нэм", "chat-ын хамгийн доошоо очдог button нэм" (2026-12-19).
+- Анхаар: шинэ компонентод цайвар өнгө (bg-*-50 г.м.) нэмбэл `globals.css`-ийн харанхуй хэсэгт мөн нэмнэ. Газрын зургийн tile цайвар хэвээр.
+- Шалгасан: E2E 63/63 (харанхуй горим хадгалагдах, доош очих товч).
+- Rollback хийх арга: commit-ийг `git revert`.
+
 ### 2026-12-19 — Шинэ ангилал: PC тоглоом, караоке (fun)
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`

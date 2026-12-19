@@ -85,3 +85,60 @@ h1, h2, h3, .font-display {
   0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
   40% { opacity: 1; transform: translateY(-3px); }
 }
+
+
+/* ── Харанхуй горим ─────────────────────────────────────────────
+   <html class="dark"> (lib/theme.tsx). Компонент бүрт dark: класс бичихийн оронд
+   түгээмэл utility-г энд нэг дор өөрчилнө: zinc хуваарийг эргүүлж, цагаан дэвсгэрийг бараан болгоно. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+.dark {
+  color-scheme: dark;
+  --color-zinc-50: #16231f;
+  --color-zinc-100: #1c2b28;
+  --color-zinc-200: #2a3b37;
+  --color-zinc-300: #465955;
+  --color-zinc-400: #869894;
+  --color-zinc-500: #9fb0ac;
+  --color-zinc-600: #b9c7c4;
+  --color-zinc-700: #d0dcd9;
+  --color-zinc-800: #e2ebe9;
+  --color-zinc-900: #f0f5f4;
+}
+.dark body { background-color: #0a1412; color: #e6f0ee; }
+.dark .bg-mesh {
+  background:
+    radial-gradient(60% 50% at 10% 0%, rgba(20, 184, 166, 0.16), transparent 70%),
+    radial-gradient(50% 40% at 100% 10%, rgba(16, 185, 129, 0.12), transparent 70%),
+    radial-gradient(40% 40% at 50% 100%, rgba(251, 191, 36, 0.06), transparent 70%),
+    #0a1412;
+}
+.dark .glass { background: rgba(13, 25, 23, 0.96); }
+.dark .card { background-color: #12201d; border-color: rgba(255, 255, 255, 0.06); }
+.dark .text-ink { color: #e6f0ee; }
+.dark .bg-ink { background-color: #1d3a35; }
+.dark .bg-white,
+.dark .bg-white\/95,
+.dark .bg-white\/90,
+.dark .bg-white\/80,
+.dark .bg-white\/70,
+.dark .bg-white\/60 { background-color: #12201d; }
+.dark .border-white,
+.dark .border-white\/60,
+.dark .border-white\/70 { border-color: rgba(255, 255, 255, 0.07); }
+.dark .bg-amber-50 { background-color: rgba(251, 191, 36, 0.12); }
+.dark .bg-amber-100 { background-color: rgba(251, 191, 36, 0.2); }
+.dark .border-amber-200 { border-color: rgba(251, 191, 36, 0.3); }
+.dark .text-amber-700, .dark .text-amber-800, .dark .text-amber-900 { color: #fcd34d; }
+.dark .bg-teal-50 { background-color: rgba(20, 184, 166, 0.12); }
+.dark .text-teal-800 { color: #5eead4; }
+.dark .text-brand { color: #2dd4bf; }
+.dark .bg-red-50, .dark .bg-rose-50 { background-color: rgba(239, 68, 68, 0.12); }
+.dark .border-red-100 { border-color: rgba(239, 68, 68, 0.25); }
+.dark .text-red-600, .dark .text-red-700, .dark .text-rose-800 { color: #fca5a5; }
+.dark .bg-indigo-50 { background-color: rgba(99, 102, 241, 0.18); }
+.dark .text-indigo-700 { color: #a5b4fc; }
+.dark .from-teal-50 { --tw-gradient-from: #12201d; }
+.dark .to-white { --tw-gradient-to: #12201d; }
+/* Ангиллын өнгөт tile-ууд: пастел өнгийг бага зэрэг бүдгэрүүлнэ */
+.dark [class*="from-"][class*="-100"][class*="to-"][class*="-50"] { filter: brightness(0.78) saturate(1.1); }
