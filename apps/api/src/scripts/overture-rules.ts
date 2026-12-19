@@ -203,12 +203,17 @@ export function formatPhone(p: string | null): string | null {
   return d.length === 8 ? `${d.slice(0, 4)} ${d.slice(4)}` : p.trim();
 }
 
+const NOT_OWN_SITE = /(^|\.)(facebook|fb|instagram|twitter|x|tiktok|youtube|google|goo|bit|linktr|caak|ikon|news|gogo|unuudur|zarig|unegui)\.(com|mn|me|ly|gl|ee)$/i;
+
 /** Зөвхөн http(s) холбоос (javascript: гэх мэтийг хаана). */
 export function safeWebsite(u: string | null): string | null {
   if (!u) return null;
   try {
     const url = new URL(u.trim());
-    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    // Мэдээний сайт, сошиал нь газрын өөрийн вэб биш (Facebook-ийн хуудаснаас "caak.mn" гэх мэт ирдэг).
+    if (NOT_OWN_SITE.test(url.hostname)) return null;
+    return url.toString();
   } catch {
     return null;
   }

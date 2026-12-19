@@ -16,6 +16,13 @@
 
 ---
 
+### 2026-12-19 — Overture: мэдээний сайт, сошиал хаягийг газрын вэб болгохгүй
+- Хэн: Claude Code
+- Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `overture-rules.ts` `safeWebsite` — facebook, instagram, caak.mn, ikon.mn гэх мэт домэйныг хасна.
+- Яагаад: CLEANUP preview-д "Эх хүүхдийн эрүүл мэндийн үндэсний төв"-д caak.mn вэб болж орох байсан.
+- Rollback хийх арга: a4da226 руу буцаах.
+
 ### 2026-12-19 — Overture дотоод давхардлыг хасахдаа утас, вэб, хаягийг үлдэх бичлэгт нөхнө
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
