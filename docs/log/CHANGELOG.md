@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — "24 цагийн шатахуун" бараа гэж андуурагдахгүй
+- Хэн: Claude Code
+- Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `lexicon/products.ts` электрон барааны "tsag" түлхүүрийг "gar tsag", "smart tsag" болгосон ("24 цаг" нь бугуйн цаг биш); wants24h бол барааны intent биш.
+- Яагаад: эзэмшигчийн компьютер дээрх шалгалт: "24 цагийн шатахуун" Claude руу орж, барааны товч гарсан.
+- Шалгасан: E2E 60/60 (24 цагийн тестэд нэмсэн).
+- Rollback хийх арга: commit-ийг `git revert`.
+
 ### 2026-12-19 — "24 цагийн ..." байршил солихгүй, GS ба CU ялгах, сүлжээний 24 цагийг "ихэвчлэн" гэж тэмдэглэх
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`

@@ -138,4 +138,9 @@ test("24 цагийн газар: \"24 цагийн эмийн сан\", \"Шө�
   await send(page, "GS хаана байна");
   await expect(lastBot(page).getByTestId("place-card").first()).toContainText(`GS25 E2E ${n}`);
   await expect(lastBot(page).getByTestId("place-card").filter({ hasText: `CU E2E ${n}` })).toHaveCount(0);
+
+  // "24 цагийн шатахуун" бараа биш: дүрмээр, барааны товчгүй.
+  await send(page, "24 цагийн шатахуун");
+  await expect(lastBot(page)).toHaveAttribute("data-source", "rules");
+  await expect(lastBot(page).getByRole("button", { name: "⭐ Бараанд review үлдээх" })).toHaveCount(0);
 });

@@ -1,3 +1,4 @@
+import { wants24h } from "./intents.js";
 import { skeleton } from "./normalize.js";
 
 // Бараа бүтээгдэхүүний асуултыг газрын асуултаас ялгах (skeleton хэлбэр, үгийн эхлэлээр).
@@ -22,7 +23,7 @@ const CATEGORY_WORDS: Record<Exclude<ProductCategory, "other">, string[]> = {
   haircare: ["shampun", "shampoo", "kondits", "usni tos", "usni"],
   perfume: ["unert", "parfum", "perfume", "duhi", "sunt"],
   household: ["ugaalgi", "nunj", "tsevrlegch", "ugaagch"],
-  electronics: ["utas", "iphone", "samsung", "xiaomi", "notebook", "noutbuk", "laptop", "chihevch", "airpods", "tsag", "televiz", "tv"],
+  electronics: ["utas", "iphone", "samsung", "xiaomi", "notebook", "noutbuk", "laptop", "chihevch", "airpods", "gar tsag", "smart tsag", "smartwatch", "televiz", "tv"],
   food: ["suu", "tarag", "talh", "shokolad", "undaa", "kofeni ur"],
 };
 
@@ -67,7 +68,8 @@ export function detectProductIntent(text: string): ProductIntent | null {
   const review = has(s, ws, REVIEW_WORDS) && (has(s, ws, REVIEW_ACTION) || marker);
   const howto = has(s, ws, HOWTO);
   const advice = has(s, ws, ADVICE);
-  const placeLike = has(s, ws, PLACE_MARKERS) && !strong;
+  // "24 цагийн шатахуун": ажиллах цаг асууж байна, бараа биш ("tsag" нь бугуйн цаг биш).
+  const placeLike = (has(s, ws, PLACE_MARKERS) || wants24h(text)) && !strong;
   if (placeLike) return null;
   if (marker || (category && (advice || review || ws.length >= 3))) return { category: category ?? null, review, howto, advice };
   return null;
