@@ -16,6 +16,18 @@
 
 ---
 
+### 2026-12-19 — Supplement/спорт хоолны дэлгүүр; олон ангиллын асуулт Claude-ээр; dark газрын зургийн товч
+- Хэн: Claude Code
+- Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн:
+  - `lexicon/intents.ts`: supplement, protein, nutrition, спорт хоол, нэмэлт тэжээл, bcaa, kreatin, gainer → `shop` (PRIORITY_PHRASES) + дэд төрөл (OSM `shop=nutrition_supplements`). `categoryHits()` нэмсэн.
+  - `chat/routes.ts`: Claude бэлэн үед хоёр өөр ангиллын үгтэй асуултыг бэлэн дүрмээр биш Claude-ээр шийднэ.
+  - `app.ts`: Claude-ийн `search_places` query нь дэд төрлийн үг ("supplement", "шүдний") бол нэрээр биш OSM kind-аар хайна. `assistant.ts` prompt-д supplement заавар.
+  - `import-osm.ts`: `shop=nutrition_supplements` импортлоно (PC дээр дахин import хэрэгтэй).
+  - Web: tile-ийн доод илүү зайг хассан (контент голлуулсан), "Хураах" 11px; dark-д MapLibre-ийн +/− товч, popup, attribution бараан.
+  - E2E: supplement тест. Нийт 65.
+- Яагаад: "gym-nii nemelt supplement zardag gazar sanal bolgo" гэхэд бэлэн дүрэм "gym" үгийг бариад фитнесс заал гаргасан. Асуудал model-д биш, дүрмийн чиглүүлэлтэд байсан.
+
 ### 2026-12-19 — Харанхуй горимын өнгөний зохицол, contrast
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`

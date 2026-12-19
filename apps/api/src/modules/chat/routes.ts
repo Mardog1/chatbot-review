@@ -1,4 +1,4 @@
-import { refersToContext } from "../../lexicon/intents.js";
+import { refersToContext, categoryHits } from "../../lexicon/intents.js";
 import { PassThrough } from "node:stream";
 import type { FastifyInstance } from "fastify";
 import type { Redis } from "ioredis";
@@ -94,7 +94,9 @@ export async function chatRoutes(app: FastifyInstance, opts: Opts) {
         const short = words(last.content).length <= 8;
         // "тэр кино юуны тухай вэ": өмнөх ярианы үргэлжлэл, газрын жагсаалт биш.
         const followUpQ = !!opts.assistant && body.messages.length > 1 && refersToContext(last.content);
-        if (!product && !followUpQ && (short || !opts.assistant)) {
+        // Хоёр өөр ангиллын үгтэй асуулт ("gym-ийн supplement зардаг газар") олон утгатай тул Claude-ээр.
+        const mixed = !!opts.assistant && categoryHits(last.content).size > 1;
+        if (!product && !followUpQ && !mixed && (short || !opts.assistant)) {
           const handled = await answerByRules(last.content, location, opts.search, (e) => {
             if (source !== "rules") {
               source = "rules";

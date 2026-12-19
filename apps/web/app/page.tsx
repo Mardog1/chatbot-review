@@ -96,13 +96,13 @@ export default function Community() {
               }}
               aria-pressed={active}
               style={accentStyle(c)}
-              className={`cat-tint cat-tile relative flex flex-col items-center gap-1 rounded-3xl border-2 bg-gradient-to-br px-0.5 py-3 text-xs font-bold transition ${c.tint} ${
+              className={`cat-tint cat-tile relative flex flex-col items-center justify-center gap-1 rounded-3xl border-2 bg-gradient-to-br px-0.5 py-3 text-xs font-bold transition ${c.tint} ${
                 active ? "border-brand shadow-md shadow-teal-700/20" : "border-transparent hover:-translate-y-0.5"
               }`}
             >
               {active && <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-brand text-[10px] text-white">✓</span>}
               <span className="text-2xl">{c.emoji}</span>
-              <span className="line-clamp-2 min-h-[2lh] max-w-full text-center leading-tight sm:text-[11px] sm:tracking-tight">{c.label}</span>
+              <span className="line-clamp-2 max-w-full text-center leading-tight sm:text-[11px] sm:tracking-tight">{c.label}</span>
             </button>
           );
         })}
@@ -111,10 +111,10 @@ export default function Community() {
           data-testid="more-categories"
           aria-expanded={showAll}
           onClick={() => setShowAll((v) => !v)}
-          className="flex flex-col items-center gap-1 rounded-3xl border-2 border-dashed border-zinc-200 bg-white/70 px-1 py-3 text-xs font-bold leading-tight text-zinc-600 transition hover:text-brand"
+          className="flex flex-col items-center justify-center gap-1 rounded-3xl border-2 border-dashed border-zinc-200 bg-white/70 px-1 py-3 text-xs font-bold leading-tight text-zinc-600 transition hover:text-brand"
         >
           <span className="text-2xl">{showAll ? "⌃" : "⋯"}</span>
-          <span className="min-h-[2lh] text-center">{showAll ? "Хураах" : `Бусад +${CATEGORIES.length - PRIMARY_CATEGORIES.length}`}</span>
+          <span className="text-center sm:text-[11px] sm:tracking-tight">{showAll ? "Хураах" : `Бусад +${CATEGORIES.length - PRIMARY_CATEGORIES.length}`}</span>
         </button>
       </section>
 

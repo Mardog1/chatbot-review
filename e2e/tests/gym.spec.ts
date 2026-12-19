@@ -184,3 +184,22 @@ test("PC тоглоом, караоке: chat бэлэн дүрмээр олно
   // Ганц tile дутуу мөрөнд үлдэхгүй: 7 ангилал + "Бусад" = 8.
   await expect(tiles.locator("button")).toHaveCount(8);
 });
+
+test("\"gym-ийн supplement зардаг газар\" нь фитнесс заал биш, спорт хоолны дэлгүүр гаргана", async ({ page, context }) => {
+  const point = randomUbPoint();
+  const n = Date.now();
+  const gym = `E2E Заал ${n}`;
+  const supp = `E2E Нутришн ${n}`;
+  await seedPlace(page.request, { name: gym, category: "gym", latitude: point.latitude + 0.0005, longitude: point.longitude });
+  await page.request.post("/api/dev/places", { data: { sourceId: `supp-${n}`, name: supp, category: "shop", kind: "nutrition_supplements", lat: point.latitude + 0.002, lng: point.longitude } });
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(point);
+  await signUp(page.request, "Supp");
+  await page.goto("/chat");
+  for (const q of ["gym-nii nemelt supplement zardag gazar sanal bolgo", "Протеин хаанаас авах вэ"]) {
+    await send(page, q);
+    const cards = lastBot(page).getByTestId("place-card");
+    await expect(cards.first()).toContainText(supp);
+    await expect(cards.filter({ hasText: gym })).toHaveCount(0);
+  }
+});

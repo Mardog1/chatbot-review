@@ -155,3 +155,15 @@ h1, h2, h3, .font-display {
 .dark .rating-count { color: rgba(252, 211, 77, 0.75); }
 /* Газрын зураг: OpenFreeMap-ийн цайвар хэв маягийг харанхуй болгоно (marker нь DOM тул өөрчлөгдөхгүй). */
 .dark .maplibregl-canvas { filter: invert(0.92) hue-rotate(180deg) saturate(0.7) brightness(0.95); }
+.dark .maplibregl-ctrl-group { background: #12201d; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.dark .maplibregl-ctrl-group button + button { border-top-color: rgba(255, 255, 255, 0.08); }
+.dark .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1); }
+.dark .maplibregl-popup-content { background: #12201d; color: #e6f0ee; }
+.dark .maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: #12201d; }
+.dark .maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: #12201d; }
+.dark .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: #12201d; }
+.dark .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: #12201d; }
+.dark .maplibregl-popup-close-button { color: #e6f0ee; }
+.dark .maplibregl-ctrl-attrib { background: rgba(18, 32, 29, 0.85); color: #a3b8b3; }
+.dark .maplibregl-ctrl-attrib a { color: #5eead4; }
+.dark .maplibregl-ctrl-attrib-button { filter: invert(1); }

@@ -19,7 +19,7 @@ const QUERY = `[out:json][timeout:120];
   nwr["leisure"~"^(fitness_centre|sports_centre|sports_hall|swimming_pool|ice_rink|sauna)$"]["name"](${BBOX});
   nwr["amenity"~"^(gym|bar|pub|nightclub|clinic|hospital|dentist|doctors|car_wash|bank|bureau_de_change|post_office|veterinary)$"]["name"](${BBOX});
   nwr["amenity"="atm"](${BBOX});
-  nwr["shop"~"^(hairdresser|massage|car_repair|car_parts|tyres|laundry|dry_cleaning|tailor|shoe_repair|copyshop|photo|optician|mobile_phone|computer|electronics)$"]["name"](${BBOX});
+  nwr["shop"~"^(hairdresser|massage|car_repair|car_parts|tyres|laundry|dry_cleaning|tailor|shoe_repair|copyshop|photo|optician|mobile_phone|computer|electronics|nutrition_supplements)$"]["name"](${BBOX});
   nwr["craft"~"^(shoemaker|tailor|key_cutter|photographer)$"]["name"](${BBOX});
   nwr["amenity"~"^(internet_cafe|karaoke_box)$"]["name"](${BBOX});
   nwr["leisure"~"^(amusement_arcade|bowling_alley|escape_game|adult_gaming_centre)$"]["name"](${BBOX});
@@ -143,6 +143,7 @@ function categoryOf(t: Record<string, string>): Category | null {
     case "photo":
     case "optician":
       return "service";
+    case "nutrition_supplements":
     case "mobile_phone":
     case "computer":
     case "electronics":

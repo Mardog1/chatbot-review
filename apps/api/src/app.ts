@@ -18,6 +18,7 @@ import { placesRoutes } from "./modules/places/routes.js";
 import { catalogRoutes } from "./modules/catalog/routes.js";
 import { createCatalogService } from "./modules/catalog/service.js";
 import { productCategory, type ProductCategory } from "./lexicon/products.js";
+import { detectSubtype } from "./lexicon/intents.js";
 import { createAreasService } from "./modules/places/areas.js";
 import { createPlacesService } from "./modules/places/service.js";
 import { reviewsRoutes } from "./modules/reviews/routes.js";
@@ -143,7 +144,13 @@ export async function buildApp(config: Config) {
   await app.register(reviewsRoutes, { reviews, places, catalog });
 
   // Chat модуль газрын санг зөвхөн энэ interface-ээр харна.
-  const search: SearchPlaces = async ({ location, category, query, subtype, open24, sort, limit = 5 }) => {
+  const search: SearchPlaces = async ({ location, category, query: q0, subtype: st0, open24, sort, limit = 5 }) => {
+    let query = q0, subtype = st0;
+    // Claude "supplement", "шүдний" гэх мэт төрлийг query-гаар өгвөл нэрээр биш OSM төрлөөр (kind) хайна.
+    if (query && category && !subtype) {
+      const st = detectSubtype(query, category);
+      if (st) { subtype = st; query = undefined; }
+    }
     const take = sort === "rating" ? 30 : limit + 5;
     const found = await places.nearby({ ...location, category, query, subtype, open24, radiusM: open24 ? 10_000 : 5000, limit: take });
     // Давхардлыг places.nearby өөрөө хасна.

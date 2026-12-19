@@ -71,6 +71,7 @@ const SUBTYPES: (Subtype & { keys: string[] })[] = [
   { category: "auto", keys: ["ugaalga", "car wash", "ugaah"], kinds: ["car_wash"], names: ["угаалга", "wash"] },
   { category: "auto", keys: ["dugui", "shinomont", "tyre", "tire"], kinds: ["tyres"], names: ["дугуй", "шиномонтаж", "tyre", "tire"] },
   { category: "auto", keys: ["zasvar", "selbeg", "motor", "service"], kinds: ["car_repair", "car_parts"], names: ["засвар", "сэлбэг", "service"] },
+  { category: "shop", keys: ["supplement", "suplement", "sapliment", "protein", "proteen", "nutrition", "sport hool", "sportiin hool", "nemelt tejeel", "bcaa", "kreatin", "creatine", "gainer"], kinds: ["nutrition_supplements"], names: ["supplement", "nutrition", "protein", "протеин", "спорт хоол", "нэмэлт тэжээл", "sport food"] },
   { category: "shop", keys: ["gs", "gs25"], kinds: [], names: ["gs25", "gs 25"] },
   { category: "shop", keys: ["cu"], kinds: [], names: ["cu "] },
   { category: "shop", keys: ["circle"], kinds: [], names: ["circle k"] },
@@ -106,6 +107,8 @@ export function detectSubtype(text: string, category: Category): Subtype | null 
 const PRIORITY_PHRASES: [string, Category][] = [
   ["mal emneleg", "service"], ["mal emch", "service"], ["maliin emch", "service"], ["veterinar", "service"],
   ["gutal zasvar", "service"], ["gutal", "service"], ["tulhuur", "service"],
+  // "gym-ийн нэмэлт supplement" нь фитнесс заал биш, спорт хоолны дэлгүүр.
+  ...(["supplement", "suplement", "sapliment", "protein", "proteen", "nutrition", "sport hool", "sportiin hool", "nemelt tejeel", "bcaa", "kreatin", "creatine", "gainer"] as string[]).map((k): [string, Category] => [k, "shop"]),
 ];
 
 export function detectCategory(text: string): Category | null {
@@ -118,6 +121,19 @@ export function detectCategory(text: string): Category | null {
   // "эм", "бар", "ATM" гэх мэт богино үгийг бүтэн үгээр л танина.
   for (const w of ws) if (EXACT_WORDS[w]) return EXACT_WORDS[w];
   return null;
+}
+
+/** Текстэд хэдэн өөр ангиллын үг байгааг тоолно ("gym-ийн supplement зардаг газар" = 2).
+ *  Олон утгатай асуултыг бэлэн дүрмээр биш Claude-ээр шийдүүлэхэд хэрэглэнэ. */
+export function categoryHits(text: string): Set<Category> {
+  const s = skeleton(text);
+  const ws = s.split(" ");
+  const hits = new Set<Category>();
+  for (const [k, c] of PRIORITY_PHRASES) if (k.includes(" ") ? s.includes(k) : ws.some((w) => w.startsWith(k))) hits.add(c);
+  for (const [cat, keys] of Object.entries(CATEGORY_WORDS) as [Category, string[]][])
+    if (containsPhrase(s, keys) || ws.some((w) => keys.some((k) => !k.includes(" ") && w.startsWith(k)))) hits.add(cat);
+  for (const w of ws) if (EXACT_WORDS[w]) hits.add(EXACT_WORDS[w]);
+  return hits;
 }
 
 /** Өмнөх ярианд заасан зүйлийн тухай асуулт ("тэр кино юуны тухай вэ", "тэнд ..."): дүрмээр биш, Claude-ээр. */
