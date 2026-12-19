@@ -16,6 +16,13 @@
 
 ---
 
+### 2026-12-19 — Overture дотоод давхардлыг хасахдаа утас, вэб, хаягийг үлдэх бичлэгт нөхнө
+- Хэн: Claude Code
+- Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `overture-rules.ts` `dedupeOverture`.
+- Яагаад: PC дээрх CLEANUP preview-д "Altan Tugrug", "Таны Төлөө Бид"-ийн утас хасагдах бичлэгтэй хамт алдагдах байсан.
+- Rollback хийх арга: 43d427d руу буцаах.
+
 ### 2026-12-19 — Overture CLEANUP: жинхэнэ газар устгах байсан дүрмийг сулруулав, бүтэн жагсаалт хэвлэнэ
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`

@@ -176,11 +176,19 @@ export function dedupeOverture<T extends { name: string; lat: number; lng: numbe
   for (const r of sorted) {
     const cLat = Math.floor(r.lat / 0.001);
     const cLng = Math.floor(r.lng / 0.0015);
-    let dup = false;
+    let dup: T | undefined;
     for (let i = -1; i <= 1 && !dup; i++)
       for (let j = -1; j <= 1 && !dup; j++)
-        dup = (grid.get(`${cLat + i},${cLng + j}`) ?? []).some((k) => k.category === r.category && sameName(k.name, r.name));
-    if (dup) continue;
+        dup = (grid.get(`${cLat + i},${cLng + j}`) ?? []).find((k) => k.category === r.category && sameName(k.name, r.name));
+    if (dup) {
+      // Хасагдах давхардлын утас, вэб, хаягийг үлдэх бичлэгт нөхнө (алдагдахгүй).
+      const d = dup as T & { phone?: string | null; website?: string | null; address?: string | null };
+      const x = r as T & { phone?: string | null; website?: string | null; address?: string | null };
+      if ("phone" in x) d.phone ??= x.phone;
+      if ("website" in x) d.website ??= x.website;
+      if ("address" in x) d.address ??= x.address;
+      continue;
+    }
     kept.push(r);
     const c = cell(r.lat, r.lng);
     grid.set(c, [...(grid.get(c) ?? []), r]);
