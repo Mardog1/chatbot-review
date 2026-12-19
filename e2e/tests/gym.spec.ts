@@ -181,4 +181,6 @@ test("PC тоглоом, караоке: chat бэлэн дүрмээр олно
   await page.getByTestId("more-categories").click();
   // Сонгосон ангилал хураасан ч харагдсаар байна.
   await expect(tiles.getByText("Караоке", { exact: true })).toBeVisible();
+  // Ганц tile дутуу мөрөнд үлдэхгүй: 7 ангилал + "Бусад" = 8.
+  await expect(tiles.locator("button")).toHaveCount(8);
 });

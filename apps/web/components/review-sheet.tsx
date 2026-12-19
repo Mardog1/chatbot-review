@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, errorText } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { categoryMeta, PRODUCT_CATEGORIES, productMeta, type ProductCategory } from "@/lib/categories";
+import { accentStyle, categoryMeta, PRODUCT_CATEGORIES, productMeta, type ProductCategory } from "@/lib/categories";
 import type { Product } from "@/lib/types";
 import { MaskIcon, StarIcon } from "./icons";
 
@@ -83,7 +83,7 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone }: Pro
       >
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-zinc-200 sm:hidden" />
         <div className="flex items-center gap-3">
-          <span className={`grid size-12 place-items-center rounded-2xl bg-gradient-to-br text-2xl ${meta.tint}`}>{meta.emoji}</span>
+          <span className={`grid size-12 place-items-center rounded-2xl bg-gradient-to-br text-2xl cat-tint ${meta.tint}`} style={accentStyle(meta)}>{meta.emoji}</span>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-brand">Review үлдээх</p>
             <h2 className="text-lg font-extrabold leading-tight">{title}</h2>

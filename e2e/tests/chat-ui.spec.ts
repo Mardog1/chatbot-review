@@ -166,3 +166,30 @@ test("chat: дээш гүйлгэхэд \"доош очих\" товч гарч,
   await expect.poll(() => page.evaluate(() => { const el = document.scrollingElement!; return el.scrollHeight - el.scrollTop - el.clientHeight; })).toBeLessThan(5);
   await expect(page.getByTestId("scroll-bottom")).toHaveCount(0);
 });
+
+test("харанхуй горим: ангиллын tile-ууд бараан, текст цайвар, нэр тасрахгүй", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("theme", "dark"));
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.getByTestId("more-categories").click();
+  const tiles = page.getByTestId("category-tiles").locator("button.cat-tile");
+  await expect(tiles).toHaveCount(15);
+  const info = await tiles.evaluateAll((els) =>
+    els.map((el) => {
+      const cs = getComputedStyle(el);
+      const lum = (c: string) => {
+        const [r, g, b] = (c.match(/[\d.]+/g) ?? []).map(Number);
+        return (0.2126 * r! + 0.7152 * g! + 0.0722 * b!) / 255;
+      };
+      const label = el.querySelector("span:last-child") as HTMLElement;
+      return { text: label.textContent, bg: lum(cs.backgroundColor), fg: lum(cs.color), cut: label.scrollWidth > label.clientWidth + 1 || label.scrollHeight > label.clientHeight + 1, image: cs.backgroundImage };
+    }),
+  );
+  for (const t of info) {
+    expect(t.bg, t.text!).toBeLessThan(0.25);
+    expect(t.fg, t.text!).toBeGreaterThan(0.8);
+    expect(t.image, t.text!).toBe("none");
+    expect(t.cut, t.text!).toBe(false);
+  }
+});

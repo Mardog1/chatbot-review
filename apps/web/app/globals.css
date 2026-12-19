@@ -140,5 +140,18 @@ h1, h2, h3, .font-display {
 .dark .text-indigo-700 { color: #a5b4fc; }
 .dark .from-teal-50 { --tw-gradient-from: #12201d; }
 .dark .to-white { --tw-gradient-to: #12201d; }
-/* Ангиллын өнгөт tile-ууд: пастел өнгийг бага зэрэг бүдгэрүүлнэ */
-.dark [class*="from-"][class*="-100"][class*="to-"][class*="-50"] { filter: brightness(0.78) saturate(1.1); }
+/* Ангиллын өнгө (.cat-tint, --accent нь lib/categories.ts-ийн accent):
+   харанхуйд пастел градиент биш, нэг ижил бараан дэвсгэр дээр ангиллын өнгөөр бага зэрэг будаж,
+   текстийг цайвар байлгана. Ингэснээр бүх tile нэг хэв маягтай, contrast өндөр. */
+.dark .cat-tint.cat-tint {
+  background-image: none;
+  background-color: color-mix(in srgb, var(--accent) 14%, #12201d);
+  color: #eef5f3;
+}
+.dark .cat-tile.cat-tile:not([aria-pressed="true"]) {
+  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+.dark .cat-tile.cat-tile:hover { background-color: color-mix(in srgb, var(--accent) 22%, #12201d); }
+.dark .rating-count { color: rgba(252, 211, 77, 0.75); }
+/* Газрын зураг: OpenFreeMap-ийн цайвар хэв маягийг харанхуй болгоно (marker нь DOM тул өөрчлөгдөхгүй). */
+.dark .maplibregl-canvas { filter: invert(0.92) hue-rotate(180deg) saturate(0.7) brightness(0.95); }

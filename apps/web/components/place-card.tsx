@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { categoryMeta, formatDistance } from "@/lib/categories";
+import { accentStyle, categoryMeta, formatDistance } from "@/lib/categories";
 import type { Place } from "@/lib/types";
 import { PinIcon, StarIcon } from "./icons";
 import { RatingBadge } from "./stars";
@@ -10,7 +10,7 @@ export function PlaceCard({ place, onReview, from }: { place: Place; onReview?: 
   const dist = formatDistance(place.distanceM);
   return (
     <div data-testid="place-card" className="card animate-fade-up flex items-center gap-3 p-3">
-      <span className={`grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-2xl ${meta.tint}`}>{meta.emoji}</span>
+      <span className={`grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-2xl cat-tint ${meta.tint}`} style={accentStyle(meta)}>{meta.emoji}</span>
       <Link href={`/places/${place.id}${from ? `?from=${from}` : ""}`} className="min-w-0 flex-1">
         <p className="line-clamp-2 font-bold leading-snug">{place.name}</p>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">

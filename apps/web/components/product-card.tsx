@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { productMeta } from "@/lib/categories";
+import { accentStyle, productMeta } from "@/lib/categories";
 import type { Product } from "@/lib/types";
 import { StarIcon } from "./icons";
 import { RatingBadge } from "./stars";
@@ -10,7 +10,7 @@ export function ProductCard({ product, onReview, from }: { product: Product; onR
   const quote = product.reviews?.find((r) => r.body)?.body;
   return (
     <div data-testid="product-card" className="card animate-fade-up flex items-center gap-3 p-3">
-      <span className={`grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-2xl ${meta.tint}`}>{meta.emoji}</span>
+      <span className={`grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-2xl cat-tint ${meta.tint}`} style={accentStyle(meta)}>{meta.emoji}</span>
       <Link href={`/products/${product.id}${from ? `?from=${from}` : ""}`} className="min-w-0 flex-1">
         <p className="line-clamp-2 font-bold leading-snug">
           {product.brand ? <span className="text-zinc-500">{product.brand} · </span> : null}

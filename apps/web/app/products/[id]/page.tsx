@@ -10,7 +10,7 @@ import { Shell } from "@/components/shell";
 import { RatingBadge } from "@/components/stars";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { productMeta } from "@/lib/categories";
+import { accentStyle, productMeta } from "@/lib/categories";
 import type { Product, Review } from "@/lib/types";
 
 export default function ProductPage() {
@@ -45,7 +45,7 @@ export default function ProductPage() {
       {data && meta && (
         <>
           <section className="card mt-3 overflow-hidden">
-            <div className={`bg-gradient-to-br p-6 ${meta.tint}`}>
+            <div className={`cat-tint bg-gradient-to-br p-6 ${meta.tint}`} style={accentStyle(meta)}>
               <span className="text-5xl">{meta.emoji}</span>
               <h1 className="mt-3 text-2xl font-extrabold text-ink">{data.product.name}</h1>
               <p className="text-sm font-semibold opacity-80">

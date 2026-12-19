@@ -446,7 +446,7 @@ export default function ChatPage() {
                     <div key={i} className="pl-10">
                       <button
                         onClick={() => setProductReview({ category: part.category })}
-                        className="rounded-full bg-amber-400 px-4 py-2 text-sm font-bold text-ink shadow-sm transition hover:brightness-105"
+                        className="rounded-full bg-amber-400 px-4 py-2 text-sm font-bold text-[#1f1300] shadow-sm transition hover:brightness-105"
                       >
                         ⭐ Бараанд review үлдээх
                       </button>
