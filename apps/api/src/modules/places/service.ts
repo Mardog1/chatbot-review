@@ -198,7 +198,7 @@ export function createPlacesService(db: Db) {
       const removable: { id: string; name: string }[] = [];
       for (const row of r.rows) if (await canRemove(row.id)) removable.push(row);
       if (apply && removable.length) await db.query("DELETE FROM places.places WHERE id = ANY($1::uuid[])", [removable.map((x) => x.id)]);
-      return { count: removable.length, sample: removable.slice(0, 20).map((x) => x.name) };
+      return { count: removable.length, sample: removable.map((x) => x.name) };
     },
 
     /** Газрын эх сурвалжууд (газрын хуудсанд лицензийн дурдлага харуулахад). */

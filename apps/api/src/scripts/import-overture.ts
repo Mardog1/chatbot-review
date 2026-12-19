@@ -172,6 +172,7 @@ async function main() {
   const runStart = new Date((await db.query<{ now: Date }>("SELECT now() AS now")).rows[0]!.now);
   if (CLEANUP === "preview") await db.query("BEGIN");
   let relinked = 0;
+  const relinkedNames: string[] = [];
   let merged = 0;
   let added = 0;
   let updated = 0;
@@ -191,7 +192,10 @@ async function main() {
       website: r.website,
       confidence: r.confidence,
     }, { cleanup: CLEANUP, canRemove });
-    if (res.relinked) relinked++;
+    if (res.relinked) {
+      relinked++;
+      relinkedNames.push(`${r.name} → ${res.id}`);
+    }
     if (res.merged) merged++;
     else if (res.isNew) {
       added++;
@@ -201,7 +205,12 @@ async function main() {
   console.log(`Өмнөх газартай нэгтгэсэн: ${merged}, шинээр нэмсэн: ${added}, өмнөх import-оос шинэчилсэн: ${updated}`, byCat);
   if (CLEANUP !== "off") {
     const stale = await places.pruneStale("overture", runStart, canRemove, true);
-    console.log(`Цэвэрлэгээ (${CLEANUP}): давхардлыг нэгтгэсэн ${relinked}, шүүлтэд орохгүй болсон газар ${stale.count}`, stale.sample);
+    // Эзэмшигч яг эдгээр нэрийг батлах тул бүтэн жагсаалтыг хэвлэнэ.
+    console.log(`Цэвэрлэгээ (${CLEANUP}): давхардлыг нэгтгэсэн ${relinked}, шүүлтэд орохгүй болсон газар ${stale.count}`);
+    console.log("Нэгтгэх давхардал (Overture нэр → үлдэх газрын id):");
+    for (const n of relinkedNames) console.log(`  ${n}`);
+    console.log("Устгах газар:");
+    for (const n of stale.sample) console.log(`  ${n}`);
   }
   if (CLEANUP === "preview") {
     await db.query("ROLLBACK");

@@ -16,6 +16,13 @@
 
 ---
 
+### 2026-12-19 — Overture CLEANUP: жинхэнэ газар устгах байсан дүрмийг сулруулав, бүтэн жагсаалт хэвлэнэ
+- Хэн: Claude Code
+- Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `overture-rules.ts` — барилга зөвхөн "X Цамхаг/Tower" 2 үгтэй нэр (Tom N Toms MN Tower, Blue Sky Tower доторх баар хэвээр); ХХК/LLC-ээр хоол/кафе хасахгүй, эмнэлгийн LLC дүрэм зөвхөн ерөнхий health_care-д; эмнэлгийн лаборатори эмнэлэг хэвээр, зөвхөн "dental lab" хасна; бүжгийн студи фитнесст үлдэнэ; `\bpet\b` (Petrovis). `import-overture.ts` CLEANUP нэгтгэх, устгах бүтэн жагсаалтыг хэвлэнэ.
+- Яагаад: PC main дээр CLEANUP=preview (юу ч өөрчлөөгүй, checksum ижил) 71 устгалын дотор Tom N Toms 3 салбар, шүдний эмнэлэг, лаборатори, 21 бүжгийн студи орсон. apply хийгээгүй.
+- Rollback хийх арга: 04b148e руу буцаах (санд өөрчлөлт ороогүй).
+
 ### 2026-12-19 — Overture: үндсэн санд import хийгдсэн; үлдсэн давхардал, ангиллын засвар, CLEANUP горим
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
