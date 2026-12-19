@@ -16,6 +16,15 @@
 
 ---
 
+### 2026-12-19 — Шинэ ангилал: PC тоглоом, караоке (fun)
+- Хэн: Claude Code
+- Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: CATEGORIES-д `fun`; import-osm amenity internet_cafe/karaoke_box, leisure amusement_arcade/bowling_alley/escape_game/adult_gaming_centre, sport billiards/bowling, нэрэндээ "karaoke/караоке" агуулсан бүх газар (OSM-д ихэвчлэн bar гэж бүртгэгддэг) → fun; дэд төрөл: караоке, PC, боулинг, биллиард; "pc", "pk" бүтэн үгээр; web tile "🎮 PC, караоке", chat санал.
+- Яагаад: эзэмшигч "pc karaoke байхгүй байна" (2026-12-19).
+- Анхаар: компьютер дээр `ONLY=places import-osm.js` дахин ажиллуулна; нэрээр нь караоке болсон газар bar-аас fun руу шилжинэ.
+- Шалгасан: E2E 61/61.
+- Rollback хийх арга: commit-ийг `git revert`; дахин импортлоход ангилал буцна.
+
 ### 2026-12-19 — "Ухаалаг цаг", "бугуйн цаг" барааны түлхүүр
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`

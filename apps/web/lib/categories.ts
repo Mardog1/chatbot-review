@@ -1,4 +1,4 @@
-export type Category = "food" | "cafe" | "fuel" | "beauty" | "cinema" | "shop" | "pharmacy" | "gym" | "bar" | "health" | "auto" | "bank" | "service";
+export type Category = "food" | "cafe" | "fuel" | "beauty" | "cinema" | "shop" | "pharmacy" | "gym" | "bar" | "health" | "auto" | "bank" | "service" | "fun";
 
 export const CATEGORIES: { id: Category; label: string; emoji: string; tint: string }[] = [
   { id: "food", label: "Хоол", emoji: "🍜", tint: "from-orange-100 to-amber-50 text-orange-900" },
@@ -14,6 +14,7 @@ export const CATEGORIES: { id: Category; label: string; emoji: string; tint: str
   { id: "auto", label: "Авто", emoji: "🚗", tint: "from-slate-200 to-zinc-50 text-slate-900" },
   { id: "bank", label: "Банк, ATM", emoji: "🏦", tint: "from-blue-100 to-indigo-50 text-blue-900" },
   { id: "service", label: "Үйлчилгээ", emoji: "🧺", tint: "from-teal-100 to-cyan-50 text-teal-900" },
+  { id: "fun", label: "PC, караоке", emoji: "🎮", tint: "from-fuchsia-100 to-pink-50 text-fuchsia-900" },
 ];
 
 export const categoryMeta = (id: string) => CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[0]!;

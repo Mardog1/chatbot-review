@@ -21,6 +21,9 @@ const QUERY = `[out:json][timeout:120];
   nwr["amenity"="atm"](${BBOX});
   nwr["shop"~"^(hairdresser|massage|car_repair|car_parts|tyres|laundry|dry_cleaning|tailor|shoe_repair|copyshop|photo|optician|mobile_phone|computer|electronics)$"]["name"](${BBOX});
   nwr["craft"~"^(shoemaker|tailor|key_cutter|photographer)$"]["name"](${BBOX});
+  nwr["amenity"~"^(internet_cafe|karaoke_box)$"]["name"](${BBOX});
+  nwr["leisure"~"^(amusement_arcade|bowling_alley|escape_game|adult_gaming_centre)$"]["name"](${BBOX});
+  nwr["name"~"(karaoke|караоке|Караоке|Karaoke|KARAOKE)"](${BBOX});
 );
 out center tags;`;
 
@@ -69,7 +72,14 @@ interface El {
   tags?: Record<string, string>;
 }
 
+/** Нэрээр нь тодорхой: караоке нь OSM-д ихэвчлэн bar/nightclub гэж бүртгэгдсэн. */
+const isKaraoke = (t: Record<string, string>) => /karaoke|караоке/i.test(`${t.name ?? ""} ${t["name:mn"] ?? ""}`);
+
 function categoryOf(t: Record<string, string>): Category | null {
+  if (isKaraoke(t)) return "fun";
+  if (t.amenity === "internet_cafe" || t.amenity === "karaoke_box") return "fun";
+  if (["amusement_arcade", "bowling_alley", "escape_game", "adult_gaming_centre"].includes(t.leisure ?? "")) return "fun";
+  if (t.sport === "billiards" || t.sport === "bowling") return "fun";
   switch (t.amenity) {
     case "restaurant":
     case "fast_food":
@@ -179,7 +189,7 @@ async function main() {
       lng,
       address: addressOf(t),
       attribution: "© OpenStreetMap contributors (ODbL)",
-      kind: t.amenity ?? t.shop ?? t.leisure ?? t.craft ?? null,
+      kind: isKaraoke(t) ? "karaoke_box" : t.sport === "billiards" ? "billiards" : (t.amenity ?? t.shop ?? t.leisure ?? t.craft ?? null),
       openingHours: t.opening_hours ?? null,
     });
     saved++;

@@ -144,3 +144,26 @@ test("24 цагийн газар: \"24 цагийн эмийн сан\", \"Шө�
   await expect(lastBot(page)).toHaveAttribute("data-source", "rules");
   await expect(lastBot(page).getByRole("button", { name: "⭐ Бараанд review үлдээх" })).toHaveCount(0);
 });
+
+test("PC тоглоом, караоке: chat бэлэн дүрмээр олно, нүүр хуудсанд ангилал бий", async ({ page, context }) => {
+  const point = randomUbPoint();
+  const n = Date.now();
+  const at = (d: number) => ({ lat: point.latitude + d, lng: point.longitude });
+  await page.request.post("/api/dev/places", { data: { sourceId: `pc-${n}`, name: `E2E PC Game ${n}`, category: "fun", kind: "internet_cafe", ...at(0.003) } });
+  await page.request.post("/api/dev/places", { data: { sourceId: `kr-${n}`, name: `E2E Караоке ${n}`, category: "fun", kind: "karaoke_box", ...at(0.004) } });
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(point);
+  await signUp(page.request, "PC");
+  await page.goto("/chat");
+  for (const [q, first] of [
+    ["Ойрхон PC", `E2E PC Game ${n}`],
+    ["karaoke haana bna", `E2E Караоке ${n}`],
+    ["Тоглоомын газар", `E2E PC Game ${n}`],
+  ] as const) {
+    await send(page, q);
+    await expect(lastBot(page), q).toHaveAttribute("data-source", "rules");
+    await expect(lastBot(page).getByTestId("place-card").first(), q).toContainText(first);
+  }
+  await page.goto("/");
+  await expect(page.getByText("PC, караоке", { exact: true }).first()).toBeVisible();
+});
