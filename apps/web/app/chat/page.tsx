@@ -8,8 +8,8 @@ import { PlaceCard } from "@/components/place-card";
 import { ProductCard } from "@/components/product-card";
 import { PlaceMap } from "@/components/place-map";
 import { ReviewSheet } from "@/components/review-sheet";
-import { ChatHistory } from "@/components/chat-history";
-import { loadArchive, pushArchive, saveArchive, type ArchivedChat } from "@/lib/chat-archive";
+import { ChatHistoryDrawer, ChatSidebar } from "@/components/chat-history";
+import { chatTitle, loadArchive, pushArchive, saveArchive, type ArchivedChat } from "@/lib/chat-archive";
 import { Shell } from "@/components/shell";
 import { useAuth } from "@/lib/auth";
 import { CHAT_TTL_MS, distanceM, MOVED_M, RECONFIRM_MS } from "@/lib/limits";
@@ -429,41 +429,46 @@ export default function ChatPage() {
     const el = document.scrollingElement;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [msgs, busy, chips.length]);
+  // Компьютерийн баруун самбарт сүүлд санал болгосон газрууд зураг дээр.
+  const lastPlaces = [...msgs].reverse().flatMap((m) => m.parts ?? []).find((p): p is Extract<Part, { kind: "places" }> => p.kind === "places")?.items ?? [];
   if (loading || !me) return <Shell><p className="mt-20 text-center text-zinc-400">Ачаалж байна…</p></Shell>;
 
   return (
-    <Shell>
-      <div className="flex min-h-[calc(100dvh-12rem)] flex-col">
+    <Shell
+      sidebar={<ChatSidebar list={archive} onOpen={openArchived} onDelete={deleteArchived} onNew={() => setAskNew(true)} canNew={started && !busy} />}
+      aside={<ChatAside places={lastPlaces} me={loc} />}
+    >
+      <div className="flex min-h-[calc(100dvh-12rem)] flex-col xl:min-h-dvh">
+        {/* Chat-ын толгой: гарчиг ба "Өмнөх chat", "Шинэ chat" товч үргэлж харагдана (гүйлгэсэн ч). */}
+        <div data-testid="chat-header" className="sticky top-[65px] z-10 -mx-4 flex items-center gap-2 border-b border-zinc-200 bg-white/95 px-4 py-2 backdrop-blur xl:top-0 xl:-mx-8 xl:px-8 xl:py-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-display text-sm font-extrabold xl:text-base">{started ? chatTitle(msgs) : "Шинэ chat"}</p>
+            <p className="truncate text-[11px] text-zinc-500 xl:text-xs">Ойрхон бот<span className="hidden sm:inline"> · бусдын review-д тулгуурлана</span></p>
+          </div>
+          <button
+            type="button"
+            data-testid="chat-history-open"
+            onClick={() => setHistOpen(true)}
+            disabled={busy}
+            aria-label="Өмнөх chat"
+            className="flex h-10 items-center gap-1 rounded-full bg-white/80 px-3 text-xs font-bold text-zinc-600 shadow-sm transition hover:text-brand disabled:opacity-40 xl:hidden"
+          >
+            🕘<span>{archive.length}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="new-chat"
+            onClick={() => setAskNew(true)}
+            disabled={busy || !started}
+            className="flex h-10 items-center gap-1 rounded-full bg-ink px-3.5 text-xs font-bold text-white shadow-sm transition hover:bg-brand disabled:opacity-40 xl:hidden"
+          >
+            + Шинэ chat
+          </button>
+        </div>
         <div className="mt-3">
           <LocationChip />
         </div>
-        <ChatHistory list={archive} open={histOpen} onClose={() => setHistOpen(false)} onOpen={openArchived} onDelete={deleteArchived} />
-        {(started || archive.length > 0) && (
-          <div className="mt-2 flex justify-center gap-1">
-            {archive.length > 0 && (
-              <button
-                type="button"
-                data-testid="chat-history-open"
-                onClick={() => setHistOpen(true)}
-                disabled={busy}
-                className="rounded-full px-3 py-1 text-xs font-bold text-zinc-500 hover:bg-white/80 hover:text-brand disabled:opacity-40 xl:hidden"
-              >
-                🕘 Өмнөх chat ({archive.length})
-              </button>
-            )}
-            {started && (
-              <button
-                type="button"
-                data-testid="new-chat"
-                onClick={() => setAskNew(true)}
-                disabled={busy}
-                className="rounded-full px-3 py-1 text-xs font-bold text-zinc-500 hover:bg-white/80 hover:text-brand disabled:opacity-40"
-              >
-                ✨ Шинэ chat
-              </button>
-            )}
-          </div>
-        )}
+        <ChatHistoryDrawer list={archive} open={histOpen} onClose={() => setHistOpen(false)} onOpen={openArchived} onDelete={deleteArchived} />
         {askNew && (
           <div className="fixed inset-0 z-[70] grid place-items-center p-4" role="dialog" aria-modal="true" aria-labelledby="new-chat-title">
             <button type="button" aria-label="Болих" onClick={() => setAskNew(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
@@ -593,7 +598,7 @@ export default function ChatPage() {
           <div ref={endRef} />
         </div>
 
-        <div className="sticky bottom-24 mt-4">
+        <div className="sticky bottom-24 mt-4 xl:bottom-4">
         {awayFromBottom && (
           <button
             type="button"
@@ -712,6 +717,28 @@ function ChatPlaces({
         {map ? "Зургийг хаах" : "🗺️ Зураг дээр харах"}
       </button>
       {map && <PlaceMap places={items} me={me} height={240} from="chat" />}
+    </div>
+  );
+}
+
+/** Компьютер (xl+): баруун самбар — сүүлд санал болгосон газрууд зураг дээр (дизайны дагуу). */
+function ChatAside({ places, me }: { places: Place[]; me: { lat: number; lng: number } | null }) {
+  return (
+    <div data-testid="chat-aside" className="flex flex-col gap-3 p-5">
+      <h2 className="font-display text-base font-extrabold">Газрын зураг</h2>
+      {places.length ? (
+        <>
+          <PlaceMap places={places} me={me} height={320} from="chat" />
+          <ul className="space-y-1.5">
+            {places.slice(0, 5).map((p) => (
+              <li key={p.id} className="truncate text-sm text-zinc-600">📍 {p.name}</li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="rounded-2xl bg-zinc-100 p-4 text-sm leading-relaxed text-zinc-600">Chat-аар санал болгосон газрууд энд зураг дээр харагдана.</p>
+      )}
+      <p className="text-xs text-zinc-500">© OpenStreetMap contributors</p>
     </div>
   );
 }

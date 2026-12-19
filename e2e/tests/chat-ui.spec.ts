@@ -261,3 +261,27 @@ test("өмнөх chat: ижил урттай хоёр chat-ыг сольж нэ�
   await expect(items).toHaveCount(1);
   await expect(items).toContainText("Ойрхон эмийн сан");
 });
+
+test("компьютер: дизайны дагуу зүүн цэс (Шинэ chat, сүүлийн chat-ууд), баруун талд газрын зураг", async ({ page, context }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const point = randomUbPoint();
+  await seedPlace(page.request, { name: `E2E Desk кофе ${Date.now()}`, category: "cafe", ...point });
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(point);
+  await signUp(page.request, "Desk");
+  await page.goto("/chat");
+  const side = page.getByTestId("chat-sidebar");
+  await expect(side).toBeVisible();
+  await expect(page.getByTestId("new-chat")).toBeHidden();
+  await expect(side.getByTestId("new-chat-side")).toBeDisabled();
+
+  await send(page, "Ойрхон кофе шоп");
+  await expect(lastBot(page).getByTestId("place-card").first()).toBeVisible();
+  await expect(page.getByTestId("chat-header")).toContainText("Ойрхон кофе шоп");
+  await expect(page.getByTestId("chat-aside").getByText(/E2E Desk кофе/).first()).toBeVisible();
+  await side.getByTestId("new-chat-side").click();
+  await page.getByTestId("new-chat-keep").click();
+  await expect(side.getByTestId("chat-history-item")).toHaveCount(1);
+  await side.getByTestId("chat-history-item").getByRole("button").first().click();
+  await expect(page.getByTestId("user-msg")).toHaveText(["Ойрхон кофе шоп"]);
+});
