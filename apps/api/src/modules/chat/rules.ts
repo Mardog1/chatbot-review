@@ -10,7 +10,7 @@ export async function answerByRules(
   emit: (e: ChatEvent) => void,
 ): Promise<boolean> {
   const category = detectCategory(text);
-  if (wants24h(text)) return answer24h(category, location, search, emit);
+  if (wants24h(text)) return answer24h(category, category ? detectSubtype(text, category) ?? undefined : undefined, location, search, emit);
   if (!category) return false;
   const sort = wantsRating(text) ? "rating" : "distance";
   const subtype = detectSubtype(text, category) ?? undefined;
@@ -43,9 +43,10 @@ export async function answerByRules(
 }
 
 /** 24 цагийн газар: ангилалтай бол тэр ангиллаас, үгүй бол бүх ангиллаас. Олдохгүй бол шударгаар хэлнэ. */
-async function answer24h(category: ReturnType<typeof detectCategory>, location: Location, search: SearchPlaces, emit: (e: ChatEvent) => void) {
+async function answer24h(category: ReturnType<typeof detectCategory>, subtype: { kinds: string[]; names: string[] } | undefined, location: Location, search: SearchPlaces, emit: (e: ChatEvent) => void) {
   const label = category ? CATEGORY_LABEL[category] : "газар";
-  const items = await search({ location, category: category ?? undefined, open24: true, sort: "distance", limit: 5 });
+  // "24 цагийн PC": дэд төрөлтэй бол зөвхөн тэр төрлөөс (караоке холилдохгүй).
+  const items = await search({ location, category: category ?? undefined, subtype, open24: true, sort: "distance", limit: 5 });
   emit({ t: "meta", source: "rules", reason: "open24" });
   if (!items.length) {
     emit({
@@ -53,7 +54,7 @@ async function answer24h(category: ReturnType<typeof detectCategory>, location: 
       v: `Ойролцоо 24 цаг ажилладаг ${label} манай мэдээлэлд алга 😕 Ажиллах цаг бүртгэгдсэн газар цөөн байна. Мэдэх газар байвал review-д бичээрэй.`,
     });
     if (category) {
-      const near = await search({ location, category, sort: "distance", limit: 3 });
+      const near = await search({ location, category, subtype, sort: "distance", limit: 3 });
       if (near.length) {
         emit({ t: "text", v: `Хамгийн ойрхон ${label} (цагийг нь урьдчилан шалгаарай):` });
         emit({ t: "places", items: near });

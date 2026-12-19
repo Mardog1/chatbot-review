@@ -164,6 +164,10 @@ test("PC тоглоом, караоке: chat бэлэн дүрмээр олно
     await expect(lastBot(page), q).toHaveAttribute("data-source", "rules");
     await expect(lastBot(page).getByTestId("place-card").first(), q).toContainText(first);
   }
+  // "24 цагийн PC": караоке холилдохгүй
+  await page.request.post("/api/dev/places", { data: { sourceId: `kr24-${n}`, name: `E2E Караоке 24 ${n}`, category: "fun", kind: "karaoke_box", openingHours: "24/7", ...at(0.001) } });
+  await send(page, "24 цагийн PC");
+  await expect(lastBot(page).getByTestId("place-card").filter({ hasText: `E2E Караоке 24 ${n}` })).toHaveCount(0);
   await page.goto("/");
   await expect(page.getByText("PC, караоке", { exact: true }).first()).toBeVisible();
 });

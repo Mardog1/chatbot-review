@@ -73,7 +73,7 @@ interface El {
 }
 
 /** Нэрээр нь тодорхой: караоке нь OSM-д ихэвчлэн bar/nightclub гэж бүртгэгдсэн. */
-const isKaraoke = (t: Record<string, string>) => /karaoke|караоке/i.test(`${t.name ?? ""} ${t["name:mn"] ?? ""}`);
+const isKaraoke = (t: Record<string, string>) => /karaoke|карао?кэ|караоке/i.test(`${t.name ?? ""} ${t["name:mn"] ?? ""}`);
 
 function categoryOf(t: Record<string, string>): Category | null {
   if (isKaraoke(t)) return "fun";

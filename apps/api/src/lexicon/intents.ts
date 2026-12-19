@@ -35,7 +35,7 @@ const CATEGORY_WORDS: Record<Category, string[]> = {
   auto: ["avto", "auto", "mashin", "car wash", "dugui", "selbeg", "shinomont", "motor"],
   bank: ["bank", "valyut", "valiut", "valut", "belen mongo", "mongo solih", "hansh"],
   service: ["himi tsever", "himi", "oyodol", "oedol", "gutal zasvar", "tulhuur", "shuudan", "post", "optik", "nud shil", "mal emneleg", "veterinar", "foto", "hevle", "huvila", "huvil", "copy", "ugaalgiin gazar", "laundry", "zasvar", "hims", "tseverleg"],
-  fun: ["karaoke", "karaok", "karaoka", "game", "geim", "gaming", "togloom", "pc tog", "internet kafe", "internet cafe", "bowling", "boling", "bouling", "biliard", "billiard", "escape", "eskeip", "arkad"],
+  fun: ["karaoke", "karaok", "karaoka", "game", "geim", "gaming", "togloom", "pc tog", "internet kafe", "internet cafe", "bowling", "boling", "bouling", "biliard", "billiard", "bilyard", "bilyiard", "escape", "eskeip", "arkad"],
 };
 
 /** Богино тул бүтэн үгээр л танина ("bar" нь "baraa"-тай давхцахгүйн тулд). */
@@ -80,10 +80,10 @@ const SUBTYPES: (Subtype & { keys: string[] })[] = [
   { category: "bank", keys: ["atm", "belen mongo", "belen"], kinds: ["atm"], names: ["atm", "атм"] },
   { category: "bank", keys: ["valyut", "valiut", "valut", "mongo solih", "hansh"], kinds: ["bureau_de_change"], names: ["валют", "exchange", "солилцоо"] },
   { category: "service", keys: ["himi", "hims", "tseverleg", "ugaalgiin", "laundry"], kinds: ["laundry", "dry_cleaning"], names: ["хими", "угаалгын", "laundry", "цэвэрлэгээ"] },
-  { category: "fun", keys: ["karaoke", "karaok", "karaoka"], kinds: ["karaoke_box"], names: ["karaoke", "караоке"] },
+  { category: "fun", keys: ["karaoke", "karaok", "karaoka", "karaoke"], kinds: ["karaoke_box"], names: ["karaoke", "караоке"] },
   { category: "fun", keys: ["pc", "pk", "game", "geim", "gaming", "internet"], kinds: ["internet_cafe"], names: ["pc", "game", "гейм", "тоглоом", "интернет"] },
   { category: "fun", keys: ["bowling", "boling", "bouling"], kinds: ["bowling_alley"], names: ["bowling", "боулинг"] },
-  { category: "fun", keys: ["biliard", "billiard"], kinds: ["billiards"], names: ["билльярд", "биллиард", "billiard"] },
+  { category: "fun", keys: ["biliard", "billiard", "bilyard", "bilyiard"], kinds: ["billiards"], names: ["билльярд", "биллиард", "бильярд", "billiard"] },
   { category: "service", keys: ["oyodol", "oedol", "tailor"], kinds: ["tailor"], names: ["оёдол", "tailor"] },
   { category: "service", keys: ["shuudan", "post"], kinds: ["post_office"], names: ["шуудан", "post"] },
   { category: "service", keys: ["optik", "nud shil"], kinds: ["optician"], names: ["оптик", "нүдний шил"] },
