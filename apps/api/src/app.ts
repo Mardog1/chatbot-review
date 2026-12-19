@@ -17,6 +17,7 @@ import type { SearchPlaces, SearchProducts } from "./modules/chat/types.js";
 import { placesRoutes } from "./modules/places/routes.js";
 import { catalogRoutes } from "./modules/catalog/routes.js";
 import { createCatalogService } from "./modules/catalog/service.js";
+import { productCategory, type ProductCategory } from "./lexicon/products.js";
 import { createAreasService } from "./modules/places/areas.js";
 import { createPlacesService } from "./modules/places/service.js";
 import { reviewsRoutes } from "./modules/reviews/routes.js";
@@ -161,23 +162,38 @@ export async function buildApp(config: Config) {
     return items.slice(0, limit);
   };
   // Зөвхөн review-тэй барааг, үнэлгээгээр эрэмбэлж, хэдэн бодит сэтгэгдэлтэй нь буцаана.
-  const searchProducts: SearchProducts = async ({ category, query, limit = 5 }) => {
-    const found = await catalog.search({ category, q: query, limit: 100 });
+  const ratedProducts = async (category: ProductCategory | undefined, q: string | undefined) => {
+    const found = await catalog.search({ category, q, limit: 100 });
     const stats = await reviews.stats(found.map((p) => p.id));
-    const rated = found
+    return found
       .filter((p) => stats.has(p.id))
-      .sort((a, b) => stats.get(b.id)!.avg - stats.get(a.id)!.avg || stats.get(b.id)!.count - stats.get(a.id)!.count)
-      .slice(0, limit);
+      .map((p) => ({ ...p, rating: stats.get(p.id)! }))
+      .sort((a, b) => b.rating.avg - a.rating.avg || b.rating.count - a.rating.count);
+  };
+  // Claude "нүүрний тос" гэх мэт ерөнхий төрлийн үгийг query-д өгдөг: нэрээр олдохгүй бол
+  // ангиллаар (өгсөн эсвэл query-оос таньсан) дахин хайна (INCIDENTS 2026-12-19).
+  const searchProducts: SearchProducts = async ({ category, query, limit = 5 }) => {
+    let rated = await ratedProducts(category, query?.trim() || undefined);
+    if (!rated.length && query?.trim()) {
+      const cat = category ?? productCategory(query) ?? undefined;
+      if (cat) rated = await ratedProducts(cat, undefined);
+    }
+    rated = rated.slice(0, limit);
     return Promise.all(
       rated.map(async (p) => ({
         ...p,
-        rating: stats.get(p.id) ?? null,
         reviews: (await reviews.feed({ placeId: p.id, limit: 3 })).map((r) => ({ rating: r.rating, body: r.body.slice(0, 200) })),
       })),
     );
   };
   const assistant = config.ANTHROPIC_API_KEY ? createAssistant({ apiKey: config.ANTHROPIC_API_KEY, model: config.CLAUDE_MODEL }) : null;
   if (!assistant) app.log.warn("ANTHROPIC_API_KEY алга: chat зөвхөн Gate + дүрмээр хариулна.");
+  // Зөвхөн E2E тестэд: Claude-ийн search_products хэрэгслийн функцийг шууд шалгах.
+  if (config.E2E_SEED)
+    app.get("/dev/search-products", async (req) => {
+      const q = req.query as { q?: string; category?: ProductCategory };
+      return { items: await searchProducts({ query: q.q, category: q.category }) };
+    });
   await app.register(chatRoutes, { redis, search, resolveArea: (spans) => areas.resolve(spans), searchProducts, assistant, perMinute: config.CHAT_PER_MIN, llmPerDay: config.CHAT_LLM_PER_DAY });
 
   app.addHook("onClose", async () => {

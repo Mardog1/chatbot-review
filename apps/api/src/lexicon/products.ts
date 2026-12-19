@@ -27,7 +27,9 @@ const CATEGORY_WORDS: Record<Exclude<ProductCategory, "other">, string[]> = {
 };
 
 /** Бараа гэдгийг шууд хэлсэн үгс. */
-const PRODUCT_MARKERS = ["baraa", "buteegdehuun", "product", "brend", "brand", "model", "avah uu", "avah", "hudaldaj avah"];
+const PRODUCT_MARKERS = ["baraa", "buteegdehuun", "product", "brend", "brand", "model"];
+/** "авах" нь бараа ч, газар ч байж болно ("бензин хаанаас авах"): газрын тэмдэг байвал газар. */
+const BUY_WORDS = ["avah", "hudaldaj avah"];
 /** Газар хайж байгаагийн тэмдэг: эдгээр байвал газрын асуулт гэж үзнэ. */
 const PLACE_MARKERS = ["delguur", "salon", "gazar", "haana", "hana", "oir", "oirhon", "zah", "tov", "lombard", "aptek", "emiin san"];
 const REVIEW_WORDS = ["revi", "revyu", "rivyu", "unelgee ogoh", "unelgee ugu", "unel", "setgegdel", "sanal hus"];
@@ -59,12 +61,13 @@ export function productCategory(text: string): ProductCategory | null {
 export function detectProductIntent(text: string): ProductIntent | null {
   const s = skeleton(text);
   const ws = s.split(" ").filter(Boolean);
-  const marker = has(s, ws, PRODUCT_MARKERS);
+  const strong = has(s, ws, PRODUCT_MARKERS);
+  const marker = strong || has(s, ws, BUY_WORDS);
   const category = productCategory(text);
   const review = has(s, ws, REVIEW_WORDS) && (has(s, ws, REVIEW_ACTION) || marker);
   const howto = has(s, ws, HOWTO);
   const advice = has(s, ws, ADVICE);
-  const placeLike = has(s, ws, PLACE_MARKERS) && !marker;
+  const placeLike = has(s, ws, PLACE_MARKERS) && !strong;
   if (placeLike) return null;
   if (marker || (category && (advice || review || ws.length >= 3))) return { category: category ?? null, review, howto, advice };
   return null;

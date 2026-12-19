@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — Барааны chat: ангиллаар хайх, "хаанаас авах" газрын асуулт, review цонх утсанд багтах
+- Хэн: Claude Code
+- Commit / PR: энэ commit (0b0ee32-ийн дараах), PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `app.ts` searchProducts нэрээр олдохгүй бол ангиллаар (өгсөн эсвэл query-оос таньсан) дахин хайна; E2E-д зориулсан `GET /dev/search-products` (зөвхөн `E2E_SEED`); `lexicon/products.ts` "авах"-ыг хүчтэй барааны тэмдгээс салгав, газрын тэмдэгтэй ("хаанаас") бол газрын асуулт; `assistant.ts` query-д төрлийн үг бүү бич, зөвхөн асуусан төрлийн барааг дурд; `review-sheet.tsx` max-h 92dvh + гүйлгэх.
+- Яагаад: эзэмшигчийн компьютер дээрх шалгалтаар (Claude-тай) 3 алдаа илэрсэн, INCIDENTS 2026-12-19 "Барааны review олдохгүй" харна уу.
+- Шалгасан: E2E 53/53 (шинэ 3 тест: search_products "нүүрний тос"/"nuurnii tos", "Бензин/Эм хаанаас авах вэ" дүрмээр ба барааны товчгүй, 360x640 дэлгэцэнд review цонх багтана).
+- Rollback хийх арга: энэ commit-ийг `git revert`; migration байхгүй.
+
 ### 2026-12-19 — Бараа бүтээгдэхүүн: каталог, review, chat-д санал ба заавар
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1

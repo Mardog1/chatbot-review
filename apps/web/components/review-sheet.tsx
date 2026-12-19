@@ -79,7 +79,7 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone }: Pro
         aria-label="Review үлдээх"
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
-        className="animate-fade-up w-full max-w-md rounded-t-[2rem] bg-white p-6 shadow-2xl sm:rounded-[2rem]"
+        className="animate-fade-up max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[2rem] bg-white p-6 shadow-2xl sm:rounded-[2rem]"
       >
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-zinc-200 sm:hidden" />
         <div className="flex items-center gap-3">

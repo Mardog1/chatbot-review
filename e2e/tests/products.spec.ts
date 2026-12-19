@@ -82,3 +82,43 @@ test("chat: барааны санал хоосон үед review зохиохг�
   await expect(lastBot(page)).toContainText(/review үлдээгээгүй|үнэлгээгээр/);
   await expect(lastBot(page).getByRole("button", { name: "⭐ Бараанд review үлдээх" })).toBeVisible();
 });
+
+test("search_products хэрэгсэл: \"нүүрний тос\" гэх мэт төрлийн үгээр хайхад ангиллаар олно", async ({ request }) => {
+  const { token } = await signUp(request, "Хайлт");
+  const auth = { authorization: `Bearer ${token}`, ...CSRF };
+  const name = `Туршилтын чийгшүүлэх ${Date.now()}`;
+  const p = await request.post("/api/products", { headers: auth, data: { name, brand: "TestBrand", category: "skincare" } });
+  const id = (await p.json()).id as string;
+  await request.post("/api/reviews", { headers: auth, data: { productId: id, rating: 5, body: "Хуурай арьсанд маш сайн шингэдэг", consent: true } });
+  for (const q of ["нүүрний тос", "nuurnii tos"]) {
+    const r = await (await request.get(`/api/dev/search-products?q=${encodeURIComponent(q)}`)).json();
+    expect(r.items.map((x: { id: string }) => x.id), q).toContain(id);
+  }
+  // Нэр/брэндээр хайлт хэвээр ажиллана
+  const byBrand = await (await request.get("/api/dev/search-products?q=TestBrand")).json();
+  expect(byBrand.items.map((x: { id: string }) => x.id)).toContain(id);
+});
+
+test("chat: \"Бензин хаанаас авах вэ\" бол газрын асуулт, бэлэн дүрмээр, барааны товчгүй", async ({ page }) => {
+  await signUp(page.request, "Бензин");
+  await page.goto("/chat");
+  for (const q of ["Бензин хаанаас авах вэ", "Эм хаанаас авах вэ"]) {
+    await send(page, q);
+    await expect(lastBot(page)).toHaveAttribute("data-source", "rules");
+    await expect(lastBot(page).getByRole("button", { name: "⭐ Бараанд review үлдээх" })).toHaveCount(0);
+  }
+});
+
+test("барааны review цонх жижиг утасны дэлгэцэнд багтаж, гүйлгэж болно", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await signUp(page.request, "Жижиг");
+  await page.goto("/chat");
+  await send(page, "Барааны review яаж хийх вэ?");
+  await lastBot(page).getByRole("button", { name: "⭐ Бараанд review үлдээх" }).click();
+  const dialog = page.getByRole("dialog", { name: "Review үлдээх" });
+  await expect(dialog.getByLabel("Барааны нэр")).toBeVisible();
+  // fade-up хөдөлгөөн дуусахыг хүлээнэ
+  await expect.poll(async () => { const b = (await dialog.boundingBox())!; return b.y >= 0 && b.y + b.height <= 641; }).toBe(true);
+  await dialog.getByRole("button", { name: "Нийтлэх" }).scrollIntoViewIfNeeded();
+  await expect(dialog.getByRole("button", { name: "Нийтлэх" })).toBeInViewport();
+});
