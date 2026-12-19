@@ -110,3 +110,27 @@ test("community: нэвтэрсэн хэрэглэгч upvote хийж, буца
   await page.getByRole("button", { name: "Кофе" }).click();
   await expect(page.getByRole("tab", { name: "Газрууд" })).toHaveAttribute("aria-selected", "true");
 });
+
+test("chat: шинэ хариу бичих талбарын ард нуугдахгүй (утасны дэлгэц)", async ({ page, context }) => {
+  const point = randomUbPoint();
+  for (let i = 0; i < 4; i++)
+    await seedPlace(page.request, { name: `E2E Дэлгэц Кофе ${i} ${Date.now()}`, category: "cafe", latitude: point.latitude + 0.0005 * i, longitude: point.longitude });
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(point);
+  await signUp(page.request, "Дэлгэц");
+  await page.goto("/chat");
+  for (const q of ["Ойрхон кофе шоп", "Ойрхон кофе шоп"]) {
+    await send(page, q);
+    await expect(lastBot(page).getByTestId("place-card").first()).toBeVisible();
+  }
+  const bar = page.getByTestId("chat-input");
+  await expect
+    .poll(async () => {
+      const last = (await lastBot(page).boundingBox())!;
+      const input = (await bar.boundingBox())!;
+      const sugg = await page.getByTestId("chat-suggestions").boundingBox();
+      const top = Math.min(input.y, sugg?.y ?? Infinity);
+      return last.y + last.height <= top + 1;
+    })
+    .toBe(true);
+});

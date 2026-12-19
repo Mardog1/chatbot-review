@@ -128,9 +128,6 @@ export default function ChatPage() {
     return () => clearInterval(t);
   }, [storeKey]);
 
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [msgs]);
 
   useEffect(() => {
     if (!toast) return;
@@ -349,6 +346,12 @@ export default function ChatPage() {
   const lastUser = [...msgs].reverse().find((m) => m.role === "user" && !m.text.startsWith("📍") && m.text !== "Тийм" && m.text !== "Үгүй");
   // Бичиж байвал таарах санал, ярилцаж эхэлсэн бол дараагийн алхам, эс бөгөөс (hero-д) цагт тохирсон жишээ.
   const chips = input.trim() ? completeChips(input) : started ? followUpChips(lastUser?.text ?? null, tick) : [];
+  // Хуудсыг хамгийн доош гүйлгэнэ: chat-ын талбар (sticky) мессеж дээр давхцахгүй, сүүлийн хариу түүний дээр харагдана.
+  // endRef.scrollIntoView нь сүүлийн мессежийг дэлгэцийн ёроолд, талбарын ард тавьдаг байсан (INCIDENTS 2026-12-19).
+  useEffect(() => {
+    const el = document.scrollingElement;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [msgs, busy, chips.length]);
   if (loading || !me) return <Shell><p className="mt-20 text-center text-zinc-400">Ачаалж байна…</p></Shell>;
 
   return (
