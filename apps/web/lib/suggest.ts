@@ -20,7 +20,7 @@ export function skeleton(input: string): string {
     .trim();
 }
 
-type Cat = "food" | "cafe" | "fuel" | "beauty" | "cinema" | "shop" | "pharmacy" | "gym" | "bar" | "health" | "auto" | "bank" | "service" | "fun" | "place" | "product";
+type Cat = "food" | "cafe" | "fuel" | "beauty" | "cinema" | "shop" | "pharmacy" | "gym" | "bar" | "health" | "auto" | "bank" | "service" | "game" | "karaoke" | "place" | "product";
 interface Sug {
   text: string;
   cat: Cat;
@@ -48,8 +48,8 @@ const POOL: Sug[] = [
   { text: "24 цаг ажилладаг газрууд", cat: "shop", keys: ["24", "shon", "tsag"] },
   { text: "Ойрхон эмийн сан", cat: "pharmacy", keys: ["em", "emiin", "aptek", "pharmacy"] },
   { text: "Ойрхон фитнесс, gym", cat: "gym", keys: ["gym", "fitnes", "sport", "dasgal", "bieiin", "trenaj"] },
-  { text: "Ойрхон PC тоглоомын газар", cat: "fun", keys: ["pc", "game", "geim", "togloom", "internet"] },
-  { text: "Ойрхон караоке", cat: "fun", keys: ["karaok", "karaoke", "duu"], hours: [17, 24] },
+  { text: "Ойрхон PC тоглоомын газар", cat: "game", keys: ["pc", "game", "geim", "togloom", "internet"] },
+  { text: "Ойрхон караоке", cat: "karaoke", keys: ["karaok", "karaoke", "duu"], hours: [17, 24] },
   { text: "Ойрхон баар, паб", cat: "bar", keys: ["baar", "pab", "pub", "pivo", "beer", "klub"], hours: [17, 24] },
   { text: "Ойрхон эмнэлэг", cat: "health", keys: ["emneleg", "klinik", "emch", "hospital"] },
   { text: "Шүдний эмнэлэг", cat: "health", keys: ["shud", "dentist"] },
@@ -74,7 +74,7 @@ const POOL: Sug[] = [
   { text: "Байршил буруу байна", cat: "place", keys: ["bairsh", "buruu", "location", "bairlal"] },
 ];
 
-const EMOJI: Record<Cat, string> = { food: "🍜", cafe: "☕", fuel: "⛽", beauty: "💄", cinema: "🎬", shop: "🛒", pharmacy: "💊", gym: "🏋️", bar: "🍺", health: "🏥", auto: "🚗", bank: "🏦", service: "🧺", fun: "🎮", place: "📍", product: "🧴" };
+const EMOJI: Record<Cat, string> = { food: "🍜", cafe: "☕", fuel: "⛽", beauty: "💄", cinema: "🎬", shop: "🛒", pharmacy: "💊", gym: "🏋️", bar: "🍺", health: "🏥", auto: "🚗", bank: "🏦", service: "🧺", game: "🎮", karaoke: "🎤", place: "📍", product: "🧴" };
 const withEmoji = (s: Sug) => `${EMOJI[s.cat]} ${s.text}`;
 /** Харуулах chip-ийн текстээс илгээх текстийг гаргана. */
 export const chipText = (chip: string) => chip.slice(chip.indexOf(" ") + 1);
@@ -131,7 +131,7 @@ function catOf(text: string): Cat | null {
 
 const LABEL: Record<Exclude<Cat, "place">, string> = {
   product: "бараа",
-  food: "хоолны газар", cafe: "кофе шоп", fuel: "шатахуун", beauty: "гоо сайхны газар", cinema: "кино театр", shop: "дэлгүүр", pharmacy: "эмийн сан", gym: "фитнесс", bar: "баар", health: "эмнэлэг", auto: "авто үйлчилгээ", bank: "банк, ATM", service: "үйлчилгээний газар", fun: "PC тоглоом, караоке",
+  food: "хоолны газар", cafe: "кофе шоп", fuel: "шатахуун", beauty: "гоо сайхны газар", cinema: "кино театр", shop: "дэлгүүр", pharmacy: "эмийн сан", gym: "фитнесс", bar: "баар", health: "эмнэлэг", auto: "авто үйлчилгээ", bank: "банк, ATM", service: "үйлчилгээний газар", game: "PC тоглоомын газар", karaoke: "караоке",
 };
 
 /** Хариултын дараа: сүүлийн асуултын ангиллаар дараагийн алхам. */

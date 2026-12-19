@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — Ангилал "Бусад" товчоор дэлгэх; нэг ангилалд нэг төрөл (PC тоглоом, Караоке тусдаа)
+- Хэн: Claude Code
+- Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: migration `008_split_fun.sql` (fun → game / karaoke, kind-аар); CATEGORIES `game`, `karaoke`; import, lexicon, chat санал шинэчилсэн; web `PRIMARY_CATEGORIES` (Хоол, Кофе, Шатахуун, Дэлгүүр, Эмийн сан, Гоо сайхан, Кино) + "Бусад +N" товч, утсан дээр 4 баганат grid (хажуу тийш гүйлгэхгүй), сонгосон ангилал хураасан ч харагдана; "Банк, ATM" → "Банк". E2E helper: санамсаргүй нэр 6 үе (тестийн бааз хуримтлагдахад давхцахгүй).
+- Яагаад: эзэмшигч "бусад гэж дараад extend хийж болдог болгох, 1 category-д 2 юм байж болохгүй" (2026-12-19).
+- Шалгасан: E2E 63/63.
+- Rollback хийх арга: commit-ийг `git revert`; migration 008-г буцаах бол `UPDATE places.places SET category='fun' WHERE category IN ('game','karaoke')` + fun-г код руу буцаах.
+
 ### 2026-12-19 — "24 цагийн PC" дэд төрөл, караокэ, бильярд, дотоод ангиллын нэр
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`

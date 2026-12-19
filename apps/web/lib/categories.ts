@@ -1,4 +1,4 @@
-export type Category = "food" | "cafe" | "fuel" | "beauty" | "cinema" | "shop" | "pharmacy" | "gym" | "bar" | "health" | "auto" | "bank" | "service" | "fun";
+export type Category = "food" | "cafe" | "fuel" | "beauty" | "cinema" | "shop" | "pharmacy" | "gym" | "bar" | "health" | "auto" | "bank" | "service" | "game" | "karaoke";
 
 export const CATEGORIES: { id: Category; label: string; emoji: string; tint: string }[] = [
   { id: "food", label: "Хоол", emoji: "🍜", tint: "from-orange-100 to-amber-50 text-orange-900" },
@@ -12,10 +12,14 @@ export const CATEGORIES: { id: Category; label: string; emoji: string; tint: str
   { id: "bar", label: "Баар", emoji: "🍺", tint: "from-yellow-100 to-amber-50 text-yellow-900" },
   { id: "health", label: "Эмнэлэг", emoji: "🏥", tint: "from-rose-100 to-red-50 text-rose-900" },
   { id: "auto", label: "Авто", emoji: "🚗", tint: "from-slate-200 to-zinc-50 text-slate-900" },
-  { id: "bank", label: "Банк, ATM", emoji: "🏦", tint: "from-blue-100 to-indigo-50 text-blue-900" },
+  { id: "bank", label: "Банк", emoji: "🏦", tint: "from-blue-100 to-indigo-50 text-blue-900" },
   { id: "service", label: "Үйлчилгээ", emoji: "🧺", tint: "from-teal-100 to-cyan-50 text-teal-900" },
-  { id: "fun", label: "PC, караоке", emoji: "🎮", tint: "from-fuchsia-100 to-pink-50 text-fuchsia-900" },
+  { id: "game", label: "PC тоглоом", emoji: "🎮", tint: "from-fuchsia-100 to-pink-50 text-fuchsia-900" },
+  { id: "karaoke", label: "Караоке", emoji: "🎤", tint: "from-purple-100 to-fuchsia-50 text-purple-900" },
 ];
+
+/** Нүүр хуудсанд шууд харагдах гол ангиллууд; бусад нь "Бусад" дотор. */
+export const PRIMARY_CATEGORIES: Category[] = ["food", "cafe", "fuel", "shop", "pharmacy", "beauty", "cinema"];
 
 export const categoryMeta = (id: string) => CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[0]!;
 

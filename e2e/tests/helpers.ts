@@ -60,7 +60,7 @@ const SYL: [string, string][] = [["ба", "ba"], ["ло", "lo"], ["ри", "ri"],
 /** Тест бүрт давтагдашгүй газрын нэр (кирилл ба латин хэлбэр). Жишээ: "Балориту" / "balori tu". */
 export function uniqueAreaWord(): { cyr: string; lat: string } {
   // Эхний үе тогтмол "Зу": санамсаргүй эхлэл ангиллын түлхүүр үгтэй ("gim..." → фитнесс) давхцахгүй.
-  const picks: [string, string][] = [["зу", "zu"], ...Array.from({ length: 4 }, () => SYL[Math.floor(Math.random() * SYL.length)]!)];
+  const picks: [string, string][] = [["зу", "zu"], ...Array.from({ length: 6 }, () => SYL[Math.floor(Math.random() * SYL.length)]!)];
   const cyr = picks.map((p) => p[0]).join("");
   return { cyr: cyr[0]!.toUpperCase() + cyr.slice(1), lat: picks.map((p) => p[1]).join("") };
 }

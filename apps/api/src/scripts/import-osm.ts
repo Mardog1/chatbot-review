@@ -76,10 +76,10 @@ interface El {
 const isKaraoke = (t: Record<string, string>) => /karaoke|карао?кэ|караоке/i.test(`${t.name ?? ""} ${t["name:mn"] ?? ""}`);
 
 function categoryOf(t: Record<string, string>): Category | null {
-  if (isKaraoke(t)) return "fun";
-  if (t.amenity === "internet_cafe" || t.amenity === "karaoke_box") return "fun";
-  if (["amusement_arcade", "bowling_alley", "escape_game", "adult_gaming_centre"].includes(t.leisure ?? "")) return "fun";
-  if (t.sport === "billiards" || t.sport === "bowling") return "fun";
+  if (isKaraoke(t) || t.amenity === "karaoke_box") return "karaoke";
+  if (t.amenity === "internet_cafe") return "game";
+  if (["amusement_arcade", "bowling_alley", "escape_game", "adult_gaming_centre"].includes(t.leisure ?? "")) return "game";
+  if (t.sport === "billiards" || t.sport === "bowling") return "game";
   switch (t.amenity) {
     case "restaurant":
     case "fast_food":

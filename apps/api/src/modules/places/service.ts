@@ -1,6 +1,6 @@
 import type { Db } from "../../db.js";
 
-export const CATEGORIES = ["food", "cafe", "fuel", "beauty", "cinema", "shop", "pharmacy", "gym", "bar", "health", "auto", "bank", "service", "fun"] as const;
+export const CATEGORIES = ["food", "cafe", "fuel", "beauty", "cinema", "shop", "pharmacy", "gym", "bar", "health", "auto", "bank", "service", "game", "karaoke"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export interface Place {

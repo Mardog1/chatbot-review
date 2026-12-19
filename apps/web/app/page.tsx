@@ -10,7 +10,7 @@ import { ReviewItem } from "@/components/review-item";
 import { Shell } from "@/components/shell";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { CATEGORIES, type Category } from "@/lib/categories";
+import { CATEGORIES, PRIMARY_CATEGORIES, type Category } from "@/lib/categories";
 import { useLocation } from "@/lib/location";
 import type { Place, Review } from "@/lib/types";
 
@@ -21,6 +21,7 @@ export default function Community() {
   const { me, token, loading } = useAuth();
   const [tab, setTab] = useState<Tab>("feed");
   const [category, setCategory] = useState<Category | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const [feed, setFeed] = useState<Review[] | null>(null);
   const [places, setPlaces] = useState<Place[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
@@ -83,8 +84,8 @@ export default function Community() {
         </div>
       </section>
 
-      <section className="no-scrollbar -mx-4 mt-4 grid auto-cols-[5.25rem] grid-flow-col grid-rows-2 gap-2 overflow-x-auto px-4 py-2 sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-7 sm:grid-rows-none sm:overflow-visible sm:px-0">
-        {CATEGORIES.map((c) => {
+      <section data-testid="category-tiles" className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-8">
+        {(showAll ? CATEGORIES : CATEGORIES.filter((c) => PRIMARY_CATEGORIES.includes(c.id) || c.id === category)).map((c) => {
           const active = category === c.id;
           return (
             <button
@@ -94,16 +95,26 @@ export default function Community() {
                 setTab("places");
               }}
               aria-pressed={active}
-              className={`relative flex flex-col items-center gap-1 rounded-3xl border-2 bg-gradient-to-br px-2 py-3 text-xs font-bold transition ${c.tint} ${
+              className={`relative flex flex-col items-center gap-1 rounded-3xl border-2 bg-gradient-to-br px-1 py-3 text-xs font-bold transition ${c.tint} ${
                 active ? "border-brand shadow-md shadow-teal-700/20" : "border-transparent hover:-translate-y-0.5"
               }`}
             >
               {active && <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-brand text-[10px] text-white">✓</span>}
               <span className="text-2xl">{c.emoji}</span>
-              <span className="whitespace-nowrap">{c.label}</span>
+              <span className="max-w-full truncate">{c.label}</span>
             </button>
           );
         })}
+        <button
+          type="button"
+          data-testid="more-categories"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((v) => !v)}
+          className="flex flex-col items-center gap-1 rounded-3xl border-2 border-dashed border-zinc-200 bg-white/70 px-1 py-3 text-xs font-bold text-zinc-600 transition hover:text-brand"
+        >
+          <span className="text-2xl">{showAll ? "⌃" : "⋯"}</span>
+          <span>{showAll ? "Хураах" : `Бусад +${CATEGORIES.length - PRIMARY_CATEGORIES.length}`}</span>
+        </button>
       </section>
 
       <div className="mt-6 flex gap-1 rounded-2xl bg-white/70 p-1 shadow-sm" role="tablist">

@@ -23,6 +23,7 @@ test("фитнесс, спорт заал: chat бэлэн дүрмээр ойр
   }
 
   await page.goto("/");
+  await page.getByTestId("more-categories").click();
   await expect(page.getByText("Фитнесс", { exact: true }).first()).toBeVisible();
 });
 
@@ -149,8 +150,8 @@ test("PC тоглоом, караоке: chat бэлэн дүрмээр олно
   const point = randomUbPoint();
   const n = Date.now();
   const at = (d: number) => ({ lat: point.latitude + d, lng: point.longitude });
-  await page.request.post("/api/dev/places", { data: { sourceId: `pc-${n}`, name: `E2E PC Game ${n}`, category: "fun", kind: "internet_cafe", ...at(0.003) } });
-  await page.request.post("/api/dev/places", { data: { sourceId: `kr-${n}`, name: `E2E Караоке ${n}`, category: "fun", kind: "karaoke_box", ...at(0.004) } });
+  await page.request.post("/api/dev/places", { data: { sourceId: `pc-${n}`, name: `E2E PC Game ${n}`, category: "game", kind: "internet_cafe", ...at(0.003) } });
+  await page.request.post("/api/dev/places", { data: { sourceId: `kr-${n}`, name: `E2E Караоке ${n}`, category: "karaoke", kind: "karaoke_box", ...at(0.004) } });
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation(point);
   await signUp(page.request, "PC");
@@ -165,9 +166,19 @@ test("PC тоглоом, караоке: chat бэлэн дүрмээр олно
     await expect(lastBot(page).getByTestId("place-card").first(), q).toContainText(first);
   }
   // "24 цагийн PC": караоке холилдохгүй
-  await page.request.post("/api/dev/places", { data: { sourceId: `kr24-${n}`, name: `E2E Караоке 24 ${n}`, category: "fun", kind: "karaoke_box", openingHours: "24/7", ...at(0.001) } });
+  await page.request.post("/api/dev/places", { data: { sourceId: `kr24-${n}`, name: `E2E Караоке 24 ${n}`, category: "karaoke", kind: "karaoke_box", openingHours: "24/7", ...at(0.001) } });
   await send(page, "24 цагийн PC");
   await expect(lastBot(page).getByTestId("place-card").filter({ hasText: `E2E Караоке 24 ${n}` })).toHaveCount(0);
   await page.goto("/");
-  await expect(page.getByText("PC, караоке", { exact: true }).first()).toBeVisible();
+  // Гол ангилал харагдана, бусад нь "Бусад" дарахад дэлгэгдэнэ.
+  const tiles = page.getByTestId("category-tiles");
+  await expect(tiles.getByText("Хоол", { exact: true })).toBeVisible();
+  await expect(tiles.getByText("Караоке", { exact: true })).toHaveCount(0);
+  await page.getByTestId("more-categories").click();
+  await expect(tiles.getByText("Караоке", { exact: true })).toBeVisible();
+  await expect(tiles.getByText("PC тоглоом", { exact: true })).toBeVisible();
+  await tiles.getByText("Караоке", { exact: true }).click();
+  await page.getByTestId("more-categories").click();
+  // Сонгосон ангилал хураасан ч харагдсаар байна.
+  await expect(tiles.getByText("Караоке", { exact: true })).toBeVisible();
 });
