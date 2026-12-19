@@ -48,3 +48,28 @@ test("chat API: Улаанбаатараас гадуурх байршилд а�
   expect(res.status()).toBe(200);
   expect(await res.text()).toContain("Улаанбаатараас гадна");
 });
+
+test("community: Улаанбаатараас гадуур байвал хотын төвөөс харуулж, тайлбарлана", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 49.48, longitude: 105.95 }); // Дархан орчим
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Газрууд" }).click();
+  await expect(page.getByTestId("location-chip")).toContainText("Улаанбаатараас гадна");
+  await expect(page.getByTestId("place-card").first()).toBeVisible();
+});
+
+test("байршил: хуудас дахин ачаалахад GPS байршил шинэчлэгдэнэ", async ({ page, context, request }) => {
+  const a = randomUbPoint();
+  const b = randomUbPoint();
+  const name = `E2E Reload ${Date.now()}`;
+  await seedPlace(request, { name, category: "cinema", ...b });
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(a);
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Газрууд" }).click();
+  await expect(page.getByTestId("location-chip")).toHaveAttribute("data-source", "gps");
+  await context.setGeolocation(b);
+  await page.reload();
+  await page.getByRole("button", { name: "Кино" }).click();
+  await expect(page.getByTestId("place-card").first()).toContainText(name);
+});

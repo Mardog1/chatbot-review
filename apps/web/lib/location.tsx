@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 
 export const UB_CENTER = { lat: 47.9186, lng: 106.9177 };
 
+export const inUb = (l: { lat: number; lng: number }) => l.lat >= 47.5 && l.lat <= 48.3 && l.lng >= 106.4 && l.lng <= 107.6;
+
 export interface Loc {
   lat: number;
   lng: number;
@@ -13,6 +15,9 @@ export interface Loc {
 
 interface LocationState {
   loc: Loc;
+  /** Хайлтад ашиглах цэг: Улаанбаатараас гадуур бол хотын төв (өгөгдөл одоогоор зөвхөн УБ). */
+  searchAt: { lat: number; lng: number };
+  outside: boolean;
   busy: boolean;
   error: string | null;
   /** GPS/browser-ээс байршил авна. Амжилттай бол Loc буцаана. */
@@ -88,11 +93,16 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    let saved: Loc | null = null;
     try {
-      const saved = sessionStorage.getItem(KEY);
-      if (saved) return setLoc(JSON.parse(saved) as Loc);
+      const raw = sessionStorage.getItem(KEY);
+      if (raw) {
+        saved = JSON.parse(raw) as Loc;
+        setLoc(saved);
+      }
     } catch {}
-    // Зөвшөөрөл өмнө нь өгсөн бол асуулгүйгээр авна.
+    // Гараар сонгосон байршлыг хүндэтгэнэ. Бусад үед зөвшөөрөл байвал асуулгүйгээр шинэчилнэ (өөр газар очсон байж болно).
+    if (saved?.source === "manual") return;
     navigator.permissions
       ?.query({ name: "geolocation" })
       .then((s) => {
@@ -101,7 +111,9 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, [locate]);
 
-  return <Ctx.Provider value={{ loc, busy, error, locate, setManual }}>{children}</Ctx.Provider>;
+  const outside = loc.source !== "default" && !inUb(loc);
+  const searchAt = outside ? UB_CENTER : { lat: loc.lat, lng: loc.lng };
+  return <Ctx.Provider value={{ loc, searchAt, outside, busy, error, locate, setManual }}>{children}</Ctx.Provider>;
 }
 
 export function useLocation(): LocationState {

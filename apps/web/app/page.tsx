@@ -25,7 +25,7 @@ export default function Community() {
   const [places, setPlaces] = useState<Place[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [view, setView] = useState<"list" | "map">("list");
-  const { loc } = useLocation();
+  const { loc, searchAt } = useLocation();
   const here = loc.source === "default" ? null : loc;
 
   const loadFeed = useCallback(
@@ -46,12 +46,12 @@ export default function Community() {
     if (tab !== "places") return;
     setPlaces(null);
     // Үргэлж зайгаар эрэмбэлнэ: байршил мэдэгдэхгүй бол хотын төвөөс (дээр нь тодорхой бичнэ).
-    const qs = new URLSearchParams({ lat: String(loc.lat), lng: String(loc.lng) });
+    const qs = new URLSearchParams({ lat: String(searchAt.lat), lng: String(searchAt.lng) });
     if (category) qs.set("category", category);
     api<{ items: Place[] }>(`/places?${qs}`)
       .then((r) => setPlaces(r.items))
       .catch(() => setPlaces([]));
-  }, [tab, category, loc.lat, loc.lng]);
+  }, [tab, category, searchAt.lat, searchAt.lng]);
 
   return (
     <Shell>

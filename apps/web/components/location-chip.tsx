@@ -9,7 +9,7 @@ const OpenMap = dynamic(() => import("./open-map").then((m) => m.OpenMap), { ssr
 
 /** Одоогийн байршлыг харуулж, GPS-ээр эсвэл зураг дээрээс солих товч. */
 export function LocationChip() {
-  const { loc, busy, error, locate } = useLocation();
+  const { loc, busy, error, locate, outside } = useLocation();
   const [picking, setPicking] = useState(false);
 
   const label =
@@ -33,6 +33,11 @@ export function LocationChip() {
           🗺️ Зураг дээр сонгох
         </button>
       </div>
+      {outside && !error && (
+        <p role="alert" className="max-w-sm rounded-2xl bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
+          Та Улаанбаатараас гадна байгаа бололтой. Одоогоор зөвхөн Улаанбаатарын газрууд байгаа тул хотын төвөөс харуулж байна.
+        </p>
+      )}
       {(error || inaccurate) && (
         <p role="alert" className="max-w-sm rounded-2xl bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
           {error ?? "Байршил ойролцоо байна (компьютер дээр ихэвчлэн ингэдэг). Илүү нарийн болгох бол зураг дээрээс сонгоно уу."}

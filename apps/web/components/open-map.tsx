@@ -25,6 +25,8 @@ export function OpenMap({
   onPick?: (lat: number, lng: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const pinRef = useRef<import("maplibre-gl").Marker | null>(null);
+  const mapRef = useRef<import("maplibre-gl").Map | null>(null);
   const key = places.map((p) => p.id).join(",") + (me ? `|${me.lat},${me.lng}` : "");
 
   useEffect(() => {
@@ -44,6 +46,7 @@ export function OpenMap({
         attributionControl: { compact: true },
         cooperativeGestures: !onPick,
       });
+      mapRef.current = map;
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
       const pts = [...places.map((p) => [p.lng, p.lat] as [number, number]), ...(me ? [[me.lng, me.lat] as [number, number]] : [])];
@@ -55,6 +58,7 @@ export function OpenMap({
 
       if (me && onPick) {
         const pin = new maplibregl.Marker({ color: "#0f766e", draggable: true }).setLngLat([me.lng, me.lat]).addTo(map);
+        pinRef.current = pin;
         pin.getElement().dataset.testid = "pick-marker";
         pin.on("dragend", () => {
           const p = pin.getLngLat();
@@ -90,6 +94,15 @@ export function OpenMap({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onPick ? "pick" : key, zoom]);
+
+  // Сонгох горимд гаднаас байршил солигдвол (жишээ нь "Хотын төв") тэмдгийг шилжүүлнэ.
+  useEffect(() => {
+    if (!onPick || !me || !pinRef.current) return;
+    const cur = pinRef.current.getLngLat();
+    if (Math.abs(cur.lat - me.lat) < 1e-7 && Math.abs(cur.lng - me.lng) < 1e-7) return;
+    pinRef.current.setLngLat([me.lng, me.lat]);
+    mapRef.current?.easeTo({ center: [me.lng, me.lat] });
+  }, [onPick, me?.lat, me?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div ref={ref} style={{ height }} className="w-full" />;
 }
