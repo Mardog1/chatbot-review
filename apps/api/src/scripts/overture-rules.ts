@@ -103,7 +103,12 @@ const ONLINE = /online|онлайн|onlain|onlayn|\bshop\s*\.?mn\b|\.mn\b|хүр
 
 /** Сургалтын газар: манай ангилалд одоохондоо байхгүй. */
 const EDUCATION = /school|academy|сургууль|академи|сургалт|курс|\bedu|education|college|институт|ballet|балет|tutor/i;
-const STORE = /\bstore\b|\bshop\b|дэлгүүр/i;
+/** "Coffee shop", "barber shop" нь дэлгүүр биш тул "shop" үгийг оруулаагүй. */
+const STORE = /\bstore\b|дэлгүүр/i;
+const NOT_STORE = /coffee|кофе|cafe|кафе|barber|beauty|auto|restaurant|ресторан/i;
+/** "Өргөө амаржих газар"-ыг Overture кино театр гэж ангилсан (PC шалгалт 2026-12-19). */
+const HEALTH_NAME = /амаржих|amarjih|төрөх|эмнэлэг|emneleg|hospital|clinic|клиник/i;
+const VET_NAME = /мал эмнэлэг|малын|vet/i;
 const LAUNDRY = /laundry|хими цэвэрлэгээ|угаалгын газар/i;
 
 export function overtureCategory(r: Pick<OvertureRecord, "name" | "basicCategory" | "hierarchy">): Category | null {
@@ -114,7 +119,8 @@ export function overtureCategory(r: Pick<OvertureRecord, "name" | "basicCategory
   if (!c) return null;
   // Facebook хуудасны ангилал алдаатай: балетын сургууль "фитнесс", аудио дэлгүүр "баар" гэх мэт (PC шалгалт 2026-12-19).
   if (EDUCATION.test(r.name)) return null;
-  if (c !== "shop" && STORE.test(r.name)) return "shop";
+  if (HEALTH_NAME.test(r.name) && !VET_NAME.test(r.name) && c !== "health" && c !== "pharmacy") return "health";
+  if ((c === "bar" || c === "gym") && STORE.test(r.name) && !NOT_STORE.test(r.name)) return "shop";
   if (LAUNDRY.test(r.name)) return "service";
   if ((c === "pharmacy" || c === "shop" || c === "food") && BEAUTY_NAME.test(r.name)) return "beauty";
   return c;

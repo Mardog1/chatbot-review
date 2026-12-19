@@ -16,6 +16,13 @@
 
 ---
 
+### 2026-12-19 — Overture ангилал/нэгтгэлийн 2 дахь засвар
+- Хэн: Claude Code
+- Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `overture-rules.ts` (store дүрэм хумих, эмнэлгийн нэр), `merge.ts` (агуулсан нэрийг weak-ээр нэгтгэхгүй, "tuts" үл хамаарах үг биш).
+- Яагаад: PC дээрх 2 дахь шалгалт (INCIDENTS 2026-12-19). Үндсэн баазад import хийгээгүй хэвээр.
+- Rollback хийх арга: 66b18a8 руу буцаах.
+
 ### 2026-12-19 — Overture нэгтгэлийн дүрмийг чангатгав, татахад давталт
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`

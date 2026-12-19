@@ -3,8 +3,8 @@
 import { CATEGORY_WORDS_FLAT } from "../../lexicon/intents.js";
 import { skeleton } from "../../lexicon/normalize.js";
 
-/** Нэр харьцуулахад хамаагүй үгс: хуулийн хэлбэр, улс/хотын нэр, "салбар". */
-const NOISE = new Set(["hhk", "llc", "ltd", "hk", "tuts", "mongolia", "mongol", "ulaanbaatar", "ub", "salbar", "branch", "the", "and", "ba"]);
+/** Нэр харьцуулахад хамаагүй үгс: хуулийн хэлбэр, улс/хотын нэр, "салбар". "Түц"-ийг хасахгүй: "Урт цагаан түц" ба "Урт цагаан худалдааны төв" өөр газар. */
+const NOISE = new Set(["hhk", "llc", "ltd", "hk", "mongolia", "mongol", "ulaanbaatar", "ub", "salbar", "branch", "the", "and", "ba"]);
 
 /** "Khan" / "Хаан" хоёр skeleton-оор "han" / "haan" болдог: давхар эгшгийг нэг болгож харьцуулна. */
 const squash = (w: string) => w.replace(/([aeiou])\1+/g, "$1").replace(/kh/g, "h");
@@ -61,6 +61,8 @@ export function nameMatch(a: string, b: string): NameMatch {
   if (ca === cb) return "strong";
   const d = dice(ca, cb);
   if (d >= 0.85 && Math.abs(ca.length - cb.length) <= 3) return "strong";
+  // Нэг нь нөгөөгөө агуулсан бол ("OVS Naran" / "Naran mall") өөр газар: худалдааны төв доторх дэлгүүр гэх мэт.
+  if (ca.includes(cb) || cb.includes(ca)) return null;
   return d >= 0.7 ? "weak" : null;
 }
 
@@ -72,14 +74,14 @@ export const sameName = (a: string, b: string) => {
 
 /**
  * Өөр эх сурвалжийн хоёр бичлэгийг нэгтгэх эсэх: нэр, ангилал, зай хамтдаа.
- * Ангилал зөрвөл ("Тэнгис түц" дэлгүүр / "Тэнгис кино театр") нэр ижил, 60 м дотор л нэгтгэнэ
+ * Ангилал зөрвөл ("Тэнгис түц" дэлгүүр / "Тэнгис кино театр") нэр бүтэн ижил үед л нэгтгэнэ
  * (зөв жишээ: "Cinema Next" OSM-д дэлгүүр, Overture-д кино театр).
  */
 export function shouldMerge(a: { name: string; category: string }, b: { name: string; category: string }, dist: number): boolean {
   if (dist > MERGE_RADIUS_M) return false;
   const m = nameMatch(a.name, b.name);
   if (!m) return false;
-  if (!compatibleCategory(a.category, b.category)) return m === "exact" && dist <= 60;
+  if (!compatibleCategory(a.category, b.category)) return m === "exact";
   if (m === "weak") return a.category === b.category && dist <= 60;
   return true;
 }
