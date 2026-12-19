@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { SendIcon, SparkIcon } from "@/components/icons";
 import { LocationChip, OPEN_PICKER } from "@/components/location-chip";
 import { PlaceCard } from "@/components/place-card";
+import { ProductCard } from "@/components/product-card";
 import { PlaceMap } from "@/components/place-map";
 import { ReviewSheet } from "@/components/review-sheet";
 import { Shell } from "@/components/shell";
@@ -12,7 +13,8 @@ import { useAuth } from "@/lib/auth";
 import { CHAT_TTL_MS, distanceM, MOVED_M, RECONFIRM_MS } from "@/lib/limits";
 import { useLocation, type Loc } from "@/lib/location";
 import { chipText, completeChips, defaultChips, followUpChips, placeholder } from "@/lib/suggest";
-import type { Place } from "@/lib/types";
+import type { ProductCategory } from "@/lib/categories";
+import type { Place, Product } from "@/lib/types";
 
 interface Msg {
   id: number;
@@ -30,6 +32,8 @@ type Part =
   | { kind: "places"; items: Place[]; where?: string; at?: number }
   | { kind: "choices"; items: Choice[] }
   | { kind: "ask" }
+  | { kind: "products"; items: Product[] }
+  | { kind: "product_review"; category?: ProductCategory | null }
   | { kind: "confirm"; label: string; done?: boolean };
 
 type ChatEvent =
@@ -40,6 +44,8 @@ type ChatEvent =
   | { t: "location_set"; lat: number; lng: number; label: string }
   | { t: "location_choices"; items: Choice[] }
   | { t: "location_ask" }
+  | { t: "products"; items: Product[] }
+  | { t: "product_review"; category?: ProductCategory | null }
   | { t: "error"; code: string }
   | { t: "done" };
 
@@ -54,6 +60,8 @@ export default function ChatPage() {
   const loc = current.source === "default" ? null : current;
   const askedRef = useRef(false);
   const [reviewFor, setReviewFor] = useState<Place | null>(null);
+  // Бараанд review: бүртгэлтэй бараа эсвэл шинээр (нэрийг нь бичнэ).
+  const [productReview, setProductReview] = useState<{ product?: Product; category?: ProductCategory | null } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const idRef = useRef(0);
@@ -300,6 +308,9 @@ export default function ChatPage() {
       }
       else if (e.t === "location_choices") update((m) => ({ ...m, pending: false, parts: [...(m.parts ?? []), { kind: "choices", items: e.items }] }));
       else if (e.t === "location_ask") update((m) => ({ ...m, pending: false, parts: [...(m.parts ?? []), { kind: "ask" }] }));
+      else if (e.t === "products") update((m) => ({ ...m, pending: false, parts: [...(m.parts ?? []), { kind: "products", items: e.items }] }));
+      else if (e.t === "product_review")
+        update((m) => ({ ...m, pending: false, parts: [...(m.parts ?? []), { kind: "product_review", category: e.category }] }));
     };
 
     try {
@@ -402,6 +413,21 @@ export default function ChatPage() {
                     </BotBubble>
                   ) : part.kind === "places" ? (
                     <ChatPlaces key={i} items={part.items} me={loc} where={part.where} at={part.at} onReview={m.reviewAsk ? setReviewFor : undefined} />
+                  ) : part.kind === "products" ? (
+                    <div key={i} className="space-y-2 pl-10">
+                      {part.items.map((p) => (
+                        <ProductCard key={p.id} product={p} from="chat" onReview={() => setProductReview({ product: p })} />
+                      ))}
+                    </div>
+                  ) : part.kind === "product_review" ? (
+                    <div key={i} className="pl-10">
+                      <button
+                        onClick={() => setProductReview({ category: part.category })}
+                        className="rounded-full bg-amber-400 px-4 py-2 text-sm font-bold text-ink shadow-sm transition hover:brightness-105"
+                      >
+                        ⭐ Бараанд review үлдээх
+                      </button>
+                    </div>
                   ) : part.kind === "confirm" ? (
                     !part.done && (
                       <div key={i} className="flex gap-2 pl-10" data-testid="location-confirm">
@@ -498,6 +524,14 @@ export default function ChatPage() {
         </div>
       </div>
 
+      {productReview && (
+        <ReviewSheet
+          product={productReview.product}
+          newProduct={productReview.product ? undefined : { category: productReview.category }}
+          onClose={() => setProductReview(null)}
+          onDone={() => setToast("Review нийтлэгдлээ. Баярлалаа! 🙌")}
+        />
+      )}
       {reviewFor && <ReviewSheet place={reviewFor} onClose={() => setReviewFor(null)} onDone={() => setToast("Review нийтлэгдлээ. Баярлалаа! 🙌")} />}
       {toast && (
         <div role="status" className="animate-fade-up fixed inset-x-0 top-20 z-50 mx-auto w-fit rounded-2xl bg-ink px-5 py-3 text-sm font-bold text-white shadow-xl">

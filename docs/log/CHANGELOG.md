@@ -16,6 +16,19 @@
 
 ---
 
+### 2026-12-19 — Бараа бүтээгдэхүүн: каталог, review, chat-д санал ба заавар
+- Хэн: Claude Code
+- Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
+- Юу өөрчлөгдсөн:
+  - Migration `005_catalog.sql`: `catalog.products`, `reviews.reviews.target_type`. Модуль `apps/api/src/modules/catalog` (`GET/POST /products`, `GET /products/:id`). `POST /reviews` нь `placeId` эсвэл `productId`. Community урсгалд барааны review.
+  - Chat: `lexicon/products.ts`, `chat/products.ts`, Claude-д `search_products` хэрэгсэл, `products` / `product_review` event. Барааны асуулт байршил, газрын дүрмийг алгасна.
+  - Байршлын алдаа: бот "хаана байна" гэж асуусны дараа танихгүй бүх текстийг "газар олдсонгүй" гэдэг байсныг засав (зөвхөн газрын нэр шиг богино хариулт).
+  - Web: барааны review цонх (нэр, брэнд, ангилал, өмнө нэмэгдсэнийг санал болгох), барааны карт, `/products/[id]`, барааны санал chip-үүд.
+  - Lexicon: "review" skeleton нь "reviev" (w→v) тул түлхүүр үгийг "revi" болгов.
+- Яагаад: эзэмшигч 2026-12-19 15:54 (screenshot: "goo saihnii baraanii suggest ug" → "газрыг олсонгүй"). Шийдвэр `docs/decisions/0012`.
+- Шалгасан: Playwright 50/50 (2 удаа), шинэ `e2e/tests/products.spec.ts` 4 тест.
+- Rollback хийх арга: commit-ийг revert. Migration 005 хүснэгт/багана үлдэнэ (хор хөнөөлгүй), хэрэгтэй бол шинэ migration-аар.
+
 ### 2026-12-19 — Header, доод цэс бараг тод
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1

@@ -29,7 +29,7 @@ export const CATEGORY_WORDS_FLAT: string[] = Object.values(CATEGORY_WORDS).flat(
 const GREETING = ["sain uu", "sain bain", "sn uu", "snuu", "sainuu", "hi", "hello", "helo", "hey", "mend", "privet", "yo"];
 const THANKS = ["bayarlalaa", "bayarla", "bayrla", "baylalaa", "thanks", "thank", "thx", "merci", "mersi", "gaihaltai"];
 const HELP = ["tuslamj", "tusl", "help", "yu chadah", "yu hiij chadah", "chi hen", "chi yu ve"];
-export const RATING_WORDS = ["review", "unelgee", "sain", "ondor", "best", "shildeg", "goy", "top", "rating", "unelgeetei"];
+export const RATING_WORDS = ["revi", "unelgee", "sain", "ondor", "best", "shildeg", "goy", "top", "rating", "unelgeetei"];
 const NEAR = ["oir", "oirhon", "oirolts", "haana", "near", "nearby", "end", "zam"];
 
 const startsAny = (w: string, list: string[]) => list.some((k) => w.startsWith(k));

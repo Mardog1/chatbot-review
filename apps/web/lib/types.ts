@@ -1,4 +1,4 @@
-import type { Category } from "./categories";
+import type { Category, ProductCategory } from "./categories";
 
 export interface Rating {
   avg: number;
@@ -27,4 +27,14 @@ export interface Review {
   mine: boolean;
   createdAt: string;
   place?: { id: string; name: string; category: Category } | null;
+  targetType?: "place" | "product";
+  product?: { id: string; name: string; brand: string | null; category: ProductCategory } | null;
+}
+export interface Product {
+  id: string;
+  name: string;
+  brand: string | null;
+  category: ProductCategory;
+  rating: Rating | null;
+  reviews?: { rating: number; body: string }[];
 }

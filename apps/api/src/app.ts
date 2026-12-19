@@ -13,8 +13,10 @@ import { AuthError, createAuthService } from "./modules/auth/service.js";
 import { loadKeys, verifyAccessToken } from "./modules/auth/tokens.js";
 import { createAssistant } from "./modules/chat/assistant.js";
 import { chatRoutes } from "./modules/chat/routes.js";
-import type { SearchPlaces } from "./modules/chat/types.js";
+import type { SearchPlaces, SearchProducts } from "./modules/chat/types.js";
 import { placesRoutes } from "./modules/places/routes.js";
+import { catalogRoutes } from "./modules/catalog/routes.js";
+import { createCatalogService } from "./modules/catalog/service.js";
 import { createAreasService } from "./modules/places/areas.js";
 import { createPlacesService } from "./modules/places/service.js";
 import { reviewsRoutes } from "./modules/reviews/routes.js";
@@ -135,7 +137,9 @@ export async function buildApp(config: Config) {
     displayName: async (id) => (await users.getMe(id))?.displayName ?? null,
   });
   await app.register(placesRoutes, { places, areas, reviews, devSeed: config.E2E_SEED });
-  await app.register(reviewsRoutes, { reviews, places });
+  const catalog = createCatalogService(db);
+  await app.register(catalogRoutes, { catalog, reviews });
+  await app.register(reviewsRoutes, { reviews, places, catalog });
 
   // Chat модуль газрын санг зөвхөн энэ interface-ээр харна.
   const search: SearchPlaces = async ({ location, category, query, sort, limit = 5 }) => {
@@ -156,9 +160,25 @@ export async function buildApp(config: Config) {
     }
     return items.slice(0, limit);
   };
+  // Зөвхөн review-тэй барааг, үнэлгээгээр эрэмбэлж, хэдэн бодит сэтгэгдэлтэй нь буцаана.
+  const searchProducts: SearchProducts = async ({ category, query, limit = 5 }) => {
+    const found = await catalog.search({ category, q: query, limit: 100 });
+    const stats = await reviews.stats(found.map((p) => p.id));
+    const rated = found
+      .filter((p) => stats.has(p.id))
+      .sort((a, b) => stats.get(b.id)!.avg - stats.get(a.id)!.avg || stats.get(b.id)!.count - stats.get(a.id)!.count)
+      .slice(0, limit);
+    return Promise.all(
+      rated.map(async (p) => ({
+        ...p,
+        rating: stats.get(p.id) ?? null,
+        reviews: (await reviews.feed({ placeId: p.id, limit: 3 })).map((r) => ({ rating: r.rating, body: r.body.slice(0, 200) })),
+      })),
+    );
+  };
   const assistant = config.ANTHROPIC_API_KEY ? createAssistant({ apiKey: config.ANTHROPIC_API_KEY, model: config.CLAUDE_MODEL }) : null;
   if (!assistant) app.log.warn("ANTHROPIC_API_KEY алга: chat зөвхөн Gate + дүрмээр хариулна.");
-  await app.register(chatRoutes, { redis, search, resolveArea: (spans) => areas.resolve(spans), assistant, perMinute: config.CHAT_PER_MIN, llmPerDay: config.CHAT_LLM_PER_DAY });
+  await app.register(chatRoutes, { redis, search, resolveArea: (spans) => areas.resolve(spans), searchProducts, assistant, perMinute: config.CHAT_PER_MIN, llmPerDay: config.CHAT_LLM_PER_DAY });
 
   app.addHook("onClose", async () => {
     await db.end();

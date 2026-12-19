@@ -1,19 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, errorText } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { categoryMeta } from "@/lib/categories";
+import { categoryMeta, PRODUCT_CATEGORIES, productMeta, type ProductCategory } from "@/lib/categories";
+import type { Product } from "@/lib/types";
 import { MaskIcon, StarIcon } from "./icons";
 
 interface Props {
-  place: { id: string; name: string; category: string };
+  /** Газарт review. */
+  place?: { id: string; name: string; category: string };
+  /** Бүртгэлтэй бараанд review. */
+  product?: { id: string; name: string; category: string };
+  /** Шинэ (эсвэл нэрээр олох) бараанд review: нэр, брэнд, ангиллыг хэрэглэгч бичнэ. */
+  newProduct?: { category?: ProductCategory | null };
   onClose: () => void;
   onDone?: () => void;
 }
 
-/** Review үлдээх доод цонх: од, сэтгэгдэл, нэргүй сонголт, хадгалах зөвшөөрөл. */
-export function ReviewSheet({ place, onClose, onDone }: Props) {
+/** Review үлдээх доод цонх: од, сэтгэгдэл, нэргүй сонголт, хадгалах зөвшөөрөл. Газар эсвэл бараа. */
+export function ReviewSheet({ place, product, newProduct, onClose, onDone }: Props) {
   const { token } = useAuth();
   const [rating, setRating] = useState(0);
   const [body, setBody] = useState("");
@@ -21,14 +27,42 @@ export function ReviewSheet({ place, onClose, onDone }: Props) {
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const meta = categoryMeta(place.category);
+  const [pName, setPName] = useState("");
+  const [pBrand, setPBrand] = useState("");
+  const [pCat, setPCat] = useState<ProductCategory>(newProduct?.category ?? "other");
+  const [matches, setMatches] = useState<Product[]>([]);
+  const isProduct = Boolean(product || newProduct);
+  const meta = place ? categoryMeta(place.category) : productMeta(product?.category ?? pCat);
+  const title = place?.name ?? product?.name ?? (pName.trim() || "Бараа");
+
+  // Бичиж байхад ижил нэртэй бараа байгаа эсэхийг харуулна (давхардлаас сэргийлнэ).
+  useEffect(() => {
+    if (!newProduct || pName.trim().length < 2) return setMatches([]);
+    const t = setTimeout(() => {
+      api<{ items: Product[] }>(`/products?q=${encodeURIComponent(pName.trim())}`)
+        .then((r) => setMatches(r.items.slice(0, 4)))
+        .catch(() => setMatches([]));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [newProduct, pName]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      await api("/reviews", { method: "POST", token, body: JSON.stringify({ placeId: place.id, rating, body, anonymous, consent }) });
+      let target: Record<string, string>;
+      if (place) target = { placeId: place.id };
+      else if (product) target = { productId: product.id };
+      else {
+        const p = await api<{ id: string }>("/products", {
+          method: "POST",
+          token,
+          body: JSON.stringify({ name: pName.trim(), brand: pBrand.trim() || undefined, category: pCat }),
+        });
+        target = { productId: p.id };
+      }
+      await api("/reviews", { method: "POST", token, body: JSON.stringify({ ...target, rating, body, anonymous, consent }) });
       onDone?.();
       onClose();
     } catch (err) {
@@ -52,9 +86,69 @@ export function ReviewSheet({ place, onClose, onDone }: Props) {
           <span className={`grid size-12 place-items-center rounded-2xl bg-gradient-to-br text-2xl ${meta.tint}`}>{meta.emoji}</span>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-brand">Review үлдээх</p>
-            <h2 className="text-lg font-extrabold leading-tight">{place.name}</h2>
+            <h2 className="text-lg font-extrabold leading-tight">{title}</h2>
           </div>
         </div>
+
+        {newProduct && (
+          <div className="mt-4 space-y-3">
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-semibold text-zinc-700">Барааны нэр</span>
+              <input
+                value={pName}
+                onChange={(e) => setPName(e.target.value)}
+                maxLength={120}
+                required
+                placeholder="Жишээ: Nivea Soft крем"
+                className="w-full rounded-2xl border border-zinc-200 bg-zinc-50/60 px-4 py-3 outline-none focus:border-brand-light focus:bg-white focus:ring-4 focus:ring-teal-500/15"
+              />
+            </label>
+            {matches.length > 0 && (
+              <div className="flex flex-wrap gap-1.5" data-testid="product-matches">
+                <span className="w-full text-xs text-zinc-500">Өмнө нэмэгдсэн:</span>
+                {matches.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      setPName(m.name);
+                      setPBrand(m.brand ?? "");
+                      setPCat(m.category);
+                    }}
+                    className="rounded-full bg-zinc-100 px-3 py-1.5 text-xs font-bold text-zinc-700 hover:bg-teal-50 hover:text-brand"
+                  >
+                    {productMeta(m.category).emoji} {m.brand ? `${m.brand} · ` : ""}
+                    {m.name}
+                  </button>
+                ))}
+              </div>
+            )}
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-semibold text-zinc-700">Брэнд (заавал биш)</span>
+              <input
+                value={pBrand}
+                onChange={(e) => setPBrand(e.target.value)}
+                maxLength={60}
+                placeholder="Жишээ: Nivea"
+                className="w-full rounded-2xl border border-zinc-200 bg-zinc-50/60 px-4 py-3 outline-none focus:border-brand-light focus:bg-white focus:ring-4 focus:ring-teal-500/15"
+              />
+            </label>
+            <div role="radiogroup" aria-label="Ангилал" className="flex flex-wrap gap-1.5">
+              {PRODUCT_CATEGORIES.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={pCat === c.id}
+                  onClick={() => setPCat(c.id)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${pCat === c.id ? "bg-brand text-white" : "bg-zinc-100 text-zinc-600 hover:text-brand"}`}
+                >
+                  {c.emoji} {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="mt-5 flex justify-center gap-1.5" role="radiogroup" aria-label="Үнэлгээ">
           {[1, 2, 3, 4, 5].map((i) => (
@@ -79,7 +173,7 @@ export function ReviewSheet({ place, onClose, onDone }: Props) {
             onChange={(e) => setBody(e.target.value)}
             maxLength={1000}
             rows={3}
-            placeholder="Үйлчилгээ, үнэ, дараалал ямар байсан бэ?"
+            placeholder={isProduct ? "Чанар, үнэ, хэнд тохирох вэ? Жишээ нь хуурай арьсанд сайн." : "Үйлчилгээ, үнэ, дараалал ямар байсан бэ?"}
             className="w-full resize-none rounded-2xl border border-zinc-200 bg-zinc-50/60 px-4 py-3 outline-none focus:border-brand-light focus:bg-white focus:ring-4 focus:ring-teal-500/15"
           />
         </label>
@@ -115,7 +209,7 @@ export function ReviewSheet({ place, onClose, onDone }: Props) {
           </button>
           <button
             type="submit"
-            disabled={busy || !rating || !consent}
+            disabled={busy || !rating || !consent || (Boolean(newProduct) && pName.trim().length < 2)}
             className="flex-1 rounded-2xl bg-brand-gradient px-4 py-3.5 font-bold text-white shadow-lg shadow-teal-700/25 transition hover:brightness-110 disabled:opacity-40 disabled:shadow-none"
           >
             {busy ? "Нийтэлж байна…" : "Нийтлэх"}

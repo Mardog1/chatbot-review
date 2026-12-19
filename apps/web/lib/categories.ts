@@ -12,6 +12,21 @@ export const CATEGORIES: { id: Category; label: string; emoji: string; tint: str
 
 export const categoryMeta = (id: string) => CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[0]!;
 
+export type ProductCategory = "cosmetics" | "skincare" | "haircare" | "perfume" | "household" | "electronics" | "food" | "other";
+
+export const PRODUCT_CATEGORIES: { id: ProductCategory; label: string; emoji: string; tint: string }[] = [
+  { id: "skincare", label: "Арьс арчилгаа", emoji: "🧴", tint: "from-rose-100 to-pink-50 text-rose-900" },
+  { id: "cosmetics", label: "Гоо сайхан", emoji: "💄", tint: "from-pink-100 to-fuchsia-50 text-pink-900" },
+  { id: "haircare", label: "Үс арчилгаа", emoji: "💇", tint: "from-amber-100 to-orange-50 text-amber-900" },
+  { id: "perfume", label: "Үнэртэн", emoji: "🌸", tint: "from-violet-100 to-purple-50 text-violet-900" },
+  { id: "household", label: "Гэр ахуй", emoji: "🧼", tint: "from-sky-100 to-cyan-50 text-sky-900" },
+  { id: "electronics", label: "Электрон", emoji: "📱", tint: "from-slate-100 to-zinc-50 text-slate-900" },
+  { id: "food", label: "Хүнс", emoji: "🥛", tint: "from-lime-100 to-green-50 text-lime-900" },
+  { id: "other", label: "Бусад", emoji: "📦", tint: "from-zinc-100 to-stone-50 text-zinc-900" },
+];
+
+export const productMeta = (id: string) => PRODUCT_CATEGORIES.find((c) => c.id === id) ?? PRODUCT_CATEGORIES[PRODUCT_CATEGORIES.length - 1]!;
+
 export function formatDistance(m: number | null | undefined): string | null {
   if (m == null) return null;
   return m < 1000 ? `${Math.round(m / 10) * 10} м` : `${(m / 1000).toFixed(1)} км`;

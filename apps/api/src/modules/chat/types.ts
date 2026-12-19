@@ -1,3 +1,4 @@
+import type { ProductCategory } from "../../lexicon/products.js";
 import type { Category } from "../places/service.js";
 
 export interface Suggestion {
@@ -19,6 +20,8 @@ export type ChatEvent =
   | { t: "location_set"; lat: number; lng: number; label: string }
   | { t: "location_choices"; items: { label: string; lat: number; lng: number }[] }
   | { t: "location_ask" }
+  | { t: "products"; items: ProductSuggestion[] }
+  | { t: "product_review"; category?: ProductCategory | null }
   | { t: "error"; code: string }
   | { t: "done" };
 
@@ -40,3 +43,16 @@ export type SearchPlaces = (opts: {
 export type ResolveArea = (
   spans: { key: string; from: number; to: number }[],
 ) => Promise<{ hits: { label: string; lat: number; lng: number; district?: boolean }[]; span: { from: number; to: number } } | null>;
+
+export interface ProductSuggestion {
+  id: string;
+  name: string;
+  brand: string | null;
+  category: ProductCategory;
+  rating: { avg: number; count: number } | null;
+  /** Манай хэрэглэгчдийн бодит review-ээс хэдэн мөр (Claude иш татахад). */
+  reviews: { rating: number; body: string }[];
+}
+
+/** Бараа хайх interface (catalog + reviews модулийг chat шууд мэдэхгүй). Зөвхөн review-тэй барааг буцаана. */
+export type SearchProducts = (opts: { category?: ProductCategory; query?: string; limit?: number }) => Promise<ProductSuggestion[]>;

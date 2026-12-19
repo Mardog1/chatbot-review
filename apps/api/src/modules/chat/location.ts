@@ -67,7 +67,10 @@ export async function handleLocation(
 
   const found = await deps.resolveArea(p.spans);
   if (!found) {
-    if (askedWhere || p.locative) {
+    // Танихгүй текстийг "олдсонгүй газар" гэж үзэх нь зөвхөн газрын нэр шиг харагдвал: "...д байна" хэлбэр,
+    // эсвэл бот хаана байгааг асуусны дараах богино, асуулт/хүсэлт/ангилалгүй хариулт. Бусад нь (бараа, ерөнхий асуулт) цааш явна.
+    const looksLikePlace = p.locative || (askedWhere && p.tokens.length <= 4 && !p.question && !category0);
+    if (looksLikePlace) {
       emit({ t: "meta", source: "rules", reason: "location_unknown" });
       emit({
         t: "text",

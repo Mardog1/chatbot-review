@@ -4,7 +4,9 @@ export const CONSENT_VERSION = "review-storage-v1";
 
 export interface Review {
   id: string;
+  /** Газар эсвэл барааны id (targetType-аас хамаарна). Хуучин нэр нь placeId. */
   placeId: string;
+  targetType: "place" | "product";
   rating: number;
   body: string;
   author: string; // нэргүй бол "Нэргүй хэрэглэгч"
@@ -23,6 +25,7 @@ export interface Stats {
 interface Row {
   id: string;
   place_id: string;
+  target_type: "place" | "product";
   account_id: string;
   rating: number;
   body: string;
@@ -38,6 +41,7 @@ export const ANON_NAME = "Нэргүй хэрэглэгч";
 const toReview = (r: Row, viewer?: string): Review => ({
   id: r.id,
   placeId: r.place_id,
+  targetType: r.target_type,
   rating: r.rating,
   body: r.body,
   author: r.anonymous ? ANON_NAME : (r.author_name ?? ANON_NAME),
@@ -64,7 +68,14 @@ export function createReviewsService(db: Db, deps: { displayName: (accountId: st
 
   return {
     /** Нэг хэрэглэгч нэг газарт нэг review. Дахин бичвэл шинэчилнэ. */
-    async upsert(input: { accountId: string; placeId: string; rating: number; body: string; anonymous: boolean }): Promise<Review> {
+    async upsert(input: {
+      accountId: string;
+      placeId: string;
+      targetType?: "place" | "product";
+      rating: number;
+      body: string;
+      anonymous: boolean;
+    }): Promise<Review> {
       const name = input.anonymous ? null : await deps.displayName(input.accountId);
       const client = await db.connect();
       try {
@@ -74,13 +85,13 @@ export function createReviewsService(db: Db, deps: { displayName: (accountId: st
           CONSENT_VERSION,
         ]);
         const r = await client.query<Row>(
-          `INSERT INTO reviews.reviews (place_id, account_id, rating, body, anonymous, author_name)
-           VALUES ($1,$2,$3,$4,$5,$6)
+          `INSERT INTO reviews.reviews (place_id, account_id, rating, body, anonymous, author_name, target_type)
+           VALUES ($1,$2,$3,$4,$5,$6,$7)
            ON CONFLICT (place_id, account_id) DO UPDATE
              SET rating = EXCLUDED.rating, body = EXCLUDED.body, anonymous = EXCLUDED.anonymous,
                  author_name = EXCLUDED.author_name, updated_at = now()
            RETURNING *`,
-          [input.placeId, input.accountId, input.rating, input.body, input.anonymous, name],
+          [input.placeId, input.accountId, input.rating, input.body, input.anonymous, name, input.targetType ?? "place"],
         );
         await client.query("COMMIT");
         return toReview(r.rows[0]!, input.accountId);

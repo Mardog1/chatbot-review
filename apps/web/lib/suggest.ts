@@ -20,7 +20,7 @@ export function skeleton(input: string): string {
     .trim();
 }
 
-type Cat = "food" | "cafe" | "fuel" | "beauty" | "cinema" | "shop" | "pharmacy" | "place";
+type Cat = "food" | "cafe" | "fuel" | "beauty" | "cinema" | "shop" | "pharmacy" | "place" | "product";
 interface Sug {
   text: string;
   cat: Cat;
@@ -52,10 +52,15 @@ const POOL: Sug[] = [
   { text: "Би 3, 4-р хороололд байна", cat: "place", keys: ["3", "4", "horoo"] },
   { text: "Би Нарантуул орчим байна", cat: "place", keys: ["naran", "har zah"] },
   { text: "Би Их дэлгүүрийн хажууд байна", cat: "place", keys: ["ih", "delguur"] },
+  { text: "Гоо сайхны бараа санал болго", cat: "product", keys: ["goo", "baraa", "kosmet", "suggest", "sanal"] },
+  { text: "Хуурай арьсанд ямар тос тохирох вэ?", cat: "product", keys: ["tos", "krem", "ars", "huurai", "nuur"] },
+  { text: "Үнэлгээ сайтай шампунь", cat: "product", keys: ["shamp", "us", "kondits"] },
+  { text: "Бараанд review үлдээх", cat: "product", keys: ["revi", "baraa", "uldee", "unel", "buteegd"] },
+  { text: "Барааны review яаж хийх вэ?", cat: "product", keys: ["zaavar", "yaj", "revi", "baraa"] },
   { text: "Байршил буруу байна", cat: "place", keys: ["bairsh", "buruu", "location", "bairlal"] },
 ];
 
-const EMOJI: Record<Cat, string> = { food: "🍜", cafe: "☕", fuel: "⛽", beauty: "💄", cinema: "🎬", shop: "🛒", pharmacy: "💊", place: "📍" };
+const EMOJI: Record<Cat, string> = { food: "🍜", cafe: "☕", fuel: "⛽", beauty: "💄", cinema: "🎬", shop: "🛒", pharmacy: "💊", place: "📍", product: "🧴" };
 const withEmoji = (s: Sug) => `${EMOJI[s.cat]} ${s.text}`;
 /** Харуулах chip-ийн текстээс илгээх текстийг гаргана. */
 export const chipText = (chip: string) => chip.slice(chip.indexOf(" ") + 1);
@@ -65,10 +70,11 @@ const inHours = (s: Sug, h: number) => !s.hours || (h >= s.hours[0] && h < s.hou
 /** Юу ч бичээгүй үед: цагт тохирсон, ээлжлэн солигдох жишээнүүд (`tick` өсөхөд солигдоно). */
 export function defaultChips(tick: number, now = new Date()): string[] {
   const h = now.getHours();
-  const timely = POOL.filter((s) => s.cat !== "place" && s.hours && inHours(s, h));
-  const rest = POOL.filter((s) => s.cat !== "place" && !s.hours);
+  const timely = POOL.filter((s) => s.cat !== "place" && s.cat !== "product" && s.hours && inHours(s, h));
+  const rest = POOL.filter((s) => s.cat !== "place" && s.cat !== "product" && !s.hours);
   const pool = [...timely, ...rest];
-  const out: Sug[] = [...timely.slice(0, 1)];
+  const products = POOL.filter((x) => x.cat === "product");
+  const out: Sug[] = [...timely.slice(0, 1), products[tick % products.length]!];
   for (let i = 0; out.length < 4 && i < pool.length; i++) {
     const s = pool[(tick * 2 + i) % pool.length]!;
     if (!out.includes(s) && !out.some((o) => o.cat === s.cat)) out.push(s);
@@ -110,12 +116,14 @@ function catOf(text: string): Cat | null {
 }
 
 const LABEL: Record<Exclude<Cat, "place">, string> = {
+  product: "бараа",
   food: "хоолны газар", cafe: "кофе шоп", fuel: "шатахуун", beauty: "гоо сайхны газар", cinema: "кино театр", shop: "дэлгүүр", pharmacy: "эмийн сан",
 };
 
 /** Хариултын дараа: сүүлийн асуултын ангиллаар дараагийн алхам. */
 export function followUpChips(lastUserText: string | null, tick: number): string[] {
   const cat = lastUserText ? catOf(lastUserText) : null;
+  if (cat === "product") return ["🧴 Гоо сайхны бараа санал болго", "⭐ Бараанд review үлдээх", "❓ Барааны review яаж хийх вэ?", ...defaultChips(tick).slice(2, 3)];
   if (!cat || cat === "place") return defaultChips(tick).slice(0, 3).concat("📍 Байршил буруу байна");
   const label = LABEL[cat];
   const other = defaultChips(tick).find((c) => catOf(chipText(c)) !== cat);

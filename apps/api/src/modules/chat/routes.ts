@@ -6,8 +6,9 @@ import { words } from "../../lexicon/normalize.js";
 import type { Assistant } from "./assistant.js";
 import { gate, MAX_MESSAGE_CHARS } from "./gate.js";
 import { handleLocation, TYPE_LOCATION_HINT } from "./location.js";
+import { answerProductByRules, detectProductIntent } from "./products.js";
 import { answerByRules, NO_LLM_FALLBACK } from "./rules.js";
-import type { ChatEvent, ResolveArea, SearchPlaces } from "./types.js";
+import type { ChatEvent, ResolveArea, SearchPlaces, SearchProducts } from "./types.js";
 
 // Улаанбаатар, Сүхбаатарын талбай: хэрэглэгч байршлаа өгөөгүй үед.
 export const UB_CENTER = { lat: 47.9186, lng: 106.9177 };
@@ -26,6 +27,7 @@ interface Opts {
   redis: Redis;
   search: SearchPlaces;
   resolveArea: ResolveArea;
+  searchProducts: SearchProducts;
   assistant: Assistant | null;
   perMinute: number;
   llmPerDay: number;
@@ -74,15 +76,22 @@ export async function chatRoutes(app: FastifyInstance, opts: Opts) {
           emit({ t: "text", v: g.text });
           return;
         }
+        const tagged = (e: ChatEvent) => {
+          if (e.t === "meta") source = e.source;
+          emit(e);
+        };
+        // Бараа бүтээгдэхүүн: байршил, газрын дүрмийг алгасна ("гоо сайхны бараа" ≠ гоо сайхны дэлгүүр).
+        const product = detectProductIntent(last.content);
+        if (product && (await answerProductByRules(product, { searchProducts: opts.searchProducts, llm: !!opts.assistant }, tagged))) return;
         // "1-р хороололд байна", "байршил буруу" гэх мэт: дүрмээр, token-гүй.
-        if (await handleLocation(body.messages, location, { resolveArea: opts.resolveArea, search: opts.search }, (e) => {
+        if (!product && await handleLocation(body.messages, location, { resolveArea: opts.resolveArea, search: opts.search }, (e) => {
           if (e.t === "meta") source = e.source;
           emit(e);
         })) return;
-        if (outside) emit({ t: "text", v: "Та Улаанбаатараас гадна байгаа бололтой. Одоогоор зөвхөн Улаанбаатарын газрууд байгаа тул хотын төвөөс хайлаа.\n\n" });
+        if (outside && !product) emit({ t: "text", v: "Та Улаанбаатараас гадна байгаа бололтой. Одоогоор зөвхөн Улаанбаатарын газрууд байгаа тул хотын төвөөс хайлаа.\n\n" });
         // Богино, тодорхой асуултыг дүрмээр (хурдан, token-гүй); бусдыг Claude-ээр.
         const short = words(last.content).length <= 8;
-        if (short || !opts.assistant) {
+        if (!product && (short || !opts.assistant)) {
           const handled = await answerByRules(last.content, location, opts.search, (e) => {
             if (source !== "rules") {
               source = "rules";
@@ -116,7 +125,8 @@ export async function chatRoutes(app: FastifyInstance, opts: Opts) {
         const recent = body.messages.slice(-10);
         while (recent.length && recent[0]!.role === "assistant") recent.shift();
         const history = recent.map((m) => ({ role: m.role, content: m.content.slice(0, MAX_MESSAGE_CHARS) }));
-        await opts.assistant(history, location, opts.search, emit);
+        await opts.assistant(history, location, { search: opts.search, searchProducts: opts.searchProducts }, emit);
+        if (product) emit({ t: "product_review", category: product.category });
       } catch (err) {
         req.log.error({ err: (err as Error).name, source }, "chat failed");
         emit({ t: "error", code: "chat_failed" });

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { categoryMeta, timeAgo } from "@/lib/categories";
+import { categoryMeta, productMeta, timeAgo } from "@/lib/categories";
 import type { Review } from "@/lib/types";
 import { ArrowUpIcon, MaskIcon } from "./icons";
 import { Stars } from "./stars";
@@ -66,6 +66,19 @@ export function ReviewItem({ review, showPlace = true }: { review: Review; showP
           <Link href={`/places/${review.place.id}`} className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-zinc-50 px-2.5 py-1 text-xs font-bold text-zinc-700 hover:bg-teal-50 hover:text-brand">
             <span>{meta.emoji}</span>
             <span className="truncate">{review.place.name}</span>
+          </Link>
+        )}
+        {showPlace && review.product && (
+          <Link
+            href={`/products/${review.product.id}`}
+            data-testid="review-product"
+            className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-800 hover:bg-teal-50 hover:text-brand"
+          >
+            <span>{productMeta(review.product.category).emoji}</span>
+            <span className="truncate">
+              {review.product.brand ? `${review.product.brand} · ` : ""}
+              {review.product.name}
+            </span>
           </Link>
         )}
         <div className="mt-2">
