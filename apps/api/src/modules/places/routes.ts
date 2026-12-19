@@ -16,6 +16,7 @@ const DevArea = z.object({
   kind: z.string().min(1).max(40),
   lat: z.number(),
   lng: z.number(),
+  label: z.string().max(200).optional(),
 });
 const Id = z.object({ id: z.uuid() });
 

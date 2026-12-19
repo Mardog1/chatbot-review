@@ -16,6 +16,19 @@
 
 ---
 
+### 2026-12-19 — Байршлын нэр таних: түгээмэл нэрсийн жагсаалт, дүүрэг, цэвэр нэр
+- Хэн: Claude Code
+- Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
+- Юу өөрчлөгдсөн:
+  - `apps/api/src/data/ub-landmarks.ts`: 32 түгээмэл нэр (3,4-р, 13-р хороолол, Сансар, Толгойт, Шангри-Ла, Цирк, Их дэлгүүр...) + бичлэгийн хувилбарууд. `import-landmarks.js` координатыг OSM нэрсээс, олдохгүй бол Nominatim-аас олж `places.areas`-д source='curated' хадгална. Migration `004_area_label.sql` (харуулах нэр).
+  - Жин: дүүрэг > curated > OSM хороолол/буудал > энгийн газар. Дүүрэг бичвэл "том байна, нарийн бичнэ үү" гэж асууна.
+  - Нэрийн түлхүүр: "Улсын/Монгол улсын" эхлэл, "/тунель/", "-1", хаалтыг хасна. Сонголт/асуултад кирилл, алдаагүй нэрийг харуулна.
+  - `import-osm.js`: Overpass 502/504-д query бүрийг тусад нь 4 хүртэл давтана; `ONLY=places|areas`.
+  - Санах ойн race засав (generation тоолуур).
+- Яагаад: эзэмшигчийн компьютер дээрх шалгалтаар 24 өгүүлбэрээс 7 нь танигдаагүй (INCIDENTS 2026-12-19).
+- Шалгасан: Playwright 40/40.
+- Rollback хийх арга: commit-ийг revert; curated мөрүүдийг `DELETE FROM places.areas WHERE source='curated'` (эзэмшигчийн зөвшөөрлөөр).
+
 ### 2026-12-19 — Chat: түүх хадгалах, chat руу буцах, байршлыг chat-аар асууж/бичгээр тогтоох
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1

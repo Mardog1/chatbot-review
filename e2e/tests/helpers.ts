@@ -67,10 +67,10 @@ export function uniqueAreaWord(): { cyr: string; lat: string } {
 /** Байршлын нэр үүсгэнэ (хороолол, зах, буудал). API нь E2E_SEED=true үед л энэ endpoint-тэй. */
 export async function seedArea(
   request: APIRequestContext,
-  a: { name: string; kind: string; latitude: number; longitude: number },
+  a: { name: string; kind: string; latitude: number; longitude: number; label?: string },
 ): Promise<void> {
   const res = await request.post("/api/dev/areas", {
-    data: { sourceId: `${a.name}-${Date.now()}-${Math.random()}`, name: a.name, kind: a.kind, lat: a.latitude, lng: a.longitude },
+    data: { sourceId: `${a.name}-${Date.now()}-${Math.random()}`, name: a.name, kind: a.kind, lat: a.latitude, lng: a.longitude, label: a.label },
   });
   expect(res.status(), "E2E_SEED=true тохируулсан эсэхийг шалгана уу").toBe(201);
 }

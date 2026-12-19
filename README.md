@@ -132,6 +132,15 @@ docker compose exec api node dist/scripts/import-osm.js
 байна", "har horind bn" гэж бичихэд байршлыг эндээс олно (`docs/decisions/0010`). Шинэ нэрс api-д 10 минутын
 дотор (эсвэл `docker compose restart api` хийхэд) идэвхжинэ.
 
+Дараа нь түгээмэл нэрсийг (3,4-р хороолол, Сансар, Цирк г.м., `apps/api/src/data/ub-landmarks.ts`) нэмнэ:
+
+```bash
+docker compose exec api node dist/scripts/import-landmarks.js
+docker compose restart api
+```
+
+Overpass 502/504 өгвөл script өөрөө давтана; зөвхөн нэгийг нь татах бол `-e ONLY=areas` эсвэл `-e ONLY=places`.
+
 ### Газрын зураг
 
 Анхдагчаар нээлттэй зураг (MapLibre + OpenFreeMap, OpenStreetMap өгөгдөл) ашиглана: key, төлбөр хэрэггүй.

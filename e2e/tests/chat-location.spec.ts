@@ -162,3 +162,45 @@ test("chat нээгдэхэд: байршил хаалттай бол chat-аа�
   await send(page, "кофе шоп");
   await expect(lastBot(page).getByTestId("place-card").first()).toContainText(cafe);
 });
+
+test.describe("газрын нэр таних", () => {
+  test.beforeEach(async ({ page }) => {
+    await signUp(page.request, "Нэр");
+  });
+
+  test("\"Улсын ...\" нэрийг товчоор, \"...гийн хажууд\" гэж бичсэн ч таньна", async ({ page }) => {
+    const w = uniqueAreaWord();
+    await seedArea(page.request, { name: `Улсын ${w.cyr}`, kind: "theatre", ...randomUbPoint() });
+    await page.goto("/chat");
+    await send(page, `${w.cyr}гийн хажууд байна`);
+    await expect(lastBot(page)).toContainText(`Улсын ${w.cyr} орчмоос хайя`);
+  });
+
+  test("гараар хянасан түгээмэл нэр ижил нэртэй буудлуудаас давуу, нэмэлт хаалт/дугаарыг хасна", async ({ page }) => {
+    const w = uniqueAreaWord();
+    await seedArea(page.request, { name: `${w.cyr} /тунель/`, kind: "bus_stop", latitude: 47.92, longitude: 106.83 });
+    await seedArea(page.request, { name: `${w.cyr}-1`, kind: "bus_stop", latitude: 47.88, longitude: 107.05 });
+    await seedArea(page.request, { name: w.cyr, kind: "curated", label: `${w.cyr} хороолол`, latitude: 47.925, longitude: 106.94 });
+    await page.goto("/chat");
+    await send(page, `${w.cyr}д байна`);
+    await expect(lastBot(page)).toContainText(`${w.cyr} хороолол орчмоос хайя`);
+    await expect(page.getByTestId("location-choices")).toHaveCount(0);
+  });
+
+  test("нэг газрын латин, кирилл нэрээс кирилийг харуулна", async ({ page }) => {
+    const w = uniqueAreaWord();
+    const p = randomUbPoint();
+    await seedArea(page.request, { name: `${w.lat} zakh`, kind: "marketplace", ...p });
+    await seedArea(page.request, { name: `${w.cyr} зах`, kind: "marketplace", ...p });
+    await page.goto("/chat");
+    await send(page, `${w.lat} zah deer bn`);
+    await expect(lastBot(page)).toContainText(`${w.cyr} зах орчмоос хайя`);
+  });
+
+  test("дүүргийн нэр бичвэл хэт том гэж хэлээд нарийн газар асууна", async ({ page }) => {
+    await page.goto("/chat");
+    await send(page, "Баянзүрхэд байна");
+    await expect(lastBot(page)).toContainText("дүүрэг том");
+    await expect(lastBot(page).getByTestId("location-ask")).toBeVisible();
+  });
+});

@@ -37,15 +37,23 @@ function areaKind(t: Record<string, string>): string {
   return t.amenity ?? t.shop ?? t.tourism ?? t.leisure ?? "landmark";
 }
 
+// Overpass ачаалалтай үед 502/504 өгдөг тул query бүрийг тусад нь 4 хүртэл удаа давтана.
 async function overpass(query: string): Promise<El[]> {
-  const res = await fetch(OVERPASS, {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "chatbot-review-osm-import/0.1" },
-    body: new URLSearchParams({ data: query }),
-  });
-  if (!res.ok) throw new Error(`Overpass ${res.status}`);
-  return ((await res.json()) as { elements: El[] }).elements;
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(OVERPASS, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "chatbot-review-osm-import/0.1" },
+      body: new URLSearchParams({ data: query }),
+    }).catch((e: Error) => ({ ok: false, status: e.name }) as const);
+    if (res.ok) return ((await (res as Response).json()) as { elements: El[] }).elements;
+    if (attempt >= 4) throw new Error(`Overpass ${res.status}`);
+    console.log(`Overpass ${res.status}, ${attempt * 15} секундын дараа дахин оролдоно…`);
+    await new Promise((r) => setTimeout(r, attempt * 15_000));
+  }
 }
+
+// ONLY=places эсвэл ONLY=areas: зөвхөн нэгийг нь татна.
+const ONLY = process.env.ONLY ?? "";
 
 interface El {
   type: "node" | "way" | "relation";
@@ -96,7 +104,7 @@ async function main() {
   const places = createPlacesService(db);
 
   console.log(`Overpass-аас татаж байна (${BBOX})…`);
-  const elements = await overpass(QUERY);
+  const elements = ONLY === "areas" ? [] : await overpass(QUERY);
 
   let saved = 0;
   const byCat: Record<string, number> = {};
@@ -120,14 +128,14 @@ async function main() {
     saved++;
     byCat[cat] = (byCat[cat] ?? 0) + 1;
   }
-  console.log(`Хадгалсан: ${saved}`, byCat);
+  if (ONLY !== "areas") console.log(`Хадгалсан: ${saved}`, byCat);
 
   // Байршлын нэрс. Нэг газар олон нэртэй байж болно ("Хархорин" / "Хар хорин"), тус бүрийг хадгална.
   console.log("Хороолол, буудал, захын нэрсийг татаж байна…");
   const areas = createAreasService(db);
   let areaCount = 0;
   const byKind: Record<string, number> = {};
-  for (const el of await overpass(AREA_QUERY)) {
+  for (const el of ONLY === "places" ? [] : await overpass(AREA_QUERY)) {
     const t = el.tags ?? {};
     const lat = el.lat ?? el.center?.lat;
     const lng = el.lon ?? el.center?.lon;

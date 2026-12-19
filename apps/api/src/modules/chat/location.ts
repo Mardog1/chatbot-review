@@ -78,6 +78,15 @@ export async function handleLocation(
     }
     return false;
   }
+  if (found.hits[0]?.district) {
+    emit({ t: "meta", source: "rules", reason: "location_district" });
+    emit({
+      t: "text",
+      v: `${found.hits[0].label} дүүрэг том тул яг аль хэсэгт хайхаа мэдэхгүй байна. Та хаана байгаагаа нарийн бичнэ үү (хороолол, зах, автобусны буудал, жишээ нь: "13-р хороолол"), эсвэл доорх товчоор заана уу.`,
+    });
+    emit({ t: "location_ask" });
+    return true;
+  }
   const hits = found.hits.filter(inUb);
   if (!hits.length) return false;
 

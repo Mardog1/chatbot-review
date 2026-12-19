@@ -39,4 +39,4 @@ export type SearchPlaces = (opts: {
 /** Хэрэглэгчийн бичсэн газрын нэрээс байршил олох interface (places модуль хэрэгжүүлнэ). */
 export type ResolveArea = (
   spans: { key: string; from: number; to: number }[],
-) => Promise<{ hits: { label: string; lat: number; lng: number }[]; span: { from: number; to: number } } | null>;
+) => Promise<{ hits: { label: string; lat: number; lng: number; district?: boolean }[]; span: { from: number; to: number } } | null>;
