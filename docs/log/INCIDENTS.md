@@ -18,6 +18,12 @@
 
 ---
 
+### 2026-12-19 — Overture: "clinic" нэртэй салон, мал эмнэлэг хүний эмнэлэгт орсон (production-д ороогүй)
+- Хэн: Claude Code (эзэмшигчийн PC дээрх 3 дахь шалгалт)
+- Commit: 9b517f6 дээр илэрсэн, засвар (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
+- Юу болсон: эмнэлгийн нэрийн дүрэм "Ekoss hair clinic salon", "City Paws ... animal clinic" зэрэг 6 газрыг эмнэлэг болгосон. Мөн банкны ангилалд World Bank, Khan Tower; кино театрт KAIDU MALL, Mongol Kino Uildver орсон. Нэгтгэл энэ удаа цэвэр.
+- Засвар: эмнэлгийн нэрийн дүрэм салон/гоо сайхан, амьтны (animal_or_pet_service, paws, mal emneleg) газарт хамаарахгүй; эмнэлэг ангилалтай ч салон/hair нэртэйг гоо сайхан; банк, кино театрт салбар биш байгууллагыг (tower, group, fintech, mall, production) оруулахгүй. `/vet/` үгийн эхлэлээр.
+
 ### 2026-12-19 — Overture: "coffee shop" дэлгүүрт орсон, худалдааны төвд түрээслэгчийн утас орсон (production-д ороогүй)
 - Хэн: Claude Code (эзэмшигчийн PC дээрх 2 дахь шалгалт)
 - Commit: 66b18a8 дээр илэрсэн, засвар (энэ commit), PR #1, branch `claude/project-thread-huwo5p`

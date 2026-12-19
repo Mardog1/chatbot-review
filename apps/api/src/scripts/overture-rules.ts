@@ -108,7 +108,9 @@ const STORE = /\bstore\b|дэлгүүр/i;
 const NOT_STORE = /coffee|кофе|cafe|кафе|barber|beauty|auto|restaurant|ресторан/i;
 /** "Өргөө амаржих газар"-ыг Overture кино театр гэж ангилсан (PC шалгалт 2026-12-19). */
 const HEALTH_NAME = /амаржих|amarjih|төрөх|эмнэлэг|emneleg|hospital|clinic|клиник/i;
-const VET_NAME = /мал эмнэлэг|малын|vet/i;
+const VET_NAME = /мал эмнэлэг|малын|амьтан|амьтны|mal emneleg|\bvet|\bpet|animal|paws/i;
+const NOT_BRANCH = /development bank|world bank|bank of mongolia|монголбанк|tower|group|fintech|holding|хөгжлийн банк/i;
+const NOT_CINEMA = /mall|production|uildver|үйлдвэр|studio|студи/i;
 const LAUNDRY = /laundry|хими цэвэрлэгээ|угаалгын газар/i;
 
 export function overtureCategory(r: Pick<OvertureRecord, "name" | "basicCategory" | "hierarchy">): Category | null {
@@ -119,10 +121,19 @@ export function overtureCategory(r: Pick<OvertureRecord, "name" | "basicCategory
   if (!c) return null;
   // Facebook хуудасны ангилал алдаатай: балетын сургууль "фитнесс", аудио дэлгүүр "баар" гэх мэт (PC шалгалт 2026-12-19).
   if (EDUCATION.test(r.name)) return null;
-  if (HEALTH_NAME.test(r.name) && !VET_NAME.test(r.name) && c !== "health" && c !== "pharmacy") return "health";
+  // Гоо сайхны "clinic", мал эмнэлгийг хүний эмнэлэг болгохгүй (PC шалгалт 2026-12-19).
+  if (
+    HEALTH_NAME.test(r.name) && !VET_NAME.test(r.name) && !BEAUTY_NAME.test(r.name) &&
+    r.basicCategory !== "animal_or_pet_service" && !["health", "pharmacy", "beauty", "service"].includes(c)
+  )
+    return "health";
+  // Салбар биш байгууллага, оффис: банкны ангилалд "World Bank", "Khan Tower"; кино театрт "Mongol Kino Uildver", "KAIDU MALL".
+  if (c === "bank" && NOT_BRANCH.test(r.name)) return null;
+  if (c === "cinema" && NOT_CINEMA.test(r.name)) return null;
   if ((c === "bar" || c === "gym") && STORE.test(r.name) && !NOT_STORE.test(r.name)) return "shop";
   if (LAUNDRY.test(r.name)) return "service";
   if ((c === "pharmacy" || c === "shop" || c === "food") && BEAUTY_NAME.test(r.name)) return "beauty";
+  if (c === "health" && /salon|салон|hair|үсчин/i.test(r.name)) return "beauty";
   return c;
 }
 

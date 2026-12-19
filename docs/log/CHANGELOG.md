@@ -16,6 +16,13 @@
 
 ---
 
+### 2026-12-19 — Overture ангиллын 3 дахь засвар (салон/мал эмнэлэг, банк/кино театрын байгууллага)
+- Хэн: Claude Code
+- Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `overture-rules.ts` ангиллын дүрэм. DRY_RUN: 4663 газар (банк 31, кино 16).
+- Яагаад: PC дээрх 3 дахь шалгалт (INCIDENTS 2026-12-19).
+- Rollback хийх арга: 9b517f6 руу буцаах.
+
 ### 2026-12-19 — Overture ангилал/нэгтгэлийн 2 дахь засвар
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
