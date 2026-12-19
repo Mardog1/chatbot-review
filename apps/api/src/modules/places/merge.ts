@@ -7,10 +7,12 @@ import { skeleton } from "../../lexicon/normalize.js";
 const NOISE = new Set(["hhk", "llc", "ltd", "hk", "mongolia", "mongol", "ulaanbaatar", "ub", "salbar", "branch", "the", "and", "ba"]);
 
 /** "Khan" / "Хаан" хоёр skeleton-оор "han" / "haan" болдог: давхар эгшгийг нэг болгож харьцуулна. */
-const squash = (w: string) => w.replace(/([aeiou])\1+/g, "$1").replace(/kh/g, "h");
+/** Латинаар ө/у/ү-г o, u гэж янз бүрээр бичдэг ("Өргөө", "Urgoo", "Urguu"): харьцуулахдаа u-г o болгоно. Ром тоо II → 2. */
+const ROMAN: Record<string, string> = { ii: "2", iii: "3", iv: "4" };
+const squash = (w: string) => ROMAN[w] ?? w.replace(/kh/g, "h").replace(/u/g, "o").replace(/([aeiou])\1+/g, "$1");
 
 /** "Кафе", "Дэлгүүр" мэт ерөнхий үг: ганцаараа өөр газрын нэрийн эхлэлтэй тааруулахгүй. */
-const GENERIC = [...CATEGORY_WORDS_FLAT.filter((k) => !k.includes(" ")), "teatr", "theat", "center", "centre", "tuv", "tov", "zaal", "store", "kitchen", "lounge", "pub", "restaurant", "cuisine", "shopping", "mall"].map(squash);
+const GENERIC = [...CATEGORY_WORDS_FLAT.filter((k) => !k.includes(" ")), "teatr", "theat", "center", "centre", "tuv", "tov", "zaal", "store", "kitchen", "lounge", "pub", "restaurant", "cuisine", "shopping", "mall", "entertainment"].map(squash);
 // Богино түлхүүр ("goo" → "go") үгийн эхлэлээр биш, бүтэн үгээр л тохирно ("golomt" ерөнхий үг биш).
 const isGeneric = (w: string) => GENERIC.some((g) => w === g || (g.length >= 4 && w.startsWith(g)));
 
@@ -52,6 +54,9 @@ export function nameMatch(a: string, b: string): NameMatch {
   const tb = nameTokens(b);
   if (!ta.length || !tb.length) return null;
   if (ta.join("") === tb.join("")) return "exact";
+  // Салбарын дугаар зөрвөл өөр газар ("Өргөө 2" / "Өргөө 3"); нэгд нь л дугаартай бол ("Өргөө" / "Өргөө 2") болно.
+  const nums = (t: string[]) => t.filter((w) => /\d/.test(w)).join(",");
+  if (nums(ta) && nums(tb) && nums(ta) !== nums(tb)) return null;
   const [st, lt] = ta.join("").length <= tb.join("").length ? [ta, tb] : [tb, ta];
   if (st.length < lt.length && st.every((w, i) => lt[i] === w) && st.some((w) => !isGeneric(w) && w.length >= 3)) return "strong";
   const core = (t: string[]) => t.filter((w) => !isGeneric(w)).join("");

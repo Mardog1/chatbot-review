@@ -155,6 +155,9 @@ docker compose exec api node dist/scripts/import-overture.js
 
 Тохиргоо: `OVERTURE_RELEASE` (анхдагч хамгийн сүүлийнх), `OVERTURE_MIN_CONFIDENCE` (анхдагч 0.5).
 
+Дүрэм өөрчлөгдсөний дараа өмнө тусдаа орсон давхардал, шүүлтэд орохгүй болсон газрыг цэвэрлэхэд:
+`-e CLEANUP=preview` (юу өөрчлөгдөхийг тоолж буцаана), дараа нь нөөц авч `-e CLEANUP=apply` (review-тэй газрыг устгахгүй).
+
 ### Газрын зураг
 
 Анхдагчаар нээлттэй зураг (MapLibre + OpenFreeMap, OpenStreetMap өгөгдөл) ашиглана: key, төлбөр хэрэггүй.

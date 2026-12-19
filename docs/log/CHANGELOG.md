@@ -16,6 +16,18 @@
 
 ---
 
+### 2026-12-19 — Overture: үндсэн санд import хийгдсэн; үлдсэн давхардал, ангиллын засвар, CLEANUP горим
+- Хэн: Claude Code
+- Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
+- Deploy: 58d1f34-ийг эзэмшигчийн PC-ийн үндсэн санд import хийсэн (2026-12-19): 341 нэгтгэсэн, 4322 шинэ, нийт 11000 газар, 3866 утастай. OSM мөрийн id/нэр/ангилал/байршил өөрчлөгдөөгүй (checksum). Нөөц: `C:\Users\MarGod\Desktop\ChatBOT\backups\places-before-import-*.dump`.
+- Юу өөрчлөгдсөн:
+  - `merge.ts`: латин u/o ("Urguu"/"Urgoo"/"Өргөө") нэг, ром тоо II→2, "entertainment" ерөнхий үг; салбарын дугаар зөрвөл ("Өргөө 2"/"Өргөө 3") нэгтгэхгүй.
+  - `overture-rules.ts`: оффис/цамхаг (хоолны үггүй), лаборатори, эрүүл мэндийн аялал, бүжгийн студи хасна; оптик → үйлчилгээ; шүдний → эмнэлэг; нохой/муур → үйлчилгээ; банкнаас зөвхөн Asian Development/World Bank, ^Bank of Mongolia (ХХБ, Тээвэр хөгжлийн банк буцаж орно).
+  - `import-overture.ts` `CLEANUP=preview|apply`: өмнөх import-оор тусдаа орсон давхардлыг OSM газарт нэгтгэж, шүүлтэд орохгүй болсон Overture газрыг устгана (review-тэйг устгахгүй). preview нь transaction дотор ажиллаад ROLLBACK.
+- Яагаад: PC дээрх шалгалтад chat-д "Өргөө II", "Urguu Cinema 2", "Urgoo 2" гурав гарсан, "Хангарьд Цамхаг" хамгийн ойр кафе болсон. Дахин import нь өөрийн мөрийг upsert хийдэг тул тусгай цэвэрлэх алхам хэрэгтэй.
+- Шалгасан: sandbox chatbot_tmp3: 3 давхардал нэгтгэгдэж, 1 хуучирсан газар хасагдсан (preview, apply ижил тоо); E2E 70/70.
+- Rollback хийх арга: CLEANUP apply хийсэн бол backups-аас places schema сэргээх.
+
 ### 2026-12-19 — Overture ангиллын 3 дахь засвар (салон/мал эмнэлэг, банк/кино театрын байгууллага)
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`

@@ -109,7 +109,12 @@ const NOT_STORE = /coffee|кофе|cafe|кафе|barber|beauty|auto|restaurant|�
 /** "Өргөө амаржих газар"-ыг Overture кино театр гэж ангилсан (PC шалгалт 2026-12-19). */
 const HEALTH_NAME = /амаржих|amarjih|төрөх|эмнэлэг|emneleg|hospital|clinic|клиник/i;
 const VET_NAME = /мал эмнэлэг|малын|амьтан|амьтны|mal emneleg|\bvet|\bpet|animal|paws/i;
-const NOT_BRANCH = /development bank|world bank|bank of mongolia|монголбанк|tower|group|fintech|holding|хөгжлийн банк/i;
+const NOT_BRANCH = /asian development bank|world bank|^bank of mongolia|монголбанк|tower|group|fintech|holding/i;
+const DANCE = /dance|бүжиг/i;
+const OFFICE = /цамхаг|\btower\b|\boffice\b|оффис|\bllc\b|ххк/i;
+const FOOD_WORD = /кафе|cafe|coffee|кофе|restaurant|ресторан|\bbar\b|lounge|pub|паб|grill|pizza|хоол|food/i;
+const NOT_CLINIC = /\blab\b|laborator|лаборатори|аялал|travel|tour|insurance|даатгал/i;
+const OPTICAL = /optic|оптик|нүдний шил/i;
 const NOT_CINEMA = /mall|production|uildver|үйлдвэр|studio|студи/i;
 const LAUNDRY = /laundry|хими цэвэрлэгээ|угаалгын газар/i;
 
@@ -120,11 +125,18 @@ export function overtureCategory(r: Pick<OvertureRecord, "name" | "basicCategory
   if (!c && top === "shopping" && !SHOP_EXCLUDE.has(r.basicCategory ?? "") && !r.hierarchy.includes("vehicle_dealer")) c = "shop";
   if (!c) return null;
   // Facebook хуудасны ангилал алдаатай: балетын сургууль "фитнесс", аудио дэлгүүр "баар" гэх мэт (PC шалгалт 2026-12-19).
-  if (EDUCATION.test(r.name)) return null;
+  if (EDUCATION.test(r.name) || DANCE.test(r.name)) return null;
+  // Барилга, оффис ("Хангарьд Цамхаг" кафе гэж), лаборатори, аялал жуулчлал ("эрүүл мэндийн аялал") газар биш.
+  if ((c === "food" || c === "cafe" || c === "bar") && OFFICE.test(r.name) && !FOOD_WORD.test(r.name)) return null;
+  if (c === "health" && NOT_CLINIC.test(r.name)) return null;
+  if (c === "health" && OPTICAL.test(r.name)) return "service";
+  if (c === "health" && /llc|ххк/i.test(r.name) && !HEALTH_NAME.test(r.name) && !/dent|шүд|эм\b/i.test(r.name)) return null;
+  if (c === "beauty" && /dental|dent\b|шүд/i.test(r.name)) return "health";
+  if (/pet|нохой|муур/i.test(r.name) && (c === "beauty" || c === "shop" || c === "health")) return "service";
   // Гоо сайхны "clinic", мал эмнэлгийг хүний эмнэлэг болгохгүй (PC шалгалт 2026-12-19).
   if (
     HEALTH_NAME.test(r.name) && !VET_NAME.test(r.name) && !BEAUTY_NAME.test(r.name) &&
-    r.basicCategory !== "animal_or_pet_service" && !["health", "pharmacy", "beauty", "service"].includes(c)
+    r.basicCategory !== "animal_or_pet_service" && !["health", "pharmacy", "beauty"].includes(c)
   )
     return "health";
   // Салбар биш байгууллага, оффис: банкны ангилалд "World Bank", "Khan Tower"; кино театрт "Mongol Kino Uildver", "KAIDU MALL".

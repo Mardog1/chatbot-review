@@ -105,6 +105,30 @@ export function createPlacesService(db: Db) {
          lng = EXCLUDED.lng, confidence = EXCLUDED.confidence, raw_category = EXCLUDED.raw_category, seen_at = now()`,
       [p.source, p.sourceId, placeId, p.name, p.lat, p.lng, p.confidence ?? null, p.kind ?? null],
     );
+  /** 150 м дотор нэр, ангилал нийцэх өөр эх сурвалжийн газар. */
+  const findTarget = async (p: PlaceInput): Promise<string | null> => {
+    const d = MERGE_RADIUS_M / 111_320;
+    const dLng = d / Math.cos((p.lat * Math.PI) / 180);
+    const near = await db.query<{ id: string; name: string; category: string; lat: number; lng: number }>(
+      `SELECT id, name, category, lat, lng FROM places.places
+       WHERE lat BETWEEN $1 AND $2 AND lng BETWEEN $3 AND $4 AND NOT (source = $5)`,
+      [p.lat - d, p.lat + d, p.lng - dLng, p.lng + dLng, p.source],
+    );
+    const best = near.rows
+      .map((c) => ({ ...c, dist: distanceM(p.lat, p.lng, c.lat, c.lng) }))
+      .filter((c) => shouldMerge(c, p, c.dist))
+      .sort((a, b) => a.dist - b.dist)[0];
+    return best?.id ?? null;
+  };
+  /** Үндсэн мэдээлэл (нэр, ангилал, байршил) нь анхны эх сурвалжаас; зөвхөн хоосон талбарыг нөхнө. */
+  const fill = async (target: string, p: PlaceInput) => {
+    await db.query(
+      `UPDATE places.places SET phone = coalesce(phone, $2), website = coalesce(website, $3), address = coalesce(address, $4),
+         opening_hours = coalesce(opening_hours, $5), updated_at = now() WHERE id = $1`,
+      [target, p.phone ?? null, p.website ?? null, p.address ?? null, p.openingHours ?? null],
+    );
+    await recordSource(target, p);
+  };
   const svc = {
     /** Зөвхөн E2E (E2E_SEED): өмнөх ажиллуулалтаас үлдсэн туршилтын газрыг (source='test') цэвэрлэнэ. */
     async removeTestPlaces(): Promise<number> {
@@ -134,38 +158,47 @@ export function createPlacesService(db: Db) {
      * Өөр эх сурвалжийн (Overture) газрыг санд нэгтгэнэ (decision 0013):
      * 150 м дотор нэр нь тохирох газар байвал түүнд холбож, хоосон утас/вэб/хаягийг нөхнө;
      * үгүй бол шинэ газар болгон нэмнэ. Дахин import хийхэд өмнөх холбоосоо ашиглана.
+     * cleanup: өмнө нь тусдаа газар болж орсон бичлэг одоо өөр эх сурвалжийн газартай таарвал ("Urgoo 2" / "Өргөө II")
+     * давхар газрыг устгаж нэгтгэнэ (canRemove: review-гүй эсэх). "preview"-г import script transaction дотор ажиллуулж буцаана.
      */
-    async mergeExternal(p: PlaceInput): Promise<{ id: string; merged: boolean; isNew: boolean }> {
+    async mergeExternal(
+      p: PlaceInput,
+      opts: { cleanup?: "off" | "preview" | "apply"; canRemove?: (placeId: string) => Promise<boolean> } = {},
+    ): Promise<{ id: string; merged: boolean; isNew: boolean; relinked?: boolean }> {
       const prev = await db.query<{ place_id: string; own: boolean }>(
         `SELECT s.place_id, (p.source = s.source AND p.source_id = s.source_id) AS own
          FROM places.place_sources s JOIN places.places p ON p.id = s.place_id WHERE s.source = $1 AND s.source_id = $2`,
         [p.source, p.sourceId],
       );
-      if (prev.rows[0]?.own) return { id: await svc.upsert(p), merged: false, isNew: false };
-      let target = prev.rows[0]?.place_id ?? null;
-      if (!target) {
-        const d = MERGE_RADIUS_M / 111_320;
-        const dLng = d / Math.cos((p.lat * Math.PI) / 180);
-        const near = await db.query<{ id: string; name: string; category: string; lat: number; lng: number }>(
-          `SELECT id, name, category, lat, lng FROM places.places
-           WHERE lat BETWEEN $1 AND $2 AND lng BETWEEN $3 AND $4 AND NOT (source = $5)`,
-          [p.lat - d, p.lat + d, p.lng - dLng, p.lng + dLng, p.source],
-        );
-        const best = near.rows
-          .map((c) => ({ ...c, dist: distanceM(p.lat, p.lng, c.lat, c.lng) }))
-          .filter((c) => shouldMerge(c, p, c.dist))
-          .sort((a, b) => a.dist - b.dist)[0];
-        target = best?.id ?? null;
+      const own = prev.rows[0]?.own ? prev.rows[0].place_id : null;
+      if (own) {
+        const cleanup = opts.cleanup ?? "off";
+        const target = cleanup === "off" ? null : await findTarget(p);
+        if (!target || !(await (opts.canRemove ?? (async () => false))(own))) return { id: await svc.upsert(p), merged: false, isNew: false };
+        await db.query("DELETE FROM places.places WHERE id = $1", [own]);
+        await fill(target, p);
+        return { id: target, merged: true, isNew: false, relinked: true };
       }
+      const target = prev.rows[0]?.place_id ?? (await findTarget(p));
       if (!target) return { id: await svc.upsert(p), merged: false, isNew: true };
-      // Үндсэн мэдээлэл (нэр, ангилал, байршил) нь анхны эх сурвалжаас; зөвхөн хоосон талбарыг нөхнө.
-      await db.query(
-        `UPDATE places.places SET phone = coalesce(phone, $2), website = coalesce(website, $3), address = coalesce(address, $4),
-           opening_hours = coalesce(opening_hours, $5), updated_at = now() WHERE id = $1`,
-        [target, p.phone ?? null, p.website ?? null, p.address ?? null, p.openingHours ?? null],
-      );
-      await recordSource(target, p);
+      await fill(target, p);
       return { id: target, merged: true, isNew: !prev.rows[0] };
+    },
+
+    /**
+     * Сүүлийн import-д орохгүй болсон (шүүлт чангарсан, Overture-оос хасагдсан) энэ эх сурвалжийн өөрийн газрууд.
+     * apply=false бол зөвхөн жагсаана. Review-тэй газрыг устгахгүй (canRemove).
+     */
+    async pruneStale(source: string, seenBefore: Date, canRemove: (placeId: string) => Promise<boolean>, apply: boolean): Promise<{ count: number; sample: string[] }> {
+      const r = await db.query<{ id: string; name: string }>(
+        `SELECT p.id, p.name FROM places.places p JOIN places.place_sources s ON s.place_id = p.id AND s.source = p.source AND s.source_id = p.source_id
+         WHERE p.source = $1 AND s.seen_at < $2`,
+        [source, seenBefore],
+      );
+      const removable: { id: string; name: string }[] = [];
+      for (const row of r.rows) if (await canRemove(row.id)) removable.push(row);
+      if (apply && removable.length) await db.query("DELETE FROM places.places WHERE id = ANY($1::uuid[])", [removable.map((x) => x.id)]);
+      return { count: removable.length, sample: removable.slice(0, 20).map((x) => x.name) };
     },
 
     /** Газрын эх сурвалжууд (газрын хуудсанд лицензийн дурдлага харуулахад). */

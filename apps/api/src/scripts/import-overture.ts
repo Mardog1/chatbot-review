@@ -4,13 +4,18 @@
 //   OVERTURE_RELEASE=2026-12-16.0  (анхдагч: хамгийн сүүлийн release)
 //   OVERTURE_MIN_CONFIDENCE=0.5    (Overture-ийн итгэлцүүр, бага нь ихэвчлэн онлайн хуудас, буруу байршил)
 //   DRY_RUN=1                      (санд бичихгүй, тоог л хэвлэнэ)
+//   CLEANUP=preview | apply        (өмнөх import-оор тусдаа орсон давхардал, шүүлтэд орохгүй болсон газрыг
+//                                   preview: бүх өөрчлөлтийг transaction-д хийгээд буцаана, тоо/жишээг л хэвлэнэ;
+//                                   apply: review-гүй бол устгаж нэгтгэнэ. Эзэмшигчийн зөвшөөрлөөр л apply.)
 // Лиценз: Overture Places CDLA-Permissive-2.0. Апп-д "© Overture Maps Foundation" гэж дурдана.
 // Сүлжээ: overturemaps-us-west-2.s3.us-west-2.amazonaws.com (нийтэд нээлттэй S3, түлхүүргүй) руу HTTPS range хүсэлт.
 import { asyncBufferFromUrl, parquetMetadataAsync, parquetReadObjects, type AsyncBuffer, type FileMetaData } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
 import { join } from "node:path";
 import { loadConfig } from "../config.js";
+import pg from "pg";
 import { createDb, migrate } from "../db.js";
+import { createReviewsService } from "../modules/reviews/service.js";
 import { createPlacesService } from "../modules/places/service.js";
 import { dedupeOverture, dropPiledPoints, formatPhone, keepRecord, overtureCategory, overtureKind, safeWebsite, type OvertureRecord } from "./overture-rules.js";
 
@@ -19,6 +24,8 @@ const BASE = process.env.OVERTURE_BASE_URL ?? "https://overturemaps-us-west-2.s3
 const [S, W, N, E] = (process.env.OSM_BBOX ?? "47.80,106.70,48.05,107.20").split(",").map(Number) as [number, number, number, number];
 const MIN_CONF = Number(process.env.OVERTURE_MIN_CONFIDENCE ?? "0.5");
 const DRY = process.env.DRY_RUN === "1";
+const CLEANUP = (process.env.CLEANUP ?? "off") as "off" | "preview" | "apply";
+if (!["off", "preview", "apply"].includes(CLEANUP)) throw new Error("CLEANUP нь preview эсвэл apply");
 const ATTRIBUTION = "© Overture Maps Foundation (CDLA-Permissive-2.0)";
 
 /** Overture S3 хааяа холболтоо таслана ("fetch failed", PC дээр 7-оос 4 удаа): 5 хүртэл удаа, хүлээлтээ нэмэгдүүлж давтана. */
@@ -156,9 +163,15 @@ async function main() {
   }
 
   const config = loadConfig();
-  const db = createDb(config.DATABASE_URL);
+  // preview: нэг холболт дээр transaction эхлүүлж, төгсгөлд ROLLBACK (санд юу ч үлдэхгүй).
+  const db = CLEANUP === "preview" ? new pg.Pool({ connectionString: config.DATABASE_URL, max: 1, idleTimeoutMillis: 0 }) : createDb(config.DATABASE_URL);
   await migrate(db, join(import.meta.dirname, "..", "..", "migrations"));
   const places = createPlacesService(db);
+  const reviews = createReviewsService(db, { displayName: async () => null });
+  const canRemove = async (id: string) => !(await reviews.stats([id])).has(id);
+  const runStart = new Date((await db.query<{ now: Date }>("SELECT now() AS now")).rows[0]!.now);
+  if (CLEANUP === "preview") await db.query("BEGIN");
+  let relinked = 0;
   let merged = 0;
   let added = 0;
   let updated = 0;
@@ -177,7 +190,8 @@ async function main() {
       phone: r.phone,
       website: r.website,
       confidence: r.confidence,
-    });
+    }, { cleanup: CLEANUP, canRemove });
+    if (res.relinked) relinked++;
     if (res.merged) merged++;
     else if (res.isNew) {
       added++;
@@ -185,6 +199,14 @@ async function main() {
     } else updated++;
   }
   console.log(`Өмнөх газартай нэгтгэсэн: ${merged}, шинээр нэмсэн: ${added}, өмнөх import-оос шинэчилсэн: ${updated}`, byCat);
+  if (CLEANUP !== "off") {
+    const stale = await places.pruneStale("overture", runStart, canRemove, true);
+    console.log(`Цэвэрлэгээ (${CLEANUP}): давхардлыг нэгтгэсэн ${relinked}, шүүлтэд орохгүй болсон газар ${stale.count}`, stale.sample);
+  }
+  if (CLEANUP === "preview") {
+    await db.query("ROLLBACK");
+    console.log("preview: бүх өөрчлөлтийг буцаасан, сан өөрчлөгдөөгүй.");
+  }
   await db.end();
 }
 
