@@ -68,6 +68,7 @@ export default function ChatPage() {
   // Chat-ын түүх: серверт хадгалахгүй (0007), зөвхөн энэ browser-ийн localStorage-д, сүүлийн мессежээс хойш 24 цаг (CHAT_TTL_MS).
   // Газрын хуудас руу ороод буцах, tab хаагаад нээхэд үлдэнэ; logout, "Шинэ chat", хугацаа дуусахад устана.
   const storeKey = me ? `chat:${me.id}` : null;
+  const lastCount = useRef(0);
   const [restored, setRestored] = useState(false);
 
   useEffect(() => {
@@ -84,19 +85,19 @@ export default function ChatPage() {
       } else if (saved?.msgs?.length) {
         setMsgs(saved.msgs);
         idRef.current = Math.max(...saved.msgs.map((m) => m.id));
+        // 24 цагийг сүүлийн мессежээс тоолно: сэргээх нь "шинэ мессеж" биш.
+        lastCount.current = saved.msgs.filter((m) => !m.pending).slice(-40).length;
       }
     } catch {}
     setRestored(true);
   }, [storeKey]);
-
-  const lastCount = useRef(0);
   useEffect(() => {
     if (!storeKey || !restored) return;
     try {
       const done = msgs.filter((m) => !m.pending).slice(-40);
       if (!done.length) {
         localStorage.removeItem(storeKey);
-      } else if (done.length !== lastCount.current || !localStorage.getItem(storeKey)) {
+      } else if (done.length !== lastCount.current) {
         localStorage.setItem(storeKey, JSON.stringify({ savedAt: Date.now(), msgs: done }));
       }
       lastCount.current = done.length;
@@ -450,14 +451,14 @@ export default function ChatPage() {
 
         <div className="sticky bottom-24 mt-4">
         {chips.length > 0 && !busy && (
-          <div data-testid="chat-suggestions" className="no-scrollbar -mx-1 mb-2 flex gap-2 overflow-x-auto px-1 py-1">
+          <div data-testid="chat-suggestions" className="no-scrollbar -mx-1 mb-2 flex gap-2 overflow-x-auto rounded-2xl bg-white/95 px-1 py-1 shadow-sm">
             {chips.map((c) => (
               <button
                 key={c}
                 type="button"
                 data-testid="suggestion"
                 onClick={() => send(chipText(c))}
-                className="shrink-0 rounded-full bg-white/90 px-3 py-2 text-xs font-bold text-zinc-700 shadow-sm transition hover:text-brand"
+                className="shrink-0 rounded-full border border-zinc-200 bg-white px-3 py-2 text-xs font-bold text-zinc-700 transition hover:text-brand"
               >
                 {c}
               </button>
@@ -469,7 +470,7 @@ export default function ChatPage() {
             e.preventDefault();
             send(input);
           }}
-          className="glass flex items-center gap-2 rounded-3xl border border-white/70 p-1.5 shadow-lg shadow-teal-900/5"
+          className="flex items-center gap-2 rounded-3xl border border-zinc-200 bg-white p-1.5 shadow-lg shadow-teal-900/10"
         >
           <input
             value={input}
@@ -531,7 +532,7 @@ function ChatPlaces({
     <div className="space-y-2 pl-10">
       {where && at && (
         <p data-testid="places-stamp" className="text-[11px] font-semibold text-zinc-400">
-          📍 {where} орчмоос · {new Date(at).toLocaleTimeString("mn-MN", { hour: "2-digit", minute: "2-digit", hour12: false })}
+          📍 {where === "таны байршил" ? "Таны байршлаас" : where === "хотын төв" ? "Хотын төвөөс" : `${where} орчмоос`} · {new Date(at).toLocaleTimeString("mn-MN", { hour: "2-digit", minute: "2-digit", hour12: false })}
         </p>
       )}
       {items.map((p) => (

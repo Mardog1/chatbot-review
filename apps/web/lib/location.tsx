@@ -41,7 +41,8 @@ interface LocationState {
 }
 
 const Ctx = createContext<LocationState | null>(null);
-const KEY = "loc"; // sessionStorage: tab хаахад арилна, серверт илгээгдэхгүй (зөвхөн хайлтад)
+const KEY = "loc"; // localStorage (tab хаагаад нээхэд үлдэнэ, 24 цагаас хуучныг хаяна, logout-д устана); серверт хадгалахгүй, зөвхөн хайлтад
+const LOC_TTL_MS = 24 * 60 * 60 * 1000;
 
 /** Хэрэглэгчийн байршлыг бүх хуудсанд нэг газраас удирдана. */
 export function LocationProvider({ children }: { children: React.ReactNode }) {
@@ -57,7 +58,7 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
     locRef.current = v;
     setLoc(v);
     try {
-      sessionStorage.setItem(KEY, JSON.stringify(v));
+      localStorage.setItem(KEY, JSON.stringify(v));
     } catch {}
   };
 
@@ -157,10 +158,13 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let saved: Loc | null = null;
     try {
-      const raw = sessionStorage.getItem(KEY);
+      const raw = localStorage.getItem(KEY);
       if (raw) {
         saved = JSON.parse(raw) as Loc;
-        setLoc(saved);
+        if (Date.now() - (saved.at ?? 0) > LOC_TTL_MS) {
+          localStorage.removeItem(KEY);
+          saved = null;
+        } else setLoc(saved);
       }
     } catch {}
     // Гараар сонгосон эсвэл chat-д бичсэн байршлыг хүндэтгэнэ. Бусад үед зөвшөөрөл байвал асуулгүйгээр шинэчилнэ (өөр газар очсон байж болно).

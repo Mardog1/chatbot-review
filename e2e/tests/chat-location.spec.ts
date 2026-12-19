@@ -234,6 +234,17 @@ test.describe("хөдөлж буй хэрэглэгч", () => {
     await age(23);
     await page.reload();
     await expect(page.getByTestId("user-msg")).toHaveCount(1);
+    // Зүгээр нээх нь хугацааг сунгахгүй (сүүлийн мессежээс тоолно).
+    const savedAge = await page.evaluate(() => {
+      const k = Object.keys(localStorage).find((x) => /^chat:[^:]+$/.test(x))!;
+      return (Date.now() - JSON.parse(localStorage.getItem(k)!).savedAt) / 3600_000;
+    });
+    expect(savedAge).toBeGreaterThan(22.9);
+    // Tab хаагаад нээхэд бичсэн байршил ч үлдэнэ.
+    const page2 = await page.context().newPage();
+    await page2.goto("/chat");
+    await expect(page2.getByTestId("location-chip")).toHaveAttribute("data-source", "chat");
+    await page2.close();
     await age(25);
     await page.reload();
     await expect(page.getByTestId("user-msg")).toHaveCount(0);
@@ -246,9 +257,9 @@ test.describe("хөдөлж буй хэрэглэгч", () => {
     await send(page, `${area}д байна`);
     await expect(lastBot(page)).toContainText("орчмоос хайя");
     await page.evaluate(() => {
-      const l = JSON.parse(sessionStorage.getItem("loc")!);
+      const l = JSON.parse(localStorage.getItem("loc")!);
       l.at = Date.now() - 3 * 3600_000;
-      sessionStorage.setItem("loc", JSON.stringify(l));
+      localStorage.setItem("loc", JSON.stringify(l));
     });
     await page.reload();
     await expect(lastBot(page)).toContainText(`Та одоо ч ${area} орчим байна уу?`);
