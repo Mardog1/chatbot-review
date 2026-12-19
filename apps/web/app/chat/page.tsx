@@ -197,17 +197,19 @@ export default function ChatPage() {
   // GPS 1 км+ хөдөлсөн → "Байршил өөрчлөгдсөн бололтой, та X орчим байна уу?"; бичсэн/сонгосон байршил 2 цаг+ → дахин лавлана;
   // бичсэн/сонгосон байршлаас GPS 1 км+ хол → аль байршлаас хайхыг асууна. Таамаглаж солихгүй.
   const checkingRef = useRef(false);
+  const busyRef = useRef(false);
+  busyRef.current = busy;
   useEffect(() => {
     if (!storeKey || !restored || !ready) return;
     const openQuestion = (all: Msg[]) => all.some((m) => m.parts?.some((p) => (p.kind === "confirm" && !p.done) || p.kind === "choices") && m === all[all.length - 1]);
     const push = (text: string, extra: Part[]) =>
-      setMsgs((all) => (!all.length || openQuestion(all) ? all : [...all, { id: ++idRef.current, role: "assistant", text, parts: [{ kind: "text", v: text }, ...extra], source: "rules" }]));
+      setMsgs((all) => (!all.length || openQuestion(all) || busyRef.current || all.some((m) => m.pending) ? all : [...all, { id: ++idRef.current, role: "assistant", text, parts: [{ kind: "text", v: text }, ...extra], source: "rules" }]));
     const areaName = async (p: { lat: number; lng: number }) => {
       const d = (await fetch(`/api/places/where?lat=${p.lat}&lng=${p.lng}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)) as { area: { name: string } | null } | null;
       return d?.area?.name ?? null;
     };
     const check = async () => {
-      if (checkingRef.current || busy) return;
+      if (checkingRef.current || busyRef.current) return;
       checkingRef.current = true;
       try {
         const l: Loc = current;
@@ -224,7 +226,8 @@ export default function ChatPage() {
         const label = l.label ?? "сонгосон байршил";
         const gps = await peekGps();
         const offeredKey = `${storeKey}:offered`;
-        if (gps && distanceM(gps, l) > MOVED_M && sessionStorage.getItem(offeredKey) !== `${l.lat},${l.lng}`) {
+        // Саяхан (10 мин дотор) бичсэн/сонгосон бол хэрэглэгч санаатай сольсон: GPS-ээр дахин асуухгүй.
+        if (gps && Date.now() - (l.at ?? 0) > 10 * 60_000 && distanceM(gps, l) > MOVED_M && sessionStorage.getItem(offeredKey) !== `${l.lat},${l.lng}`) {
           sessionStorage.setItem(offeredKey, `${l.lat},${l.lng}`);
           const name = (await areaName(gps)) ?? "GPS-ийн байршил";
           push(`GPS-ээр та ${label}-аас хол байгаа бололтой. Аль байршлаас хайх вэ?`, [

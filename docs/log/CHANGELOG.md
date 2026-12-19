@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — Байршил шалгагч хариултын дунд асуулт оруулахгүй
+- Хэн: Claude Code
+- Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
+- Юу өөрчлөгдсөн: `apps/web/app/chat/page.tsx` busyRef, хүлээгдэж буй хариу байхад асуухгүй, саяхан (10 мин) бичсэн байршлыг GPS-ээр дахин асуухгүй.
+- Яагаад: CI E2E унасан (INCIDENTS 2026-12-19).
+- Шалгасан: Playwright 46/46, 2 удаа.
+- Rollback хийх арга: commit-ийг revert.
+
 ### 2026-12-19 — Chat: 24 цагийг сүүлийн мессежээс тоолох, байршил tab хаахад үлдэх, бичих талбар тод
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
