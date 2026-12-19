@@ -1,5 +1,5 @@
 import type { Db } from "../../db.js";
-import { distanceM, MERGE_RADIUS_M, sameName } from "./merge.js";
+import { distanceM, MERGE_RADIUS_M, shouldMerge } from "./merge.js";
 
 export const CATEGORIES = ["food", "cafe", "fuel", "beauty", "cinema", "shop", "pharmacy", "gym", "bar", "health", "auto", "bank", "service", "game", "karaoke"] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -117,7 +117,8 @@ export function createPlacesService(db: Db) {
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
          ON CONFLICT (source, source_id) DO UPDATE
            SET name = EXCLUDED.name, category = EXCLUDED.category, lat = EXCLUDED.lat, lng = EXCLUDED.lng,
-               address = EXCLUDED.address, attribution = EXCLUDED.attribution, kind = EXCLUDED.kind, opening_hours = EXCLUDED.opening_hours, updated_at = now()
+               address = coalesce(EXCLUDED.address, places.places.address), attribution = EXCLUDED.attribution, kind = EXCLUDED.kind,
+               opening_hours = coalesce(EXCLUDED.opening_hours, places.places.opening_hours), updated_at = now()
          RETURNING id`,
         [p.source, p.sourceId, p.name, p.category, p.lat, p.lng, p.address ?? null, p.attribution ?? null, p.kind ?? null, p.openingHours ?? null],
       );
@@ -145,14 +146,14 @@ export function createPlacesService(db: Db) {
       if (!target) {
         const d = MERGE_RADIUS_M / 111_320;
         const dLng = d / Math.cos((p.lat * Math.PI) / 180);
-        const near = await db.query<{ id: string; name: string; lat: number; lng: number }>(
-          `SELECT id, name, lat, lng FROM places.places
+        const near = await db.query<{ id: string; name: string; category: string; lat: number; lng: number }>(
+          `SELECT id, name, category, lat, lng FROM places.places
            WHERE lat BETWEEN $1 AND $2 AND lng BETWEEN $3 AND $4 AND NOT (source = $5)`,
           [p.lat - d, p.lat + d, p.lng - dLng, p.lng + dLng, p.source],
         );
         const best = near.rows
           .map((c) => ({ ...c, dist: distanceM(p.lat, p.lng, c.lat, c.lng) }))
-          .filter((c) => c.dist <= MERGE_RADIUS_M && sameName(c.name, p.name))
+          .filter((c) => shouldMerge(c, p, c.dist))
           .sort((a, b) => a.dist - b.dist)[0];
         target = best?.id ?? null;
       }

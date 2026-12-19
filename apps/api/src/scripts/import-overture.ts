@@ -6,7 +6,7 @@
 //   DRY_RUN=1                      (санд бичихгүй, тоог л хэвлэнэ)
 // Лиценз: Overture Places CDLA-Permissive-2.0. Апп-д "© Overture Maps Foundation" гэж дурдана.
 // Сүлжээ: overturemaps-us-west-2.s3.us-west-2.amazonaws.com (нийтэд нээлттэй S3, түлхүүргүй) руу HTTPS range хүсэлт.
-import { asyncBufferFromUrl, parquetMetadataAsync, parquetReadObjects, type FileMetaData } from "hyparquet";
+import { asyncBufferFromUrl, parquetMetadataAsync, parquetReadObjects, type AsyncBuffer, type FileMetaData } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
 import { join } from "node:path";
 import { loadConfig } from "../config.js";
@@ -21,14 +21,34 @@ const MIN_CONF = Number(process.env.OVERTURE_MIN_CONFIDENCE ?? "0.5");
 const DRY = process.env.DRY_RUN === "1";
 const ATTRIBUTION = "© Overture Maps Foundation (CDLA-Permissive-2.0)";
 
+/** Overture S3 хааяа холболтоо таслана ("fetch failed", PC дээр 7-оос 4 удаа): 5 хүртэл удаа, хүлээлтээ нэмэгдүүлж давтана. */
+async function retry<T>(what: string, fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (attempt >= 5) throw new Error(`${what}: ${(e as Error).message}`);
+      await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
+    }
+  }
+}
+
+/** Range уншилт бүрийг давтах боломжтой болгоно. */
+async function openParquet(url: string): Promise<AsyncBuffer> {
+  const file = await retry("HEAD", () => asyncBufferFromUrl({ url }));
+  return { byteLength: file.byteLength, slice: (start, end) => retry("range", async () => await file.slice(start, end)) };
+}
+
 async function listKeys(prefix: string, delimiter = ""): Promise<string[]> {
   const out: string[] = [];
   let token = "";
   for (;;) {
     const url = `${BASE}?list-type=2&prefix=${encodeURIComponent(prefix)}${delimiter ? `&delimiter=${delimiter}` : ""}${token ? `&continuation-token=${encodeURIComponent(token)}` : ""}`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`Overture S3 жагсаалт ${res.status}`);
-    const xml = await res.text();
+    const xml = await retry("S3 жагсаалт", async () => {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Overture S3 жагсаалт ${res.status}`);
+      return res.text();
+    });
     const tag = delimiter ? /<Prefix>([^<]+)<\/Prefix>/g : /<Key>([^<]+)<\/Key>/g;
     for (const m of xml.matchAll(tag)) if (m[1] !== prefix) out.push(m[1]!);
     const next = /<NextContinuationToken>([^<]+)</.exec(xml);
@@ -101,17 +121,17 @@ async function main() {
   const keys = (await listKeys(`release/${release}/theme=places/type=place/`)).filter((k) => k.endsWith(".parquet"));
   const raw: OvertureRecord[] = [];
   for (const key of keys) {
-    const file = await asyncBufferFromUrl({ url: BASE + key });
-    const md = await parquetMetadataAsync(file);
+    const file = await openParquet(BASE + key);
+    const md = await retry("metadata", () => parquetMetadataAsync(file));
     for (const g of matchingGroups(md)) {
-      const rows = (await parquetReadObjects({
+      const rows = (await retry("row group", () => parquetReadObjects({
         file,
         metadata: md,
         compressors,
         rowStart: g.start,
         rowEnd: g.end,
         columns: ["id", "confidence", "names", "basic_category", "taxonomy", "addresses", "phones", "websites", "operating_status", "bbox"],
-      })) as Raw[];
+      }))) as Raw[];
       for (const r of rows) {
         if (r.bbox.xmin < W || r.bbox.xmin > E || r.bbox.ymin < S || r.bbox.ymin > N) continue;
         const rec = toRecord(r);

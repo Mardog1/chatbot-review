@@ -16,6 +16,13 @@
 
 ---
 
+### 2026-12-19 — Overture нэгтгэлийн дүрмийг чангатгав, татахад давталт
+- Хэн: Claude Code
+- Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `merge.ts` `nameMatch`/`shouldMerge` (ангилал + зай + нэрийн хүч); `overture-rules.ts` нэрээр ангилал засах; `import-overture.ts` retry; `places.upsert` хаяг/цагийг coalesce. E2E 70.
+- Яагаад: PC дээрх шалгалтад буруу нэгтгэл, давхардал, "fetch failed" гарсан (INCIDENTS 2026-12-19).
+- Rollback хийх арга: өмнөх commit e5874a1 руу буцаах (тэр үед үндсэн баазад import хийгээгүй).
+
 ### 2026-12-19 — Өөрийн газрын сан: Overture Places-ийг OSM-тэй нэгтгэх import
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`

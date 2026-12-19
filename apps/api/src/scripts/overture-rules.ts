@@ -101,12 +101,21 @@ const SHOP_EXCLUDE = new Set(["vehicle_dealer", "auto_dealer"]);
 /** Хаяггүй онлайн дэлгүүр, хүргэлт: бодит очих газар биш. */
 const ONLINE = /online|онлайн|onlain|onlayn|\bshop\s*\.?mn\b|\.mn\b|хүргэлт|delivery|захиалгаар/i;
 
+/** Сургалтын газар: манай ангилалд одоохондоо байхгүй. */
+const EDUCATION = /school|academy|сургууль|академи|сургалт|курс|\bedu|education|college|институт|ballet|балет|tutor/i;
+const STORE = /\bstore\b|\bshop\b|дэлгүүр/i;
+const LAUNDRY = /laundry|хими цэвэрлэгээ|угаалгын газар/i;
+
 export function overtureCategory(r: Pick<OvertureRecord, "name" | "basicCategory" | "hierarchy">): Category | null {
   if (isKaraokeName(r.name)) return "karaoke";
   const top = r.hierarchy[0];
   let c: Category | null = (r.basicCategory && MAP[r.basicCategory]) || null;
   if (!c && top === "shopping" && !SHOP_EXCLUDE.has(r.basicCategory ?? "") && !r.hierarchy.includes("vehicle_dealer")) c = "shop";
   if (!c) return null;
+  // Facebook хуудасны ангилал алдаатай: балетын сургууль "фитнесс", аудио дэлгүүр "баар" гэх мэт (PC шалгалт 2026-12-19).
+  if (EDUCATION.test(r.name)) return null;
+  if (c !== "shop" && STORE.test(r.name)) return "shop";
+  if (LAUNDRY.test(r.name)) return "service";
   if ((c === "pharmacy" || c === "shop" || c === "food") && BEAUTY_NAME.test(r.name)) return "beauty";
   return c;
 }
@@ -128,7 +137,7 @@ export function dropPiledPoints<T extends { lat: number; lng: number }>(list: T[
 }
 
 /** Overture дотроо давхардсан (нэг хуудас 2 удаа): ижил нэр, 100 м дотор бол итгэлцүүр өндрийг нь үлдээнэ. */
-export function dedupeOverture<T extends { name: string; lat: number; lng: number; confidence: number }>(list: T[]): T[] {
+export function dedupeOverture<T extends { name: string; lat: number; lng: number; confidence: number; category: string | null }>(list: T[]): T[] {
   const sorted = [...list].sort((a, b) => b.confidence - a.confidence);
   const kept: T[] = [];
   const grid = new Map<string, T[]>();
@@ -139,7 +148,7 @@ export function dedupeOverture<T extends { name: string; lat: number; lng: numbe
     let dup = false;
     for (let i = -1; i <= 1 && !dup; i++)
       for (let j = -1; j <= 1 && !dup; j++)
-        dup = (grid.get(`${cLat + i},${cLng + j}`) ?? []).some((k) => sameName(k.name, r.name));
+        dup = (grid.get(`${cLat + i},${cLng + j}`) ?? []).some((k) => k.category === r.category && sameName(k.name, r.name));
     if (dup) continue;
     kept.push(r);
     const c = cell(r.lat, r.lng);

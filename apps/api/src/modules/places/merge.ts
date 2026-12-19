@@ -10,7 +10,7 @@ const NOISE = new Set(["hhk", "llc", "ltd", "hk", "tuts", "mongolia", "mongol", 
 const squash = (w: string) => w.replace(/([aeiou])\1+/g, "$1").replace(/kh/g, "h");
 
 /** "Кафе", "Дэлгүүр" мэт ерөнхий үг: ганцаараа өөр газрын нэрийн эхлэлтэй тааруулахгүй. */
-const GENERIC = [...CATEGORY_WORDS_FLAT.filter((k) => !k.includes(" ")), "teatr", "theat", "center", "centre", "tuv", "tov", "zaal", "store", "kitchen", "lounge", "pub"].map(squash);
+const GENERIC = [...CATEGORY_WORDS_FLAT.filter((k) => !k.includes(" ")), "teatr", "theat", "center", "centre", "tuv", "tov", "zaal", "store", "kitchen", "lounge", "pub", "restaurant", "cuisine", "shopping", "mall"].map(squash);
 // Богино түлхүүр ("goo" → "go") үгийн эхлэлээр биш, бүтэн үгээр л тохирно ("golomt" ерөнхий үг биш).
 const isGeneric = (w: string) => GENERIC.some((g) => w === g || (g.length >= 4 && w.startsWith(g)));
 
@@ -37,23 +37,51 @@ function dice(a: string, b: string): number {
   return (2 * inter) / (a.length - 1 + b.length - 1);
 }
 
-/** Хоёр нэр нэг газрыг заах эсэх. Ерөнхий үг ("кафе", "дэлгүүр") ганцаараа тохирохгүй. */
-export function sameName(a: string, b: string): boolean {
+/**
+ * Нэрийн тохирлын хүч:
+ * - exact: ерөнхий бус бүх үг ижил ("Хаан банк" / "Khan Bank").
+ * - strong: богино нэрийн бүх үг урт нэрийн эхэнд бүтэн үгээрээ ("KFC" / "KFC Сансар"), ерөнхий үгийг хассан үлдэгдэл
+ *   ижил ("Тэнгис кино театр" / "Tengis Cinema"), эсвэл үсгийн бага зөрүү (Dice ≥ 0.85, урт нь ойролцоо).
+ * - weak: бичлэгийн зөрүү ("Ариг Рамён" / "Ариг рамэн", "Cafe de L0lita" / "Cafe de Lolita"), Dice ≥ 0.7.
+ * Үгийн эхлэлээр ("Гэрэл" / "Гэрэлт Эрин", "Bud" / "Budweiser") тааруулахгүй: PC дээрх шалгалтад буруу нийлсэн (INCIDENTS 2026-12-19).
+ */
+export type NameMatch = "exact" | "strong" | "weak" | null;
+
+export function nameMatch(a: string, b: string): NameMatch {
   const ta = nameTokens(a);
   const tb = nameTokens(b);
-  if (!ta.length || !tb.length) return false;
-  const ja = ta.join("");
-  const jb = tb.join("");
-  if (ja === jb) return true;
-  // Нэг нь нөгөөгийнхөө эхэнд бүтнээрээ орсон ("Nomin" ба "Nomin supermarket"), 4+ тэмдэгт.
-  const [short, long, shortTokens] = ja.length <= jb.length ? [ja, jb, ta] : [jb, ja, tb];
-  if (short.length >= 3 && long.startsWith(short) && shortTokens.some((w) => !isGeneric(w))) return true;
-  // Ерөнхий үгсийг хассан үлдэгдэл ижил ("Тэнгис кино театр" ба "Tengis Cinema").
+  if (!ta.length || !tb.length) return null;
+  if (ta.join("") === tb.join("")) return "exact";
+  const [st, lt] = ta.join("").length <= tb.join("").length ? [ta, tb] : [tb, ta];
+  if (st.length < lt.length && st.every((w, i) => lt[i] === w) && st.some((w) => !isGeneric(w) && w.length >= 3)) return "strong";
   const core = (t: string[]) => t.filter((w) => !isGeneric(w)).join("");
   const ca = core(ta);
-  if (ca.length >= 4 && ca === core(tb)) return true;
-  // Үсгийн алдаа, бичлэгийн зөрүү: ерөнхий үгийг ("банк") хасаад харьцуулна, эс бөгөөс "Хаан банк", "Голомт банк" төстэй гарна.
-  return ca.length >= 4 && dice(ca, core(tb)) >= 0.8;
+  const cb = core(tb);
+  if (ca.length < 4 || cb.length < 4) return null;
+  if (ca === cb) return "strong";
+  const d = dice(ca, cb);
+  if (d >= 0.85 && Math.abs(ca.length - cb.length) <= 3) return "strong";
+  return d >= 0.7 ? "weak" : null;
+}
+
+/** Хоёр нэр нэг газрыг заах эсэх (weak-ийг оруулалгүй). */
+export const sameName = (a: string, b: string) => {
+  const m = nameMatch(a, b);
+  return m === "exact" || m === "strong";
+};
+
+/**
+ * Өөр эх сурвалжийн хоёр бичлэгийг нэгтгэх эсэх: нэр, ангилал, зай хамтдаа.
+ * Ангилал зөрвөл ("Тэнгис түц" дэлгүүр / "Тэнгис кино театр") нэр ижил, 60 м дотор л нэгтгэнэ
+ * (зөв жишээ: "Cinema Next" OSM-д дэлгүүр, Overture-д кино театр).
+ */
+export function shouldMerge(a: { name: string; category: string }, b: { name: string; category: string }, dist: number): boolean {
+  if (dist > MERGE_RADIUS_M) return false;
+  const m = nameMatch(a.name, b.name);
+  if (!m) return false;
+  if (!compatibleCategory(a.category, b.category)) return m === "exact" && dist <= 60;
+  if (m === "weak") return a.category === b.category && dist <= 60;
+  return true;
 }
 
 /** Хоёр цэгийн зай (метр). */
@@ -65,3 +93,19 @@ export function distanceM(lat1: number, lng1: number, lat2: number, lng2: number
 
 /** Нэгтгэх зай: 150 м (OSM барилгын төв ба Overture цэг хоорондоо ихэвчлэн 10-80 м зөрдөг). */
 export const MERGE_RADIUS_M = 150;
+
+/**
+ * Нэгтгэж болох ангиллууд. Ангилал зөрвөл нэр төстэй ч өөр газар ("Тэнгис түц" ба "Тэнгис кино театр",
+ * "ХААН Банк Жаргалант салбар" ба "Jargalant salon"; PC дээрх шалгалт 2026-12-19, INCIDENTS).
+ * Эх сурвалжууд хоол/кофе/баарыг, эмнэлэг/эмийн санг, фитнесс/саун-спаг өөр өөрөөр ангилдаг тул эдгээр нь хоорондоо болно.
+ */
+const COMPATIBLE: string[][] = [
+  ["food", "cafe", "bar", "karaoke"],
+  ["bar", "karaoke", "game"],
+  ["health", "pharmacy"],
+  ["gym", "beauty"],
+  ["auto", "service"],
+];
+export function compatibleCategory(a: string, b: string): boolean {
+  return a === b || COMPATIBLE.some((g) => g.includes(a) && g.includes(b));
+}

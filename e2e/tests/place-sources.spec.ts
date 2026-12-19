@@ -34,6 +34,18 @@ test("Overture бичлэг ойрхон, ижил нэртэй газартай
   expect(farBody.merged).toBe(false);
   expect(farBody.id).not.toBe(osmId);
 
+  // Нэр төстэй ч өөр төрлийн газар (түц ба кино театр) нэгтгэгдэхгүй: PC шалгалтад буруу нийлсэн (INCIDENTS 2026-12-19).
+  const cinema = await page.request.post("/api/dev/places", {
+    data: { sourceId: `cin-${n}`, name: `Тэнгис${n} кино театр`, category: "cinema", lat: p.latitude - 0.005, lng: p.longitude },
+  });
+  const cinemaId = (await cinema.json()).id as string;
+  const kiosk = await page.request.post("/api/dev/places-merge", {
+    data: { source: "test-overture", sourceId: `ov4-${n}`, name: `Тэнгис${n} түц`, category: "shop", lat: p.latitude - 0.0044, lng: p.longitude, phone: "9999 0000" },
+  });
+  const kioskBody = await kiosk.json();
+  expect(kioskBody.merged).toBe(false);
+  expect(kioskBody.id).not.toBe(cinemaId);
+
   const res = await page.request.get(`/api/places/${osmId}`);
   const { place } = await res.json();
   expect(place.name).toBe(`Хаан банк E2E${n}`);
