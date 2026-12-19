@@ -78,6 +78,7 @@ test("дэд төрөл: шүдний эмнэлэг, машин засвар, �
     ["uschin haana bna", `E2E Hair ${n}`],
     ["Дугуй засвар", `E2E Tyre ${n}`],
     ["Хүнсний дэлгүүр", `E2E Хүнс ${n}`],
+    ["Компьютер засвар", `E2E Unitel ${n}`],
   ] as const) {
     await send(page, q);
     await expect(lastBot(page), q).toHaveAttribute("data-source", "rules");

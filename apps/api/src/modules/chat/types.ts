@@ -35,7 +35,7 @@ export type SearchPlaces = (opts: {
   location: Location;
   category?: Category;
   query?: string;
-  /** Ангилал доторх дэд төрөл: тохирох газрыг эхэнд (олдохгүй бол бүх ангиллаас). */
+  /** Ангилал доторх дэд төрөл: зөвхөн тохирох газрууд (олдохгүй бол rules.ts бүх ангиллаас хайж, тэгж хэлнэ). */
   subtype?: { kinds: string[]; names: string[] };
   sort?: "distance" | "rating";
   limit?: number;

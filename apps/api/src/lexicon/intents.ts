@@ -25,7 +25,7 @@ const CATEGORY_WORDS: Record<Category, string[]> = {
   fuel: ["shatah", "benzin", "dizel", "fuel", "petrol", "shts", "kolonk", "ai92", "ai95", "tulsh"],
   beauty: ["goo", "kosmet", "cosmet", "beauty", "salon", "makeup", "nuur budal", "krem", "manikur", "us zasal", "us zasah", "uschin", "barber", "massaj", "massage", "saun", "spa"],
   cinema: ["kino", "cinema", "movie", "film"],
-  shop: ["delguur", "supermarket", "market", "zah", "hudaldaa", "mart", "shop"],
+  shop: ["delguur", "supermarket", "market", "zah", "hudaldaa", "mart", "shop", "komputer", "kompyuter", "computer", "notebook", "noutbuk", "gar utas", "utasni", "utas zasvar"],
   pharmacy: ["emiin", "aptek", "pharmacy", "apteek"],
   // "jim" нь "жимс"-тэй давхцах тул оруулаагүй.
   gym: ["gym", "gim", "fitnes", "fitness", "bieiin tamir", "bie tamir", "dasgal", "sport", "trenaj", "krossfit", "crossfit", "ioga", "yoga", "joga", "zumba", "boks", "barild", "baruil", "djim", "pilates", "pilatis", "bassein", "usan san", "mosun gulguur"],
@@ -33,7 +33,7 @@ const CATEGORY_WORDS: Record<Category, string[]> = {
   health: ["emneleg", "emnelg", "klinik", "clinic", "hospital", "shudni", "shud", "dentist", "emch", "uzlege", "shinjilgee"],
   auto: ["avto", "auto", "mashin", "car wash", "dugui", "selbeg", "shinomont", "motor"],
   bank: ["bank", "valyut", "valiut", "valut", "belen mongo", "mongo solih", "hansh"],
-  service: ["himi tsever", "himi", "oyodol", "oedol", "gutal zasvar", "tulhuur", "shuudan", "post", "optik", "nud shil", "mal emneleg", "veterinar", "utas zasvar", "foto", "hevle", "huvila", "huvil", "copy", "ugaalgiin gazar", "laundry", "zasvar", "hims", "tseverleg"],
+  service: ["himi tsever", "himi", "oyodol", "oedol", "gutal zasvar", "tulhuur", "shuudan", "post", "optik", "nud shil", "mal emneleg", "veterinar", "foto", "hevle", "huvila", "huvil", "copy", "ugaalgiin gazar", "laundry", "zasvar", "hims", "tseverleg"],
 };
 
 /** Богино тул бүтэн үгээр л танина ("bar" нь "baraa"-тай давхцахгүйн тулд). */

@@ -12,7 +12,10 @@ export async function answerByRules(
   if (!category) return false;
   const sort = wantsRating(text) ? "rating" : "distance";
   const subtype = detectSubtype(text, category) ?? undefined;
-  const items = await search({ location, category, subtype, sort, limit: 5 });
+  let items = subtype ? await search({ location, category, subtype, sort, limit: 5 }) : [];
+  // Дэд төрөл олдохгүй бол ангиллаар хайгаад, яг тохирохыг олоогүйгээ шударгаар хэлнэ.
+  const fallback = !!subtype && !items.length;
+  if (!items.length) items = await search({ location, category, sort, limit: 5 });
   const label = CATEGORY_LABEL[category];
   if (!items.length) {
     emit({ t: "text", v: `Ойролцоо ${label} олдсонгүй 😕 Газрын мэдээлэл одоогоор нэмэгдэж байна.` });
@@ -20,7 +23,11 @@ export async function answerByRules(
   }
   emit({
     t: "text",
-    v: sort === "rating" ? `Танд ойрхон, үнэлгээ сайтай ${label}:` : `Танд хамгийн ойрхон ${label}:`,
+    v: fallback
+      ? `Яг тохирох газар ойролцоо олдсонгүй 😕 Ойрхон ${label}:`
+      : sort === "rating"
+        ? `Танд ойрхон, үнэлгээ сайтай ${label}:`
+        : `Танд хамгийн ойрхон ${label}:`,
   });
   emit({ t: "places", items });
   emit({ t: "text", v: "Эдгээрээс аль нэгэнд нь очсон бол review үлдээгээрэй, бусдад их тус болно 🙌" });
