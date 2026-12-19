@@ -319,3 +319,20 @@ test.describe("chat-ын жишээ, санал", () => {
     await expect(page.getByTestId("chat-suggestions")).toContainText("Байршил буруу байна");
   });
 });
+
+test("chat-ын үргэлжлэл: \"X-д гарч байгаа юу\" байршил биш, хуучин асуултаар хариулахгүй", async ({ page, context }) => {
+  const w = uniqueAreaWord();
+  const point = randomUbPoint();
+  await seedArea(page.request, { name: w.cyr, kind: "neighbourhood", ...point });
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(randomUbPoint());
+  await signUp(page.request, "Үргэлжлэл");
+  await page.goto("/chat");
+  await send(page, "Ойрхон фитнесс");
+  await send(page, "bi avengers uzmeer baina");
+  await send(page, `tgd ${w.lat}-d garj baigaa yumu`);
+  await expect(lastBot(page)).not.toContainText("орчмоос хайя");
+  // Дунд нь өөр яриа орсон бол байршил хэлэхэд хуучин "фитнесс" асуултаар хариулахгүй, юу хайхыг асууна.
+  await send(page, `${w.cyr} хороололд байна`);
+  await expect(lastBot(page)).toContainText("Юу хайж байна?");
+});

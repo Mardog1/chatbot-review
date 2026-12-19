@@ -1,5 +1,6 @@
 import { detectCategory } from "../../lexicon/intents.js";
-import { parseLocationPhrase, wantsLocationFix } from "../../lexicon/location.js";
+import { ABOUT_PLACE_VERBS, parseLocationPhrase, wantsLocationFix } from "../../lexicon/location.js";
+import { skeleton } from "../../lexicon/normalize.js";
 import { answerByRules } from "./rules.js";
 import type { ChatEvent, Location, ResolveArea, SearchPlaces } from "./types.js";
 
@@ -21,13 +22,22 @@ async function followUp(question: string | null, location: Location, search: Sea
   emit({ t: "text", v: "Юу хайж байна? Жишээ нь: хоол, кофе, шатахуун, эмийн сан." });
 }
 
+/** Яг өмнөх хэрэглэгчийн асуулт ангилалтай бол түүнийг буцаана. Хуучин асуултыг (дунд нь өөр яриа орсон бол) авахгүй. */
 function pendingQuestion(history: Msg[]): string | null {
   for (let i = history.length - 2; i >= 0; i--) {
     const m = history[i]!;
-    if (m.role === "user" && !m.content.startsWith(CHOICE_PREFIX) && detectCategory(m.content)) return m.content;
+    // Сонголтын товч, "байршил буруу" нь асуулт биш: түүнээс өмнөхийг харна.
+    if (m.role !== "user" || m.content.startsWith(CHOICE_PREFIX) || wantsLocationFix(m.content)) continue;
+    return detectCategory(m.content) ? m.content : null;
   }
   return null;
 }
+
+const aboutPlace = (text: string) => {
+  const s = skeleton(text);
+  const ws = s.split(" ");
+  return ABOUT_PLACE_VERBS.some((k) => (k.includes(" ") ? s.includes(k) : ws.some((w) => w.startsWith(k))));
+};
 
 /**
  * Байршилтай холбоотой мессеж бол хариулаад true буцаана.
@@ -62,6 +72,8 @@ export async function handleLocation(
   if (!p.spans.length) return false;
   // "Номин хаана байна?" бол газар хайж байна, байршлаа хэлээгүй.
   if (p.question && !askedWhere) return false;
+  // "Соёмбод гарч байгаа юу" бол тэр газрын тухай асуулт (chat-ын үргэлжлэл), байршил биш.
+  if (aboutPlace(last)) return false;
   const category0 = detectCategory(last);
   if (!p.marker && !askedWhere && !category0) return false;
 

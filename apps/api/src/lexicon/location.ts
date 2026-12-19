@@ -16,7 +16,9 @@ const STOP = new Set([
   "oir", "oirhon", "oirhn", "hamgiin", "near", "nearby", "gazar", "gazriin", "im", "iim", "ok", "za", "tiim", "ugui",
 ]);
 /** Асуулт: "Номин хаана байна?" бол байршлаа хэлээгүй, газар хайж байна. */
-const QUESTION = ["haana", "hana", "hayana", "haachih", "ve", "be", "uu", "yu"];
+const QUESTION = ["haana", "hana", "hayana", "haachih", "ve", "be", "uu", "yu", "yumu", "yumuu", "yum", "yuu", "bolohuu", "boloh"];
+/** Газрын тухай асууж байгаа үйл үг ("Соёмбод гарч байгаа юу", "тэнд ажилладаг уу"): хэрэглэгчийн байршил биш. */
+export const ABOUT_PLACE_VERBS = ["garj", "gardag", "garah", "tavigd", "uzuulj", "uzuuldeg", "ajillaj", "ajilladag", "zarj", "zardag", "bii", "bgaa yu", "baigaa yu"];
 for (const q of QUESTION) STOP.add(q);
 const FIX_WORDS = ["bairshil", "bairshl", "bairlal", "location", "lokeishn", "lokeshn", "hayag"];
 

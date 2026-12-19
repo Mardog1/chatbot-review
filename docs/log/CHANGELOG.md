@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-19 — Chat-ын үргэлжлэл: "Соёмбод гарч байгаа юу" байршил биш
+- Хэн: Claude Code
+- Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `lexicon/location.ts` QUESTION-д "yumu/yum/yuu", ABOUT_PLACE_VERBS ("гарч", "ажилладаг", "зардаг"...); `chat/location.ts` газрын тухай асуулт байршил тогтоохгүй, pendingQuestion зөвхөн яг өмнөх асуултыг авна ("байршил буруу", сонголтыг алгасна); `assistant.ts` өмнөх яриаг үргэлжлүүлэх, кино хуваарь манайд байхгүй гэж хэлэх заавар, шинэ ангиллууд.
+- Яагаад: INCIDENTS 2026-12-19 "Соёмбо".
+- Шалгасан: E2E 57/57 (шинэ үргэлжлэлийн тест).
+- Rollback хийх арга: commit-ийг `git revert`.
+
 ### 2026-12-19 — Мал эмнэлэг, гутал засвар, түлхүүр, фото; компьютер ба утас тусдаа; "засвар" гэвэл асууна
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
