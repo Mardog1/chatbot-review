@@ -235,3 +235,29 @@ test("шинэ chat: устгах уу хадгалах уу гэж асууж, 
   await drawer.getByTestId("chat-history-delete-confirm").click();
   await expect(drawer.getByTestId("chat-history-item")).toHaveCount(0);
 });
+
+test("өмнөх chat: ижил урттай хоёр chat-ыг сольж нээгээд дахин ачаалахад алдагдахгүй", async ({ page, context }) => {
+  const point = randomUbPoint();
+  await seedPlace(page.request, { name: `E2E Ижил кофе ${Date.now()}`, category: "cafe", ...point });
+  await seedPlace(page.request, { name: `E2E Ижил эм ${Date.now()}`, category: "pharmacy", ...point });
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(point);
+  await signUp(page.request, "Ижил");
+  await page.goto("/chat");
+  await send(page, "Ойрхон кофе шоп");
+  await expect(lastBot(page).getByTestId("place-card").first()).toBeVisible();
+  await page.getByTestId("new-chat").click();
+  await page.getByTestId("new-chat-keep").click();
+  await send(page, "Ойрхон эмийн сан");
+  await expect(lastBot(page).getByTestId("place-card").first()).toBeVisible();
+
+  await page.getByTestId("chat-history-open").click();
+  await page.getByTestId("chat-history-drawer").getByTestId("chat-history-item").getByRole("button").first().click();
+  await expect(page.getByTestId("user-msg")).toHaveText(["Ойрхон кофе шоп"]);
+  await page.reload();
+  await expect(page.getByTestId("user-msg")).toHaveText(["Ойрхон кофе шоп"]);
+  await page.getByTestId("chat-history-open").click();
+  const items = page.getByTestId("chat-history-drawer").getByTestId("chat-history-item");
+  await expect(items).toHaveCount(1);
+  await expect(items).toContainText("Ойрхон эмийн сан");
+});

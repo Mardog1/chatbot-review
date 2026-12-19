@@ -23,20 +23,20 @@ export function ChatHistory<M>({
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between px-1">
         <h2 className="text-sm font-extrabold">🕘 Өмнөх chat</h2>
-        <button type="button" onClick={onClose} className="rounded-full px-2 text-lg text-zinc-400 hover:text-brand lg:hidden" aria-label="Хаах">
+        <button type="button" onClick={onClose} className="rounded-full px-2 text-lg text-zinc-500 hover:text-brand xl:hidden" aria-label="Хаах">
           ×
         </button>
       </div>
-      <p className="mt-1 px-1 text-[11px] text-zinc-400">Зөвхөн энэ төхөөрөмжид, 24 цаг хадгална.</p>
+      <p className="mt-1 px-1 text-[11px] text-zinc-500">Зөвхөн энэ төхөөрөмжид, 24 цаг хадгална.</p>
       {list.length === 0 ? (
-        <p className="mt-6 px-1 text-sm text-zinc-400">Хадгалсан chat алга.</p>
+        <p className="mt-6 px-1 text-sm text-zinc-500">Хадгалсан chat алга.</p>
       ) : (
         <ul className="mt-3 flex-1 space-y-1.5 overflow-y-auto" data-testid="chat-history-list">
           {list.map((c) => (
             <li key={c.id} data-testid="chat-history-item" className="group flex items-center gap-1 rounded-2xl bg-white/70 pr-1 shadow-sm">
               <button type="button" onClick={() => onOpen(c.id)} className="min-w-0 flex-1 px-3 py-2 text-left">
                 <span className="block truncate text-sm font-bold">{c.title}</span>
-                <span className="text-[11px] text-zinc-400">{timeAgo(new Date(c.savedAt).toISOString())}</span>
+                <span className="text-[11px] text-zinc-500">{timeAgo(new Date(c.savedAt).toISOString())}</span>
               </button>
               {confirm === c.id ? (
                 <button
@@ -55,7 +55,7 @@ export function ChatHistory<M>({
                   type="button"
                   data-testid="chat-history-delete"
                   onClick={() => setConfirm(c.id)}
-                  className="rounded-full px-2 py-1 text-zinc-400 hover:text-red-600"
+                  className="rounded-full px-2 py-1 text-zinc-500 hover:text-red-600"
                   aria-label={`${c.title} устгах`}
                 >
                   ✕

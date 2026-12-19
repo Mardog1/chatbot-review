@@ -11,7 +11,7 @@ export function Stars({ value, size = 16 }: { value: number; size?: number }) {
 }
 
 export function RatingBadge({ rating }: { rating: { avg: number; count: number } | null }) {
-  if (!rating) return <span className="text-xs text-zinc-400">Review алга</span>;
+  if (!rating) return <span className="text-xs text-zinc-500">Review алга</span>;
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700">
       <StarIcon filled width={13} height={13} className="text-amber-400" />

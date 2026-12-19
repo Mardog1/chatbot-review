@@ -93,7 +93,9 @@ export default function ChatPage() {
   // Chat-ын түүх: серверт хадгалахгүй (0007), зөвхөн энэ browser-ийн localStorage-д, сүүлийн мессежээс хойш 24 цаг (CHAT_TTL_MS).
   // Газрын хуудас руу ороод буцах, tab хаагаад нээхэд үлдэнэ; logout, "Шинэ chat", хугацаа дуусахад устана.
   const storeKey = me ? `chat:${me.id}` : null;
-  const lastCount = useRef(0);
+  // Сүүлд хадгалсан chat-ын тэмдэг (тоо + сүүлийн мессежийн id): 40-ийн хязгаарт хүрсэн ч, солилтод ч зөв бичнэ.
+  const lastCount = useRef("");
+  const sig = (list: Msg[]) => `${list.length}:${list[list.length - 1]?.id ?? 0}`;
   const [restored, setRestored] = useState(false);
   // Өмнөх (хадгалсан) chat-ууд ба "Шинэ chat" асуулт.
   const [archive, setArchive] = useState<ArchivedChat<Msg>[]>([]);
@@ -103,8 +105,26 @@ export default function ChatPage() {
     if (storeKey) setArchive(loadArchive<Msg>(storeKey));
   }, [storeKey]);
   const doneMsgs = (all: Msg[]) => all.filter((m) => !m.pending).slice(-40);
+  // Идэвхтэй chat-ын сүүлийн мессежийн цаг: 24 цагийг хадгалсан үеэс биш, сүүлийн мессежээс тоолно.
+  const activeSavedAt = () => {
+    try {
+      return (JSON.parse(localStorage.getItem(storeKey ?? "") ?? "null") as { savedAt: number } | null)?.savedAt ?? Date.now();
+    } catch {
+      return Date.now();
+    }
+  };
+  // Идэвхтэй chat-ыг шууд бичнэ (мессежийн тоо ижил үед доорх effect бичдэггүй тул солилтод хэрэгтэй).
+  const writeActive = (list: Msg[], savedAt: number) => {
+    if (!storeKey) return;
+    try {
+      if (list.length) localStorage.setItem(storeKey, JSON.stringify({ savedAt, msgs: list }));
+      else localStorage.removeItem(storeKey);
+    } catch {}
+    lastCount.current = sig(list);
+  };
   const startNew = (keep: boolean) => {
-    if (storeKey && keep) setArchive(pushArchive(storeKey, doneMsgs(msgs)));
+    if (storeKey && keep) setArchive(pushArchive(storeKey, doneMsgs(msgs), activeSavedAt()));
+    writeActive([], Date.now());
     setMsgs([]);
     setReviewFor(null);
     setAskNew(false);
@@ -116,8 +136,9 @@ export default function ChatPage() {
     // Одоогийн chat алга болохгүй: хадгалсан жагсаалт руу шилжиж, сонгосон нь идэвхтэй болно.
     const rest = archive.filter((c) => c.id !== id);
     saveArchive(storeKey, rest);
-    const next = pushArchive(storeKey, doneMsgs(msgs));
+    const next = pushArchive(storeKey, doneMsgs(msgs), activeSavedAt());
     setArchive(next);
+    writeActive(target.msgs, target.savedAt);
     idRef.current = Math.max(idRef.current, ...target.msgs.map((m) => m.id));
     setMsgs(target.msgs);
     setReviewFor(null);
@@ -145,7 +166,7 @@ export default function ChatPage() {
         setMsgs(saved.msgs);
         idRef.current = Math.max(...saved.msgs.map((m) => m.id));
         // 24 цагийг сүүлийн мессежээс тоолно: сэргээх нь "шинэ мессеж" биш.
-        lastCount.current = saved.msgs.filter((m) => !m.pending).slice(-40).length;
+        lastCount.current = sig(saved.msgs.filter((m) => !m.pending).slice(-40));
       }
     } catch {}
     setRestored(true);
@@ -156,10 +177,10 @@ export default function ChatPage() {
       const done = msgs.filter((m) => !m.pending).slice(-40);
       if (!done.length) {
         localStorage.removeItem(storeKey);
-      } else if (done.length !== lastCount.current) {
+      } else if (sig(done) !== lastCount.current) {
         localStorage.setItem(storeKey, JSON.stringify({ savedAt: Date.now(), msgs: done }));
       }
-      lastCount.current = done.length;
+      lastCount.current = sig(done);
     } catch {}
   }, [msgs, storeKey, restored]);
 
@@ -676,7 +697,7 @@ function ChatPlaces({
   return (
     <div className="space-y-2 pl-10">
       {where && at && (
-        <p data-testid="places-stamp" className="text-[11px] font-semibold text-zinc-400">
+        <p data-testid="places-stamp" className="text-[11px] font-semibold text-zinc-500">
           📍 {where === "таны байршил" ? "Таны байршлаас" : where === "хотын төв" ? "Хотын төвөөс" : `${where} орчмоос`} · {new Date(at).toLocaleTimeString("mn-MN", { hour: "2-digit", minute: "2-digit", hour12: false })}
         </p>
       )}
