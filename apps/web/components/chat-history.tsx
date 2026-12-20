@@ -113,7 +113,7 @@ function SidebarBody<M>({ onNew, canNew, testId, drawer, ...rest }: SidebarProps
         ))}
       </nav>
       <div className="flex min-h-0 flex-1 flex-col gap-1">
-        <h2 className="px-2.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">Сүүлийн chat-ууд</h2>
+        <h2 className="px-2.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Сүүлийн chat-ууд</h2>
         <div className="min-h-0 flex-1 overflow-y-auto">
           <HistoryList {...rest} />
         </div>
@@ -132,7 +132,7 @@ function SidebarBody<M>({ onNew, canNew, testId, drawer, ...rest }: SidebarProps
             <span className="block truncate text-[13px] font-semibold">{me.displayName}</span>
             <span className="block truncate text-[11px] text-zinc-500">Профайл, review-ууд</span>
           </span>
-          <span className="text-zinc-400">›</span>
+          <span className="text-zinc-500">›</span>
         </Link>
       )}
     </div>

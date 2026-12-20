@@ -32,6 +32,9 @@ export interface AuthDeps {
 
 const otpHash = (pepper: string, accountId: string, code: string) => sha256(`${pepper}:${accountId}:${code}`);
 
+/** Саяхан солигдсон refresh token-ийг дахин хүлээн авах хугацаа (секунд). */
+const REUSE_GRACE_S = 30;
+
 export function createAuthService(deps: AuthDeps) {
   const { db, mailer, otpPepper, refreshTtlDays, profiles } = deps;
   const dummyHash = hash(randomUUID());
@@ -147,7 +150,11 @@ export function createAuthService(deps: AuthDeps) {
       return { accountId: found.id, ...(await issueSession(found.id, userAgent)) };
     },
 
-    /** Refresh token-ийг солино. Хуучин (ашигласан) token дахин ирвэл бүх гэр бүлийг хүчингүй болгоно. */
+    /**
+     * Refresh token-ийг солино. Хуучин (ашигласан) token дахин ирвэл бүх гэр бүлийг хүчингүй болгоно.
+     * Гэхдээ саяхан (REUSE_GRACE_S дотор) солигдсон token-ийг зөвшөөрнө: хуудас дахин ачаалах, өөр хуудас руу шилжихэд
+     * browser refresh-ийн хариуг (шинэ cookie) хүлээж авалгүй тасалдаг тул хуучин cookie дахин ирдэг (INCIDENTS 2026-12-20).
+     */
     async refresh(token: string, userAgent?: string) {
       const res = await db.query<{
         id: string;
@@ -155,12 +162,31 @@ export function createAuthService(deps: AuthDeps) {
         family_id: string;
         revoked_at: Date | null;
         expired: boolean;
+        replaced_by: string | null;
+        grace: boolean;
       }>(
-        "SELECT id, account_id, family_id, revoked_at, expires_at < now() AS expired FROM auth.refresh_tokens WHERE token_hash = $1",
-        [sha256(token)],
+        `SELECT id, account_id, family_id, revoked_at, replaced_by, expires_at < now() AS expired,
+                (replaced_by IS NOT NULL AND revoked_at > now() - make_interval(secs => $2)) AS grace
+         FROM auth.refresh_tokens WHERE token_hash = $1`,
+        [sha256(token), REUSE_GRACE_S],
       );
       const row = res.rows[0];
       if (!row) throw new AuthError(401, "invalid_refresh");
+      if (row.revoked_at && row.grace && !row.expired && row.replaced_by) {
+        // Тасарсан хүсэлтийн дараах дахин оролдлого: орлуулсан token хэзээ ч ашиглагдаагүй (browser-т хүрээгүй) бол
+        // түүнийг хүчингүй болгоод шинэ token өгнө. Орлуулсан token аль хэдийн ашиглагдсан бол энэ нь хулгай: доор гэр бүлийг хаана.
+        const next = await issueSession(row.account_id, userAgent, row.family_id);
+        const upd = await db.query("UPDATE auth.refresh_tokens SET revoked_at = now(), replaced_by = $2 WHERE id = $1 AND revoked_at IS NULL", [
+          row.replaced_by,
+          next.refreshId,
+        ]);
+        if (upd.rowCount) {
+          // Дахин тасарвал ч хуучин cookie ажиллахын тулд шинэ token руу заана.
+          await db.query("UPDATE auth.refresh_tokens SET replaced_by = $2 WHERE id = $1", [row.id, next.refreshId]);
+          return { accountId: row.account_id, ...next };
+        }
+        await db.query("UPDATE auth.refresh_tokens SET revoked_at = now() WHERE id = $1", [next.refreshId]);
+      }
       if (row.revoked_at) {
         await db.query("UPDATE auth.refresh_tokens SET revoked_at = now() WHERE family_id = $1 AND revoked_at IS NULL", [
           row.family_id,

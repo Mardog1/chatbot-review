@@ -200,7 +200,10 @@ export function createPlacesService(db: Db) {
     async pruneStale(source: string, seenBefore: Date, canRemove: (placeId: string) => Promise<boolean>, apply: boolean): Promise<{ count: number; sample: string[] }> {
       const r = await db.query<{ id: string; name: string }>(
         `SELECT p.id, p.name FROM places.places p JOIN places.place_sources s ON s.place_id = p.id AND s.source = p.source AND s.source_id = p.source_id
-         WHERE p.source = $1 AND s.seen_at < $2`,
+         WHERE p.source = $1 AND s.seen_at < $2
+           -- Өөр эх сурвалж баталж байгаа, эсвэл хэн нэгэн хадгалсан газрыг устгахгүй.
+           AND NOT EXISTS (SELECT 1 FROM places.place_sources o WHERE o.place_id = p.id AND o.source <> p.source)
+           AND NOT EXISTS (SELECT 1 FROM places.saved v WHERE v.place_id = p.id)`,
         [source, seenBefore],
       );
       const removable: { id: string; name: string }[] = [];

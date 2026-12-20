@@ -139,10 +139,17 @@ export function detectCategory(text: string): Category | null {
 /** Текстэд хэдэн өөр ангиллын үг байгааг тоолно ("gym-ийн supplement зардаг газар" = 2).
  *  Олон утгатай асуултыг бэлэн дүрмээр биш Claude-ээр шийдүүлэхэд хэрэглэнэ. */
 export function categoryHits(text: string): Set<Category> {
-  const s = skeleton(text);
-  const ws = s.split(" ");
+  let s = skeleton(text);
   const hits = new Set<Category>();
-  for (const [k, c] of PRIORITY_PHRASES) if (k.includes(" ") ? s.includes(k) : ws.some((w) => w.startsWith(k))) hits.add(c);
+  // Тэргүүлэх хэллэгийг ("тоглоомын төв") тоолсны дараа текстээс хасна: доторх "тоглоом" нь PC тоглоом гэж
+  // хоёр дахь ангилал болж, асуулт Claude руу очиж байсан (PC шалгалт 2026-12-20).
+  for (const [k, c] of PRIORITY_PHRASES) {
+    if (k.includes(" ") ? s.includes(k) : s.split(" ").some((w) => w.startsWith(k))) {
+      hits.add(c);
+      if (k.includes(" ")) s = s.replace(k, " ");
+    }
+  }
+  const ws = s.split(" ").filter(Boolean);
   for (const [cat, keys] of Object.entries(CATEGORY_WORDS) as [Category, string[]][])
     if (containsPhrase(s, keys) || ws.some((w) => keys.some((k) => !k.includes(" ") && w.startsWith(k)))) hits.add(cat);
   for (const w of ws) if (EXACT_WORDS[w]) hits.add(EXACT_WORDS[w]);

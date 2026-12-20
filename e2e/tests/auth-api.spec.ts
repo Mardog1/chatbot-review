@@ -44,10 +44,33 @@ test("refresh rotation: хуучин refresh token дахин ашиглавал
   expect(first.status()).toBe(200);
   const rt2 = first.headers()["set-cookie"]!.match(/rt=([^;]+)/)![1]!;
 
-  // Хуучин token-ийг дахин ашиглах = хулгайлагдсан гэж үзнэ
+  // Шинэ token ашиглагдсаны дараа хуучин token-ийг дахин ашиглах = хулгайлагдсан гэж үзнэ
+  const second = await call(rt2);
+  expect(second.status()).toBe(200);
+  const rt3 = second.headers()["set-cookie"]!.match(/rt=([^;]+)/)![1]!;
   expect((await call(rt)).status()).toBe(401);
   // Үүний дараа шинэ token ч ажиллахгүй
-  expect((await call(rt2)).status()).toBe(401);
+  expect((await call(rt3)).status()).toBe(401);
+  await ctx.dispose();
+  await plain.dispose();
+});
+
+test("refresh тасарсан (хуудас дахин ачаалсан): саяхан солигдсон token-оор дахин refresh хийж болно, хэрэглэгч гарахгүй", async ({ playwright }) => {
+  const ctx = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL });
+  const { rt } = await verifiedUser(ctx);
+  const plain = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL });
+  const call = (token: string) => plain.post("/api/auth/refresh", { headers: { ...CSRF, cookie: `rt=${token}` } });
+  const cookie = (r: Awaited<ReturnType<typeof call>>) => r.headers()["set-cookie"]!.match(/rt=([^;]+)/)![1]!;
+
+  expect((await call(rt)).status()).toBe(200); // хариу (шинэ cookie) browser-т хүрээгүй гэж үзнэ
+  const again = await call(rt); // хуучин cookie-оор дахин
+  expect(again.status()).toBe(200);
+  const third = await call(rt); // дахин тасарсан ч
+  expect(third.status()).toBe(200);
+  const latest = await call(cookie(third));
+  expect(latest.status()).toBe(200);
+  // Хүрээгүй байсан token ашиглагдахгүй
+  expect((await call(cookie(again))).status()).toBe(401);
   await ctx.dispose();
   await plain.dispose();
 });

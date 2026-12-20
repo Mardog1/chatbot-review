@@ -58,11 +58,11 @@ export default function PlacePage() {
   return (
     <Shell>
       <Link
-        href={fromChat ? "/chat" : from === "me" ? "/me" : "/"}
+        href={fromChat ? "/chat" : from === "saved" ? "/me?tab=saved" : from === "me" ? "/me" : "/"}
         data-testid="back-link"
         className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-zinc-500 hover:text-brand"
       >
-        <BackIcon width={16} height={16} /> {fromChat ? "Chat руу буцах" : from === "me" ? "Профайл" : "Community"}
+        <BackIcon width={16} height={16} /> {fromChat ? "Chat руу буцах" : from === "me" || from === "saved" ? "Профайл" : "Community"}
       </Link>
       {missing && <p className="card mt-4 p-6 text-center text-zinc-500">Газар олдсонгүй.</p>}
       {data && meta && (

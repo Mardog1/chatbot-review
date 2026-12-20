@@ -74,7 +74,7 @@ test("газар хадгалах: газрын хуудсанд хадгалж,
   await page.getByTestId("save-place").click();
   await expect(page.getByTestId("save-place")).toHaveText(/Хадгалах/);
   await page.getByTestId("back-link").click();
-  await expect(page).toHaveURL(/\/me/);
-  await page.getByRole("tab", { name: /Хадгалсан газрууд/ }).click();
+  await expect(page).toHaveURL(/\/me\?tab=saved$/);
+  await expect(page.getByRole("tab", { name: /Хадгалсан газрууд/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("saved-places").getByTestId("place-card")).toHaveCount(0);
 });

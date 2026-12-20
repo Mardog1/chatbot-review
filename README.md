@@ -124,6 +124,8 @@ docker compose up --build -d --wait
 
 ```bash
 docker compose exec api node dist/scripts/import-osm.js
+# OSM-оос хасагдсан / шүүлтэд орохгүй болсон газрыг жагсаах: docker compose exec -e CLEANUP=preview api node dist/scripts/import-osm.js
+# (устгах нь CLEANUP=apply, эзэмшигчийн зөвшөөрлөөр; review-тэй, хадгалсан, Overture-той нэгтгэсэн газрыг устгахгүй)
 ```
 
 Улаанбаатарын хоол, кофе, шатахуун, гоо сайхан (үсчин, массаж, саун), кино, дэлгүүр, эмийн сан, фитнесс/спорт заал,

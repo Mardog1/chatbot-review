@@ -16,6 +16,18 @@
 
 ---
 
+### 2026-12-20 — Засвар: refresh тасрахад гарах, hiking-д байгууллага, OSM CLEANUP
+- Хэн: Claude Code
+- Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн:
+  - `auth/service.ts`: саяхан (30 сек) солигдсон refresh token дахин ирэхэд, орлуулсан token ашиглагдаагүй бол шинэ token өгнө (гэр бүлийг хаахгүй). Орлуулсан token ашиглагдсан бол хуучнаараа хулгай гэж үзэж бүгдийг хаана.
+  - `import-osm.ts`: tourism=viewpoint зөвхөн уул/хад/оргил/хайрхан/толгой нэртэй; playground зөвхөн тоглоомын төв/playground нэртэй; PC/e-sport нэртэй нь `game`; kind нь нэр, leisure/sport tag-аас (amenity=bench биш). `CLEANUP=preview|apply`: шүүлтэд орохгүй болсон OSM газрыг жагсаах/устгах (review-тэй, хадгалсан, өөр эх сурвалжтайг хэзээ ч устгахгүй; `pruneStale`-д ч нэмсэн).
+  - `lexicon/intents.ts` `categoryHits`: "тоглоомын төв" доторх "тоглоом"-ыг PC тоглоом гэж хоёр дахь ангилал тоолохгүй.
+  - Хадгалсан газраас буцахад `/me?tab=saved`. Зүүн цэсийн саарал текстийн contrast (zinc-400 → 500).
+  - E2E: refresh тасрах тест, rotation тест шинэчлэгдсэн, хадгалсан tab руу буцах. 78 тест.
+- Яагаад: INCIDENTS 2026-12-20 (PC шалгалт).
+- Rollback хийх арга: f77c9bd руу буцаах (migration байхгүй).
+
 ### 2026-12-20 — "Зугаа цэнгэл" ангилал, газар хадгалах, миний review-ууд
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`

@@ -4,8 +4,8 @@ import type { Place } from "@/lib/types";
 import { PinIcon, StarIcon } from "./icons";
 import { RatingBadge } from "./stars";
 
-/** `from` = "chat" | "me" бол газрын хуудаснаас тэнд буцна. */
-export function PlaceCard({ place, onReview, from }: { place: Place; onReview?: () => void; from?: "chat" | "me" }) {
+/** `from` = "chat" | "me" | "saved" бол газрын хуудаснаас тэнд буцна. */
+export function PlaceCard({ place, onReview, from }: { place: Place; onReview?: () => void; from?: "chat" | "me" | "saved" }) {
   const meta = categoryMeta(place.category);
   const dist = formatDistance(place.distanceM);
   return (

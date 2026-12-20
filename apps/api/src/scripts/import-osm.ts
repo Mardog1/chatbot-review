@@ -7,7 +7,8 @@ import { createDb, migrate } from "../db.js";
 import { createAreasService } from "../modules/places/areas.js";
 import { createPlacesService, type Category } from "../modules/places/service.js";
 import { join } from "node:path";
-import { BEAUTY_NAME, isKaraokeName, leisureKind } from "./name-rules.js";
+import { BEAUTY_NAME, isKaraokeName, LEISURE_NAME, leisureKind, PC_GAME_NAME } from "./name-rules.js";
+import { createReviewsService } from "../modules/reviews/service.js";
 
 const OVERPASS = process.env.OVERPASS_URL ?? "https://overpass-api.de/api/interpreter";
 // Улаанбаатарын ойролцоох хүрээ (south, west, north, east).
@@ -65,6 +66,10 @@ async function overpass(query: string): Promise<El[]> {
   }
 }
 
+// CLEANUP=preview|apply (анхдагч off): шүүлтэд орохгүй болсон OSM газрыг жагсаах / устгах.
+const CLEANUP = (process.env.CLEANUP ?? "off") as "off" | "preview" | "apply";
+if (!["off", "preview", "apply"].includes(CLEANUP)) throw new Error("CLEANUP нь preview эсвэл apply");
+
 // ONLY=places эсвэл ONLY=areas: зөвхөн нэгийг нь татна.
 const ONLY = process.env.ONLY ?? "";
 
@@ -80,6 +85,7 @@ interface El {
 /** Нэрээр нь тодорхой: караоке нь OSM-д ихэвчлэн bar/nightclub гэж бүртгэгдсэн. */
 const isKaraoke = (t: Record<string, string>) => isKaraokeName(`${t.name ?? ""} ${t["name:mn"] ?? ""}`);
 
+const MOUNTAIN_NAME = /уул|хад|оргил|хайрхан|толгой|peak|rock|mount/i;
 const LEISURE_TAGS = new Set(["amusement_arcade", "bowling_alley", "escape_game", "trampoline_park", "water_park", "miniature_golf", "golf_course", "playground"]);
 const LEISURE_SPORTS = new Set(["tennis", "table_tennis", "climbing", "billiards", "bowling", "10pin", "karting", "paintball", "laser_tag", "trampoline"]);
 
@@ -87,13 +93,18 @@ const LEISURE_SPORTS = new Set(["tennis", "table_tennis", "climbing", "billiards
 function kindOf(t: Record<string, string>): string | null {
   if (isKaraoke(t)) return "karaoke_box";
   if (t.natural === "peak" || t.tourism === "viewpoint") return "hiking";
+  // Нэр нь илүү тодорхой ("Биллярд теннис" sport=tennis гэж тэмдэглэгдсэн).
+  const byName = leisureKind(t.name ?? "");
+  if (byName && (LEISURE_TAGS.has(t.leisure ?? "") || LEISURE_SPORTS.has(t.sport ?? ""))) return byName;
   if (t.sport === "billiards") return "billiards";
   if (t.sport === "tennis" || t.sport === "table_tennis") return "tennis";
   if (t.sport === "climbing") return "climbing";
   if (t.sport === "karting") return "karting";
   if (t.sport === "trampoline") return "trampoline_park";
   if (t.sport === "bowling" || t.sport === "10pin") return "bowling_alley";
-  return t.amenity ?? t.shop ?? t.leisure ?? t.tourism ?? t.craft ?? leisureKind(t.name ?? "") ?? null;
+  // Зугаа цэнгэлд amenity (bench г.м.) биш leisure/sport tag нь утга төгөлдөр.
+  if (LEISURE_TAGS.has(t.leisure ?? "")) return t.leisure!;
+  return t.amenity ?? t.shop ?? t.leisure ?? t.tourism ?? t.craft ?? byName ?? null;
 }
 
 function categoryOf(t: Record<string, string>): Category | null {
@@ -105,6 +116,12 @@ function categoryOf(t: Record<string, string>): Category | null {
 function categoryOfTags(t: Record<string, string>): Category | null {
   if (isKaraoke(t) || t.amenity === "karaoke_box") return "karaoke";
   if (t.amenity === "internet_cafe" || t.leisure === "adult_gaming_centre") return "game";
+  if ((LEISURE_TAGS.has(t.leisure ?? "") || LEISURE_SPORTS.has(t.sport ?? "")) && PC_GAME_NAME.test(t.name ?? "")) return "game";
+  // Hiking: нэртэй оргил; үзэх цэг (tourism=viewpoint) зөвхөн уул/хад нэртэй. OSM-д байгууллага, дэлгүүрийг viewpoint гэж
+  // буруу тэмдэглэсэн байсан (МОНЦАМЭ, Нийслэлийн шүүх; PC шалгалт 2026-12-20).
+  if (t.tourism === "viewpoint" && !MOUNTAIN_NAME.test(t.name ?? "")) return null;
+  // Тоглоомын талбай: ихэнх нь "Тоглоомын талбай", "38ийн талбай" гэх хашааны талбай; зөвхөн тоглоомын төв/playground нэртэйг.
+  if (t.leisure === "playground" && !LEISURE_NAME.test(t.name ?? "")) return null;
   // Зугаа цэнгэл (эзэмшигч 2026-12-20): боулинг, биллиард, батут, теннис, авиралт, картинг, тоглоомын төв, hiking (оргил, үзэх цэг).
   if (LEISURE_TAGS.has(t.leisure ?? "") || t.tourism === "theme_park" || LEISURE_SPORTS.has(t.sport ?? "")) return "leisure";
   if (t.natural === "peak" || t.tourism === "viewpoint") return "leisure";
@@ -195,6 +212,7 @@ async function main() {
   await migrate(db, join(import.meta.dirname, "..", "..", "migrations"));
   const places = createPlacesService(db);
 
+  const runStart = new Date((await db.query<{ now: Date }>("SELECT now() AS now")).rows[0]!.now);
   console.log(`Overpass-аас татаж байна (${BBOX})…`);
   const elements = ONLY === "areas" ? [] : await overpass(QUERY);
 
@@ -227,6 +245,16 @@ async function main() {
     byCat[cat] = (byCat[cat] ?? 0) + 1;
   }
   if (ONLY !== "areas") console.log(`Хадгалсан: ${saved}`, byCat);
+
+  // CLEANUP=preview|apply: энэ удаагийн шүүлтэд орохгүй болсон (OSM-оос хасагдсан, эсвэл дүрэм өөрчлөгдсөн) OSM газрыг
+  // жагсаана / устгана. Review-тэй, хадгалсан, өөр эх сурвалжтай газрыг хэзээ ч устгахгүй. apply нь эзэмшигчийн зөвшөөрлөөр.
+  if (CLEANUP !== "off" && ONLY !== "areas" && elements.length) {
+    const reviews = createReviewsService(db, { displayName: async () => null });
+    const canRemove = async (id: string) => !(await reviews.stats([id])).has(id);
+    const stale = await places.pruneStale("osm", runStart, canRemove, CLEANUP === "apply");
+    console.log(`Цэвэрлэгээ (${CLEANUP}): шүүлтэд орохгүй болсон OSM газар ${stale.count}${CLEANUP === "apply" ? " устгасан" : " (устгаагүй)"}`);
+    for (const n of stale.sample) console.log(`  ${n}`);
+  }
 
   // Байршлын нэрс. Нэг газар олон нэртэй байж болно ("Хархорин" / "Хар хорин"), тус бүрийг хадгална.
   console.log("Хороолол, буудал, захын нэрсийг татаж байна…");

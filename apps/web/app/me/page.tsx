@@ -80,7 +80,7 @@ export default function MePage() {
             <div data-testid="saved-places" className="space-y-2">
               {saved === null && <p className="text-center text-sm text-zinc-400">Ачаалж байна…</p>}
               {saved?.length === 0 && <p className="card p-6 text-center text-sm text-zinc-500">Хадгалсан газар алга. Газрын хуудсанд "🔖 Хадгалах" товчийг дарна уу.</p>}
-              {saved?.map((p) => <PlaceCard key={p.id} place={p} from="me" />)}
+              {saved?.map((p) => <PlaceCard key={p.id} place={p} from="saved" />)}
             </div>
           )}
           <div className="card space-y-2 p-5 text-sm text-zinc-600">
