@@ -16,6 +16,13 @@
 
 ---
 
+### 2026-12-20 — OSM: "Цэцээ гүн" үзэх цэг hiking-д үлдэнэ
+- Хэн: Claude Code
+- Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `import-osm.ts` `MOUNTAIN_NAME`-д " гүн"-ээр төгсөх нэр.
+- Яагаад: PC дээрх CLEANUP preview Богд хан уулын "Цэцээ Гүн"-ийг устгах жагсаалтад оруулсан (tourism=viewpoint, нэрэнд "уул" байхгүй).
+- Rollback хийх арга: өмнөх commit руу буцаах.
+
 ### 2026-12-20 — Засвар: refresh тасрахад гарах, hiking-д байгууллага, OSM CLEANUP
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`

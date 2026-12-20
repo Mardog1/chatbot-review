@@ -85,7 +85,8 @@ interface El {
 /** Нэрээр нь тодорхой: караоке нь OSM-д ихэвчлэн bar/nightclub гэж бүртгэгдсэн. */
 const isKaraoke = (t: Record<string, string>) => isKaraokeName(`${t.name ?? ""} ${t["name:mn"] ?? ""}`);
 
-const MOUNTAIN_NAME = /уул|хад|оргил|хайрхан|толгой|peak|rock|mount/i;
+// "Цэцээ гүн" (Богд хан уулын оргил) нь " гүн"-ээр төгсдөг; "Гүнгэрваа" тохирохгүй.
+const MOUNTAIN_NAME = /уул|хад|оргил|хайрхан|толгой|\sгүн$|peak|rock|mount/i;
 const LEISURE_TAGS = new Set(["amusement_arcade", "bowling_alley", "escape_game", "trampoline_park", "water_park", "miniature_golf", "golf_course", "playground"]);
 const LEISURE_SPORTS = new Set(["tennis", "table_tennis", "climbing", "billiards", "bowling", "10pin", "karting", "paintball", "laser_tag", "trampoline"]);
 
