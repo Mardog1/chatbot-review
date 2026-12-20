@@ -1,4 +1,4 @@
-import { detectCategory, wants24h } from "../../lexicon/intents.js";
+import { detectCategory, mentionsNear, wants24h } from "../../lexicon/intents.js";
 import { ABOUT_PLACE_VERBS, parseLocationPhrase, wantsLocationFix } from "../../lexicon/location.js";
 import { skeleton } from "../../lexicon/normalize.js";
 import { answerByRules } from "./rules.js";
@@ -104,6 +104,8 @@ export async function handleLocation(
   // ("...д байна", "орчим") байхгүй бол үүнийг байршил биш, газар хайсан гэж үзнэ (INCIDENTS 2026-12-19).
   const rest0 = p.tokens.filter((_, i) => i < found.span.from || i >= found.span.to).join(" ");
   if (!p.marker && category0 && !detectCategory(rest0)) return false;
+  // "Ойр хавьд байгаа зоогийн газрууд": "байгаа" нь газрын тухай, ангилал зөвхөн олдсон нэрийн дотор бол хайлт.
+  if (category0 && !detectCategory(rest0) && mentionsNear(last)) return false;
   if (found.hits[0]?.district) {
     emit({ t: "meta", source: "rules", reason: "location_district" });
     emit({

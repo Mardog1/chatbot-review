@@ -365,3 +365,20 @@ test("байршлаа засахад өмнөх хайлтыг (24 цагийн
   await expect(lastBot(page)).not.toContainText("Юу хайж байна");
   await expect(lastBot(page).getByTestId("place-card").first()).toContainText(ph);
 });
+
+test('"ойр хавьд байгаа зоогийн газрууд" нь хайлт: "Зоогийн газрууд" нэртэй газрыг байршил гэж андуурахгүй', async ({ page, context }) => {
+  const point = randomUbPoint();
+  const n = Date.now();
+  // Нэр нь ерөнхий үг л газар (Overture-д бий) байршлын тэмдэг болохгүй (INCIDENTS 2026-12-20).
+  await seedPlace(page.request, { name: "Зоогийн газрууд", category: "food", latitude: point.latitude + 0.0005, longitude: point.longitude });
+  const food = `E2E Зоог ${n}`;
+  await seedPlace(page.request, { name: food, category: "food", latitude: point.latitude + 0.001, longitude: point.longitude });
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(point);
+  await signUp(page.request, "Зоог");
+  await page.goto("/chat");
+  await send(page, "oir havid baigaa zoogiin gazruudiig garga");
+  await expect(lastBot(page)).not.toContainText("орчмоос хайя");
+  await expect(lastBot(page).getByTestId("place-card").first()).toBeVisible();
+  await expect(lastBot(page).getByTestId("place-card").filter({ hasText: food })).toHaveCount(1);
+});

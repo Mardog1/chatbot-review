@@ -16,6 +16,13 @@
 
 ---
 
+### 2026-12-20 — Chat: "зоог", "хавьд" таних, ерөнхий нэртэй газар байршил болохгүй, давхар нэр хасах
+- Хэн: Claude Code
+- Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `lexicon/intents.ts`, `lexicon/location.ts` (`isGenericPlaceName`), `places/areas.ts`, `chat/location.ts`, `chat/assistant.ts`, `places/service.ts` (nearby dedupe). E2E 71.
+- Яагаад: INCIDENTS 2026-12-20.
+- Rollback хийх арга: 917d999 руу буцаах.
+
 ### 2026-12-20 — Deploy: Overture CLEANUP apply эзэмшигчийн PC-ийн үндсэн санд
 - Хэн: Claude Code (эзэмшигчийн зөвшөөрлөөр, 2026-12-20 10:05)
 - Commit / PR: fa603ef, PR #1, branch `claude/project-thread-huwo5p`

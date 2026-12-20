@@ -22,7 +22,7 @@ export const CATEGORY_LABEL: Record<Category, string> = {
 
 // Үгийн эхлэлээр таних түлхүүр үгс (skeleton хэлбэр).
 const CATEGORY_WORDS: Record<Category, string[]> = {
-  food: ["hool", "restor", "restar", "resturan", "food", "ideh", "idmeer", "guanz", "pizza", "pitsa", "burger", "lunch", "budaa", "huushuur", "buuz", "lanch", "oroi hool"],
+  food: ["hool", "zoog", "restor", "restar", "resturan", "food", "ideh", "idmeer", "guanz", "pizza", "pitsa", "burger", "lunch", "budaa", "huushuur", "buuz", "lanch", "oroi hool"],
   cafe: ["kofe", "kofi", "coffee", "cafe", "kafe", "latte", "americano", "tsai uuh"],
   fuel: ["shatah", "benzin", "dizel", "fuel", "petrol", "shts", "kolonk", "ai92", "ai95", "tulsh"],
   beauty: ["goo", "kosmet", "cosmet", "beauty", "salon", "makeup", "nuur budal", "krem", "manikur", "us zasal", "us zasah", "uschin", "barber", "massaj", "massage", "saun", "spa"],
@@ -50,7 +50,7 @@ const GREETING = ["sain uu", "sain bain", "sn uu", "snuu", "sainuu", "hi", "hell
 const THANKS = ["bayarlalaa", "bayarla", "bayrla", "baylalaa", "thanks", "thank", "thx", "merci", "mersi", "gaihaltai"];
 const HELP = ["tuslamj", "tusl", "help", "yu chadah", "yu hiij chadah", "chi hen", "chi yu ve"];
 export const RATING_WORDS = ["revi", "unelgee", "sain", "ondor", "best", "shildeg", "goy", "top", "rating", "unelgeetei"];
-const NEAR = ["oir", "oirhon", "oirolts", "haana", "near", "nearby", "end", "zam"];
+const NEAR = ["oir", "oirhon", "oirolts", "haana", "near", "nearby", "end", "zam", "havid", "havi"];
 
 const startsAny = (w: string, list: string[]) => list.some((k) => w.startsWith(k));
 const containsPhrase = (s: string, list: string[]) => list.some((p) => p.includes(" ") && s.includes(p));

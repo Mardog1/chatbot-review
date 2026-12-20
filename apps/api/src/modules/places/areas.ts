@@ -1,6 +1,6 @@
 import type { Db } from "../../db.js";
 import { UB_DISTRICTS } from "../../data/ub-landmarks.js";
-import { placeKey } from "../../lexicon/location.js";
+import { isGenericPlaceName, placeKey } from "../../lexicon/location.js";
 import { skeleton } from "../../lexicon/normalize.js";
 
 // Хэрэглэгчийн бичсэн газрын нэрээр (хороолол, зах, буудал, том дэлгүүр) байршил олох.
@@ -123,7 +123,8 @@ export function createAreasService(db: Db) {
     };
     for (const d of UB_DISTRICTS) add({ name: d, kind: "district", ...UB_CENTER, weight: 4 });
     for (const r of areas.rows) add({ name: r.name, label: r.label, kind: r.kind, lat: r.lat, lng: r.lng, weight: r.source === "curated" || r.kind === "curated" ? 3 : 2 });
-    for (const r of places.rows) add({ ...r, kind: "place", weight: 1 });
+    // Нэр нь ерөнхий үг л бол ("Зоогийн газрууд", "Кафе") байршлын тэмдэг болгохгүй (INCIDENTS 2026-12-20).
+    for (const r of places.rows) if (!isGenericPlaceName(r.name)) add({ ...r, kind: "place", weight: 1 });
     index = next;
     if (gen !== generation) return; // ачаалах хооронд өөрчлөгдсөн: loadedAt-ийг 0 хэвээр үлдээж дахин ачаална
     named = areas.rows.map((r) => ({ name: r.name, label: r.label, kind: r.kind, lat: r.lat, lng: r.lng, weight: r.source === "curated" || r.kind === "curated" ? 3 : 2 }));

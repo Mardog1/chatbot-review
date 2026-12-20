@@ -13,7 +13,8 @@ const MARKERS = [
 const STOP = new Set([
   ...MARKERS,
   "bi", "odoo", "odo", "end", "ni", "n", "yag", "gej", "bol", "shuu", "shde", "sh", "l", "ym", "yum", "ene", "ter", "nadad", "nada",
-  "oir", "oirhon", "oirhn", "hamgiin", "near", "nearby", "gazar", "gazriin", "im", "iim", "ok", "za", "tiim", "ugui",
+  "oir", "oirhon", "oirhn", "hamgiin", "near", "nearby", "gazar", "gazriin", "gazruud", "gazruudiig", "gazruudig", "gazrig", "im", "iim", "ok", "za", "tiim", "ugui",
+  "havid", "havi", "garga", "gargaj", "gargaach", "haruul", "haruulaach",
 ]);
 /** Асуулт: "Номин хаана байна?" бол байршлаа хэлээгүй, газар хайж байна. */
 const QUESTION = ["haana", "hana", "hayana", "haachih", "ve", "be", "uu", "yu", "yumu", "yumuu", "yum", "yuu", "bolohuu", "boloh"];
@@ -97,4 +98,13 @@ export function parseLocationPhrase(text: string): LocationPhrase {
     .replace(/[?!.,]+$/, "")
     .slice(0, 60);
   return { spans, tokens, marker, question, locative, phrase };
+}
+
+/**
+ * Газрын нэр нь зөвхөн ангиллын/ерөнхий үгнээс бүрдсэн ("Зоогийн газрууд", "Кафе", "Хүнсний дэлгүүр") эсэх.
+ * Ийм газар байршлын тэмдэг болохгүй: "ойр хавьд байгаа зоогийн газрууд" гэхэд тэр нэртэй газрыг байршил гэж андуурсан (INCIDENTS 2026-12-20).
+ */
+export function isGenericPlaceName(name: string): boolean {
+  const ws = ordinals(skeleton(name)).split(" ").filter(Boolean);
+  return ws.length > 0 && ws.every((w) => STOP.has(w) || isIntentWord(w) || isGeneric(w) || w.startsWith("gazr") || w === "gazar");
 }

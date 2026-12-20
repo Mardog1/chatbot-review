@@ -1,5 +1,5 @@
 import type { Db } from "../../db.js";
-import { distanceM, MERGE_RADIUS_M, shouldMerge } from "./merge.js";
+import { distanceM, MERGE_RADIUS_M, sameName, shouldMerge } from "./merge.js";
 
 export const CATEGORIES = ["food", "cafe", "fuel", "beauty", "cinema", "shop", "pharmacy", "gym", "bar", "health", "auto", "bank", "service", "game", "karaoke"] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -77,9 +77,17 @@ const toPlace = (r: Row): Place => ({
 // өсвөл PostGIS + GiST индекс рүү шилжинэ (0006).
 const DIST = `6371000 * 2 * asin(sqrt(power(sin(radians(lat - $1) / 2), 2) + cos(radians($1)) * cos(radians(lat)) * power(sin(radians(lng - $2) / 2), 2)))`;
 
-/** OSM-д нэг газар цэг ба барилга хэлбэрээр давхар бүртгэгддэг: ижил нэртэй, ~200 м доторх нэгийг нь үлдээнэ. */
+/**
+ * Нэг газар цэг ба барилга хэлбэрээр, эсвэл кирилл/латин нэрээр давхар бүртгэгддэг ("Өргөө II" / "Urgoo 2"):
+ * ижил ангилал, нэр тохирох, ~200 м доторх нэгийг нь үлдээнэ.
+ */
 const dedupe = (list: Place[]) =>
-  list.filter((p, i) => !list.slice(0, i).some((q) => q.name.trim().toLowerCase() === p.name.trim().toLowerCase() && Math.abs(q.lat - p.lat) < 0.0018 && Math.abs(q.lng - p.lng) < 0.0027));
+  list.filter(
+    (p, i) =>
+      !list
+        .slice(0, i)
+        .some((q) => q.category === p.category && Math.abs(q.lat - p.lat) < 0.0018 && Math.abs(q.lng - p.lng) < 0.0027 && (q.name.trim().toLowerCase() === p.name.trim().toLowerCase() || sameName(q.name, p.name))),
+  );
 
 /** 24 цаг ажилладаг сүлжээ (UB-д GS25, CU дэлгүүрүүд ихэвчлэн 24 цаг; OSM-д цаг бичигдээгүй байдаг). */
 const CHAINS_24 = ["gs25", "gs 25", "cu ", "circle k"];
