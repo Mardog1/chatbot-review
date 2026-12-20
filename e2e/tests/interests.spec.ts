@@ -56,6 +56,10 @@ test("сонирхол UI: профайл дээр сонгоход chat-ын э
   await page.goto("/chat");
   await expect(page.getByTestId("my-interests").getByTestId("interest-chip")).toHaveText(["☕ Кофе"]);
   await expect(page.getByTestId("suggested-interests").getByTestId("suggested-chip")).toHaveText(["💊 Эмийн сан"]);
+  // Эхлээгүй chat доош гүйлгэгдэхгүй: мэндчилгээ толгойн ард орохгүй (эзэмшигчийн screenshot 2026-12-21).
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.getByRole("heading", { name: /^Сайн байна уу/ })).toBeInViewport();
   await page.getByTestId("interest-chip").click();
   await expect(page.getByTestId("user-msg")).toHaveText(["Ойрхон кофе"]);
 });

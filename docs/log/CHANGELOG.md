@@ -16,6 +16,10 @@
 
 ---
 
+### 2026-12-21 — Chat-ын эхний дэлгэц доош гүйлгэгдэхгүй
+
+- Хэн: Claude Code. Branch `claude/project-thread-huwo5p`, PR #1. Дэлгэрэнгүй `INCIDENTS.md` (2026-12-21).
+
 ### 2026-12-21 — Хэрэглэгчийн сонирхол: өөрөө сонгох + анзаарсан санал
 
 - Хэн: Claude Code. Branch `claude/project-thread-huwo5p`, PR #1. Decision `0017`.

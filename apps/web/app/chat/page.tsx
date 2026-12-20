@@ -496,8 +496,10 @@ export default function ChatPage() {
   // endRef.scrollIntoView нь сүүлийн мессежийг дэлгэцийн ёроолд, талбарын ард тавьдаг байсан (INCIDENTS 2026-12-19).
   useEffect(() => {
     const el = document.scrollingElement;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [msgs, busy, chips.length]);
+    // Ярилцаж эхлээгүй үед (зөвхөн байршлын асуулт) мэндчилгээ, сонирхол дээд талдаа харагдана:
+    // доош гүйлгэвэл толгой мэндчилгээг дарж, дээр нь хоосон зай үлддэг байсан (эзэмшигчийн screenshot 2026-12-21).
+    if (el && started) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [msgs, busy, chips.length, started]);
   if (loading || !me) return <Shell><p className="mt-20 text-center text-zinc-400">Ачаалж байна…</p></Shell>;
 
   const firstName = me.displayName.split(" ")[0];
@@ -571,7 +573,7 @@ export default function ChatPage() {
         </div>
 
         {!started && (
-          <div className="animate-fade-up flex flex-1 flex-col justify-center py-8 text-center">
+          <div className="animate-fade-up flex flex-1 flex-col justify-center py-6 text-center md:py-8">
             <StarBot className="animate-pop mx-auto block size-16" />
             <h1 className="mt-5 text-[26px] font-medium tracking-tight md:text-3xl">Сайн байна уу, {firstName}</h1>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-zinc-500">Юу хайж байна? Ойрхон газар, барааг бусдын review-д тулгуурлан санал болгоно.</p>
@@ -606,9 +608,10 @@ export default function ChatPage() {
                 )}
               </div>
             )}
+            {/* Сонирхлын чип байвал утсанд 4 жишээ л үлдээнэ: эхний дэлгэц хэт урт болж байсан. */}
             <div className="mt-7 grid grid-cols-2 gap-2.5 text-left sm:grid-cols-3">
-              {STARTERS.map((c) => (
-                <button key={c.title} type="button" data-testid="suggestion" onClick={() => send(c.q)} className="app-card group flex flex-col items-start gap-1.5 p-3.5 text-left transition hover:-translate-y-0.5">
+              {STARTERS.map((c, i) => (
+                <button key={c.title} type="button" data-testid="suggestion" onClick={() => send(c.q)} className={`${i >= 4 && (chosenTopics.length || suggestedTopics.length) ? "hidden sm:flex" : "flex"} app-card group flex-col items-start gap-1.5 p-3.5 text-left transition hover:-translate-y-0.5`}>
                   <span className="app-icon size-8 text-base" aria-hidden="true">{c.icon}</span>
                   <span className="mt-1 text-[13px] font-semibold leading-snug">{c.title}</span>
                   <span className="text-xs leading-snug text-zinc-500">{c.desc}</span>
