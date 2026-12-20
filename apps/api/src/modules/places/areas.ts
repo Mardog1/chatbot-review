@@ -163,6 +163,12 @@ export function createAreasService(db: Db) {
       return best && { name: best.name, distanceM: best.distanceM };
     },
 
+    /** E2E: өмнөх ажиллуулалтаас үлдсэн туршилтын нэрсийг (source='test') цэвэрлэнэ. */
+    async removeTest(): Promise<number> {
+      const r = await db.query("DELETE FROM places.areas WHERE source = 'test'");
+      return r.rowCount ?? 0;
+    },
+
     /** Дараагийн хайлтад санах ойг шинэчилнэ. */
     invalidate() {
       generation++;

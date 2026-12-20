@@ -30,6 +30,17 @@ export function randomUbPoint(): { latitude: number; longitude: number } {
   return { latitude: 47.86 + Math.random() * 0.12, longitude: 106.8 + Math.random() * 0.25 };
 }
 
+/**
+ * Байршлын нэр (area) үүсгэх тестэд: файл доторх дуудлага бүр өөр ~2.8×3 км нүд авна.
+ * Area-ийн "хамгийн ойр" хайлт 2 км-т ажилладаг тул санамсаргүй цэг давхцаж өөр тестийн нэр гарч ирж болдог байсан.
+ */
+let areaCell = Math.floor(Math.random() * 40);
+export function areaPoint(): { latitude: number; longitude: number } {
+  const c = areaCell++ % 40;
+  const row = Math.floor(c / 8), col = c % 8;
+  return { latitude: 47.845 + row * 0.028 + Math.random() * 0.002, longitude: 106.75 + col * 0.044 + Math.random() * 0.002 };
+}
+
 /** Тест газар үүсгэнэ (API нь E2E_SEED=true үед л энэ endpoint-тэй). */
 export async function seedPlace(
   request: APIRequestContext,

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { randomUbPoint, seedArea, seedPlace, signUp, uniqueAreaWord } from "./helpers";
+import { areaPoint, seedArea, seedPlace, signUp, uniqueAreaWord } from "./helpers";
 
 const lastBot = (page: Page) => page.getByTestId("bot-msg").last();
 
@@ -11,7 +11,7 @@ async function send(page: Page, text: string) {
 /** Байршлын нэр ба түүний хажууд (≈200 м) нэг кофе шоп үүсгэнэ. */
 async function seedAreaWithCafe(page: Page, kind = "neighbourhood", suffix = " хороолол") {
   const w = uniqueAreaWord();
-  const point = randomUbPoint();
+  const point = areaPoint();
   await seedArea(page.request, { name: `${w.cyr}${suffix}`, kind, ...point });
   const cafe = `E2E Кофе ${w.cyr} ${Date.now()}`;
   await seedPlace(page.request, { name: cafe, category: "cafe", latitude: point.latitude + 0.002, longitude: point.longitude });
@@ -19,7 +19,7 @@ async function seedAreaWithCafe(page: Page, kind = "neighbourhood", suffix = " �
 }
 
 test("chat-ын түүх газрын хуудас руу ороод буцахад хадгалагдана, буцах товч chat руу очно", async ({ page, context }) => {
-  const point = randomUbPoint();
+  const point = areaPoint();
   const name = `E2E Түүх Шатахуун ${Date.now()}`;
   await seedPlace(page.request, { name, category: "fuel", ...point });
   await context.grantPermissions(["geolocation"]);
@@ -75,7 +75,7 @@ test("chat: латинаар \"... horoolold kofe\" гэж бичихэд ч б�
 
 test("chat: ижил нэртэй хоёр газар таарвал таамаглахгүй, аль нь болохыг асууна", async ({ page }) => {
   const w = uniqueAreaWord();
-  const a = randomUbPoint();
+  const a = areaPoint();
   await seedArea(page.request, { name: `${w.cyr} зах`, kind: "marketplace", latitude: 47.92, longitude: 106.85 });
   await seedArea(page.request, { name: `${w.cyr} зах`, kind: "marketplace", latitude: 47.92, longitude: 107.0 });
   void a;
@@ -114,7 +114,7 @@ test("chat: \"байршил буруу байна\" гэвэл хаана ба�
 
 test("chat нээгдэхэд: байршил нээлттэй бол \"Та ... орчим байна уу?\" гэж асууж, Тийм гэвэл дахин асуухгүй", async ({ page, context }) => {
   const w = uniqueAreaWord();
-  const point = randomUbPoint();
+  const point = areaPoint();
   const area = `${w.cyr} хороолол`;
   await seedArea(page.request, { name: area, kind: "neighbourhood", ...point });
   await context.grantPermissions(["geolocation"]);
@@ -138,7 +138,7 @@ test("chat нээгдэхэд: байршил нээлттэй бол \"Та ...
 test("chat нээгдэхэд: Үгүй гэвэл хаана байгааг асууж, бичсэн газраас хайна", async ({ page, context }) => {
   const { area, cafe } = await seedAreaWithCafe(page);
   const w2 = uniqueAreaWord();
-  const p2 = randomUbPoint();
+  const p2 = areaPoint();
   await seedArea(page.request, { name: `${w2.cyr} хороолол`, kind: "neighbourhood", ...p2 });
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation(p2);
@@ -172,7 +172,7 @@ test.describe("газрын нэр таних", () => {
 
   test("\"Улсын ...\" нэрийг товчоор, \"...гийн хажууд\" гэж бичсэн ч таньна", async ({ page }) => {
     const w = uniqueAreaWord();
-    await seedArea(page.request, { name: `Улсын ${w.cyr}`, kind: "theatre", ...randomUbPoint() });
+    await seedArea(page.request, { name: `Улсын ${w.cyr}`, kind: "theatre", ...areaPoint() });
     await page.goto("/chat");
     await send(page, `${w.cyr}гийн хажууд байна`);
     await expect(lastBot(page)).toContainText(`Улсын ${w.cyr} орчмоос хайя`);
@@ -191,7 +191,7 @@ test.describe("газрын нэр таних", () => {
 
   test("нэг газрын латин, кирилл нэрээс кирилийг харуулна", async ({ page }) => {
     const w = uniqueAreaWord();
-    const p = randomUbPoint();
+    const p = areaPoint();
     await seedArea(page.request, { name: `${w.lat} zakh`, kind: "marketplace", ...p });
     await seedArea(page.request, { name: `${w.cyr} зах`, kind: "marketplace", ...p });
     await page.goto("/chat");
@@ -208,7 +208,7 @@ test.describe("газрын нэр таних", () => {
 });
 
 test("\"97-р хороолол\" олдохгүй бол \"Хороо\" гэх мэт ерөнхий нэртэй газар руу андуурахгүй", async ({ page }) => {
-  await seedArea(page.request, { name: "Хороо", kind: "bus_stop", ...randomUbPoint() });
+  await seedArea(page.request, { name: "Хороо", kind: "bus_stop", ...areaPoint() });
   await signUp(page.request, "Хороо");
   await page.goto("/chat");
   await send(page, "97-р хороололд байна");
@@ -271,7 +271,7 @@ test.describe("хөдөлж буй хэрэглэгч", () => {
 
   test("GPS 1 км-ээс их хөдөлбөл байршил өөрчлөгдсөнийг асууна", async ({ page, context }) => {
     const w = uniqueAreaWord();
-    const p = randomUbPoint();
+    const p = areaPoint();
     await seedArea(page.request, { name: `${w.cyr} хороолол`, kind: "neighbourhood", ...p });
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation(p);
@@ -324,10 +324,10 @@ test.describe("chat-ын жишээ, санал", () => {
 
 test("chat-ын үргэлжлэл: \"X-д гарч байгаа юу\" байршил биш, хуучин асуултаар хариулахгүй", async ({ page, context }) => {
   const w = uniqueAreaWord();
-  const point = randomUbPoint();
+  const point = areaPoint();
   await seedArea(page.request, { name: w.cyr, kind: "neighbourhood", ...point });
   await context.grantPermissions(["geolocation"]);
-  await context.setGeolocation(randomUbPoint());
+  await context.setGeolocation(areaPoint());
   await signUp(page.request, "Үргэлжлэл");
   await page.goto("/chat");
   await send(page, "Ойрхон фитнесс");
@@ -341,13 +341,13 @@ test("chat-ын үргэлжлэл: \"X-д гарч байгаа юу\" байр
 
 test("байршлаа засахад өмнөх хайлтыг (24 цагийн эмийн сан) шинэ байршлаас дахин хийнэ", async ({ page, context }) => {
   const w = uniqueAreaWord();
-  const point = randomUbPoint();
+  const point = areaPoint();
   const n = Date.now();
   await seedArea(page.request, { name: `${w.cyr} зах`, kind: "marketplace", ...point });
   const ph = `E2E Шөнийн эм ${n}`;
   await page.request.post("/api/dev/places", { data: { sourceId: `ph-${n}`, name: ph, category: "pharmacy", openingHours: "24/7", lat: point.latitude + 0.002, lng: point.longitude } });
   await context.grantPermissions(["geolocation"]);
-  await context.setGeolocation(randomUbPoint());
+  await context.setGeolocation(areaPoint());
   await signUp(page.request, "Дахин");
   await page.goto("/chat");
   await send(page, "24n tsagiin emiin san");
@@ -367,7 +367,7 @@ test("байршлаа засахад өмнөх хайлтыг (24 цагийн
 });
 
 test('"ойр хавьд байгаа зоогийн газрууд" нь хайлт: "Зоогийн газрууд" нэртэй газрыг байршил гэж андуурахгүй', async ({ page, context }) => {
-  const point = randomUbPoint();
+  const point = areaPoint();
   const n = Date.now();
   // Нэр нь ерөнхий үг л газар (Overture-д бий) байршлын тэмдэг болохгүй (INCIDENTS 2026-12-20).
   await seedPlace(page.request, { name: "Зоогийн газрууд", category: "food", latitude: point.latitude + 0.0005, longitude: point.longitude });

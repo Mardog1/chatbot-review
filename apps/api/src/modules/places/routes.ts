@@ -103,8 +103,9 @@ export async function placesRoutes(
     // Suite эхлэхэд (e2e/global-setup.ts): хуучин туршилтын газар шинэ тестэд саад болохгүй (INCIDENTS 2026-12-19).
     app.post("/dev/reset-test-places", async () => {
       const removed = await opts.places.removeTestPlaces();
+      const removedAreas = await opts.areas.removeTest();
       opts.areas.invalidate();
-      return { removed };
+      return { removed, removedAreas };
     });
     app.post("/dev/areas", async (req, reply) => {
       const a = DevArea.parse(req.body);
