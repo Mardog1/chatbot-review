@@ -16,6 +16,13 @@
 
 ---
 
+### 2026-12-20 — Бүх хуудас chat-тай ижил цэвэрхэн загвар, HTML cache-гүй
+- Хэн: Claude Code
+- Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `Shell` (Community, газар, профайл, бараа): саарал хуудас, md+ зүүн цэс (лого, Chat-аар асуух, цэс, профайл/нэвтрэх), бөөрөнхий самбар; утсанд энгийн дээд мөр + доод навигаци (decision 0016). `.card` нимгэн хүрээтэй, бага сүүдэртэй; Community-ийн градиент hero-г бөмбөлөг + мэндчилгээ болгосон. Traefik: HTML хуудсанд `Cache-Control: no-cache` (`/_next/static` хэвээр урт хугацаагаар). E2E: theme-toggle харагдах товчоор. 78 тест.
+- Яагаад: эзэмшигч "ui saijruulalt oroogui bn" (2026-12-20). 0014 зөвхөн /chat-ыг өөрчилсөн тул localhost:8080 (Community) хуучнаараа харагдсан; мөн browser хуучин HTML-ийг дахин ашиглаж болох байсан.
+- Rollback хийх арга: 801b51f руу буцаах.
+
 ### 2026-12-20 — OSM: "Цэцээ гүн" үзэх цэг hiking-д үлдэнэ
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`

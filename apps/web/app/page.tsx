@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChatIcon, SparkIcon } from "@/components/icons";
+import { ChatIcon } from "@/components/icons";
 import { PlaceCard } from "@/components/place-card";
 import { LocationChip } from "@/components/location-chip";
 import { PlaceMap } from "@/components/place-map";
@@ -104,33 +104,29 @@ export default function Community() {
 
   return (
     <Shell>
-      <section className="bg-brand-gradient hero-glow mt-4 rounded-[2rem] p-6 text-white shadow-xl shadow-teal-800/20">
-        <div className="relative z-10">
-          <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-bold backdrop-blur">
-            <SparkIcon width={14} height={14} /> Улаанбаатар
-          </span>
+      <section className="mt-4 flex items-center gap-4 py-4">
+        <span className="chat-orb size-12 shrink-0 rounded-full" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
           {me ? (
-            <h1 className="mt-3 text-[1.7rem] font-extrabold leading-tight" data-testid="greeting">
+            <h1 className="text-2xl font-medium tracking-tight" data-testid="greeting">
               Сайн уу, {me.displayName}!
             </h1>
           ) : (
-            <h1 className="mt-3 text-[1.7rem] font-extrabold leading-tight">Ойрхон газрыг нэг асуултаар</h1>
+            <h1 className="text-2xl font-medium tracking-tight">Ойрхон газрыг нэг асуултаар</h1>
           )}
-          <p className="mt-1.5 max-w-sm text-sm text-teal-50/90">
-            Хоол, кофе, шатахуун, гоо сайхан. Бусдын бодит review-д тулгуурлан chatbot танд санал болгоно.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Link href="/chat" className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 font-bold text-brand shadow-lg transition hover:scale-[1.02]">
-              <ChatIcon width={18} height={18} /> Chat-аар асуух
-            </Link>
-            {!loading && !me && (
-              <Link href="/register" className="rounded-2xl border border-white/40 px-5 py-3 font-bold text-white transition hover:bg-white/10">
-                Бүртгүүлэх
-              </Link>
-            )}
-          </div>
+          <p className="mt-1 text-sm text-zinc-500">Хоол, кофе, зугаа цэнгэл, гоо сайхан. Бусдын бодит review-д тулгуурлан санал болгоно.</p>
         </div>
       </section>
+      <div className="flex flex-wrap gap-2">
+        <Link href="/chat" className="inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand">
+          <ChatIcon width={16} height={16} /> Chat-аар асуух
+        </Link>
+        {!loading && !me && (
+          <Link href="/register" className="rounded-xl bg-[#5eead4] px-4 py-2.5 text-sm font-semibold text-[#053b35] transition hover:brightness-105">
+            Бүртгүүлэх
+          </Link>
+        )}
+      </div>
 
       <section data-testid="category-tiles" className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-8">
         {visibleTiles(showAll, category).map((c) => {
@@ -144,7 +140,7 @@ export default function Community() {
               }}
               aria-pressed={active}
               style={accentStyle(c)}
-              className={`cat-tint cat-tile relative flex flex-col items-center justify-center gap-1 rounded-3xl border-2 bg-gradient-to-br px-0.5 py-3 text-xs font-bold transition ${c.tint} ${
+              className={`cat-tint cat-tile relative flex flex-col items-center justify-center gap-1 rounded-2xl border-2 bg-gradient-to-br px-0.5 py-3 text-xs font-bold transition ${c.tint} ${
                 active ? "border-brand shadow-md shadow-teal-700/20" : "border-transparent hover:-translate-y-0.5"
               }`}
             >
@@ -159,7 +155,7 @@ export default function Community() {
           data-testid="more-categories"
           aria-expanded={showAll}
           onClick={() => setShowAll((v) => !v)}
-          className="flex flex-col items-center justify-center gap-1 rounded-3xl border-2 border-dashed border-zinc-200 bg-white/70 px-1 py-3 text-xs font-bold leading-tight text-zinc-600 transition hover:text-brand"
+          className="flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-zinc-200 bg-white px-1 py-3 text-xs font-bold leading-tight text-zinc-600 transition hover:text-brand"
         >
           <span className="text-2xl">{showAll ? "⌃" : "⋯"}</span>
           <span className="text-center sm:text-[11px] sm:tracking-tight">{showAll ? "Хураах" : `Бусад +${CATEGORIES.length - PRIMARY_CATEGORIES.length}`}</span>

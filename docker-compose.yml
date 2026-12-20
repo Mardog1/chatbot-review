@@ -72,6 +72,13 @@ services:
       - traefik.enable=true
       - traefik.http.routers.web.rule=PathPrefix(`/`)
       - traefik.http.routers.web.priority=1
+      # HTML хуудсыг browser хадгалж хуучин хувилбар харуулахгүй: үргэлж шалгуулна (ETag-аар хурдан). 2026-12-20
+      - traefik.http.routers.web.middlewares=web-nocache
+      - traefik.http.middlewares.web-nocache.headers.customresponseheaders.Cache-Control=no-cache
+      # JS/CSS нь нэрэндээ hash-тай тул удаан хадгална.
+      - traefik.http.routers.web-static.rule=PathPrefix(`/_next/static`)
+      - traefik.http.routers.web-static.priority=10
+      - traefik.http.routers.web-static.service=web
       - traefik.http.services.web.loadbalancer.server.port=3000
 
   postgres:

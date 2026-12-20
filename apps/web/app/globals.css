@@ -69,8 +69,9 @@ h1, h2, h3, .font-display {
   backdrop-filter: blur(14px) saturate(1.4);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
 }
+/* Цэвэрхэн карт (2026-12-20, chat-ын жишээ загвартай ижил): нимгэн хүрээ, бага сүүдэр. */
 .card {
-  @apply rounded-3xl border border-white/70 bg-white shadow-[0_1px_2px_rgba(11,31,29,0.04),0_8px_24px_-12px_rgba(11,31,29,0.12)];
+  @apply rounded-2xl border border-[#e4e9e7] bg-white shadow-[0_1px_2px_rgba(11,31,29,0.03)];
 }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
@@ -114,7 +115,7 @@ h1, h2, h3, .font-display {
     #0a1412;
 }
 .dark .glass { background: rgba(13, 25, 23, 0.96); }
-.dark .card { background-color: #12201d; border-color: rgba(255, 255, 255, 0.06); }
+.dark .card { background-color: #050807; border-color: #1f2a27; }
 .dark .text-ink { color: #e6f0ee; }
 .dark .bg-ink { background-color: #1d3a35; }
 .dark .bg-white,

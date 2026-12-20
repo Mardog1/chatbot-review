@@ -137,14 +137,14 @@ test("chat: шинэ хариу бичих талбарын ард нуугда�
 
 test("харанхуй горим: товчоор асааж, дахин ачаалахад хадгалагдана", async ({ page }) => {
   await page.goto("/");
-  const toggle = page.getByTestId("theme-toggle");
+  const toggle = page.getByTestId("theme-toggle").filter({ visible: true });
   await toggle.click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/dark/);
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bg).toBe("rgb(10, 20, 18)");
-  await page.getByTestId("theme-toggle").click();
+  await page.getByTestId("theme-toggle").filter({ visible: true }).click();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
 });
 
