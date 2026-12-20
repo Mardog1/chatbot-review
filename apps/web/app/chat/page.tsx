@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { SendIcon, SparkIcon } from "@/components/icons";
+import { SendIcon } from "@/components/icons";
 import { LocationChip, OPEN_PICKER } from "@/components/location-chip";
 import { PlaceCard } from "@/components/place-card";
 import { ProductCard } from "@/components/product-card";
@@ -15,7 +14,7 @@ import { Shell } from "@/components/shell";
 import { useAuth } from "@/lib/auth";
 import { CHAT_TTL_MS, distanceM, MOVED_M, RECONFIRM_MS } from "@/lib/limits";
 import { useLocation, type Loc } from "@/lib/location";
-import { chipText, completeChips, defaultChips, followUpChips, placeholder } from "@/lib/suggest";
+import { chipText, completeChips, followUpChips, placeholder } from "@/lib/suggest";
 import type { ProductCategory } from "@/lib/categories";
 import type { Place, Product } from "@/lib/types";
 
@@ -27,6 +26,8 @@ interface Msg {
   reviewAsk?: boolean;
   source?: string;
   pending?: boolean;
+  /** Хариу бичигдэж дуусахаас өмнө хуудаснаас гарсан: "Дахин асуух" товч харуулна. */
+  cut?: boolean;
 }
 
 type Choice = { label: string; lat: number; lng: number };
@@ -52,6 +53,15 @@ type ChatEvent =
   | { t: "error"; code: string }
   | { t: "done" };
 
+/** Эхлэлийн 6 карт (жишээ зургийн дагуу): дарахад шууд асуулт илгээнэ. */
+const STARTERS = [
+  { icon: "🍜", title: "Ойрхон хоол", desc: "Үнэлгээ сайтай хоолны газар", q: "Үнэлгээ сайтай хоолны газар" },
+  { icon: "☕", title: "Кофе шоп", desc: "Ойролцоох кофе шопууд", q: "Ойрхон кофе шоп" },
+  { icon: "⛽", title: "Шатахуун", desc: "Хамгийн ойр шатахуун түгээх газар", q: "Ойрхон шатахуун" },
+  { icon: "💊", title: "24 цагийн эмийн сан", desc: "Шөнө ч ажилладаг эмийн сан", q: "24 цагийн эмийн сан" },
+  { icon: "🧴", title: "Барааны review", desc: "Гоо сайхны бараа, бусдын санал", q: "Гоо сайхны бараа санал болго" },
+  { icon: "🏋️", title: "Фитнесс", desc: "Ойрхон фитнесс заал", q: "Ойрхон фитнесс заал" },
+];
 
 export default function ChatPage() {
   const { me, token, loading } = useAuth();
@@ -96,7 +106,12 @@ export default function ChatPage() {
   const storeKey = me ? `chat:${me.id}` : null;
   // Сүүлд хадгалсан chat-ын тэмдэг (тоо + сүүлийн мессежийн id): 40-ийн хязгаарт хүрсэн ч, солилтод ч зөв бичнэ.
   const lastCount = useRef("");
-  const sig = (list: Msg[]) => `${list.length}:${list[list.length - 1]?.id ?? 0}`;
+  // Claude-ийн хариу хэсэг хэсгээр ирдэг тул сүүлийн мессежийн текстийн урт, хэсгийн тоо ч орно
+  // (өмнө нь зөвхөн эхний хэсэг хадгалагдаж, газар руу ороод буцахад хариу таслагдаж байсан, INCIDENTS 2026-12-20).
+  const sig = (list: Msg[]) => {
+    const last = list[list.length - 1];
+    return `${list.length}:${last?.id ?? 0}:${last?.text.length ?? 0}:${last?.parts?.length ?? 0}:${last?.cut ? 1 : 0}`;
+  };
   const [restored, setRestored] = useState(false);
   // Өмнөх (хадгалсан) chat-ууд ба "Шинэ chat" асуулт.
   const [archive, setArchive] = useState<ArchivedChat<Msg>[]>([]);
@@ -184,6 +199,33 @@ export default function ChatPage() {
       lastCount.current = sig(done);
     } catch {}
   }, [msgs, storeKey, restored]);
+
+  // Хариу бичигдэж байхад газар руу орох, хуудсыг хаах: дуусаагүй хариуг "тасарсан" гэж тэмдэглэн хадгална.
+  // Буцаж ирэхэд асуулт ба хэсэгчилсэн хариу үлдэж, "Дахин асуух" товч гарна.
+  const msgsRef = useRef<Msg[]>([]);
+  msgsRef.current = msgs;
+  const streamRef = useRef<{ botId: number; abort: AbortController } | null>(null);
+  useEffect(() => {
+    if (!storeKey) return;
+    const flush = () => {
+      const s = streamRef.current;
+      if (!s) return;
+      streamRef.current = null;
+      s.abort.abort();
+      const list = msgsRef.current.map((m) => (m.id === s.botId ? { ...m, pending: false, cut: true } : m)).slice(-40);
+      try {
+        localStorage.setItem(storeKey, JSON.stringify({ savedAt: Date.now(), msgs: list }));
+      } catch {}
+      // Browser-ын "буцах" кэшээс (bfcache) сэргэвэл товч гацахгүй.
+      setMsgs(list);
+      setBusy(false);
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [storeKey]);
 
   // Хуудас нээлттэй байхад ч 24 цаг өнгөрвөл цэвэрлэнэ.
   useEffect(() => {
@@ -336,7 +378,7 @@ export default function ChatPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeKey, restored, ready, msgs.length > 0, current.source, current.lat, current.lng, current.at]);
 
-  async function send(text: string, at?: { lat: number; lng: number }) {
+  async function send(text: string, at?: { lat: number; lng: number }, base: Msg[] = msgs) {
     const content = text.trim();
     if (!content || busy || !token) return;
     const userMsg: Msg = { id: ++idRef.current, role: "user", text: content };
@@ -346,8 +388,10 @@ export default function ChatPage() {
       const names = (m.parts ?? []).flatMap((p) => (p.kind === "places" ? p.items.map((x) => x.name) : []));
       return names.length ? `${m.text}\n[Харуулсан газрууд: ${names.slice(0, 5).join(", ")}]`.slice(0, 1900) : m.text;
     };
-    const history = [...msgs, userMsg].filter((m) => m.text).slice(-10).map((m) => ({ role: m.role, content: withShown(m) }));
-    setMsgs((m) => [...m, userMsg, { id: botId, role: "assistant", text: "", pending: true }]);
+    const history = [...base, userMsg].filter((m) => m.text).slice(-10).map((m) => ({ role: m.role, content: withShown(m) }));
+    setMsgs([...base, userMsg, { id: botId, role: "assistant", text: "", pending: true }]);
+    const abort = new AbortController();
+    streamRef.current = { botId, abort };
     setInput("");
     setBusy(true);
     // Анхны асуултын өмнө байршлыг нэг удаа асууна (татгалзвал хотын төвөөр хайна).
@@ -393,6 +437,7 @@ export default function ChatPage() {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${token}`, "x-requested-with": "chatbot" },
         body: JSON.stringify({ messages: history, location: where ? { lat: where.lat, lng: where.lng } : undefined }),
+        signal: abort.signal,
       });
       if (!res.ok || !res.body) {
         apply({ t: "text", v: res.status === 429 ? "Хэт олон мессеж илгээлээ. Түр хүлээнэ үү." : "Уучлаарай, алдаа гарлаа. Дахин оролдоно уу." });
@@ -413,11 +458,23 @@ export default function ChatPage() {
         }
       }
     } catch {
+      if (abort.signal.aborted) return; // хуудаснаас гарсан: тасарсныг дээр хадгалсан
       apply({ t: "text", v: "Сүлжээний алдаа. Дахин оролдоно уу." });
     } finally {
-      update((m) => ({ ...m, pending: false }));
-      setBusy(false);
+      if (streamRef.current?.botId === botId) streamRef.current = null;
+      if (!abort.signal.aborted) {
+        update((m) => ({ ...m, pending: false }));
+        setBusy(false);
+      }
     }
+  }
+
+  /** Тасарсан хариуг дахин асуух: тасарсан асуулт-хариуг хасаад ижил асуултыг илгээнэ. */
+  function retry(botId: number) {
+    const i = msgs.findIndex((m) => m.id === botId);
+    const q = i > 0 ? msgs[i - 1] : null;
+    if (!q || q.role !== "user") return;
+    void send(q.text, undefined, msgs.slice(0, i - 1));
   }
 
   const started = msgs.some((m) => m.role === "user");
@@ -430,89 +487,99 @@ export default function ChatPage() {
     const el = document.scrollingElement;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [msgs, busy, chips.length]);
-  // Компьютерийн баруун самбарт сүүлд санал болгосон газрууд зураг дээр.
-  const lastPlaces = [...msgs].reverse().flatMap((m) => m.parts ?? []).find((p): p is Extract<Part, { kind: "places" }> => p.kind === "places")?.items ?? [];
   if (loading || !me) return <Shell><p className="mt-20 text-center text-zinc-400">Ачаалж байна…</p></Shell>;
 
+  const firstName = me.displayName.split(" ")[0];
   return (
-    <Shell
-      sidebar={<ChatSidebar list={archive} onOpen={openArchived} onDelete={deleteArchived} onNew={() => setAskNew(true)} canNew={started && !busy} />}
-      aside={<ChatAside places={lastPlaces} me={loc} />}
-    >
-      <div className="flex min-h-[calc(100dvh-12rem)] flex-col xl:min-h-dvh">
-        {/* Chat-ын толгой: гарчиг ба "Өмнөх chat", "Шинэ chat" товч үргэлж харагдана (гүйлгэсэн ч). */}
-        <div data-testid="chat-header" className="sticky top-[65px] z-10 -mx-4 flex items-center gap-2 border-b border-zinc-200 bg-white/95 px-4 py-2 backdrop-blur xl:top-0 xl:-mx-[var(--chat-pad)] xl:px-[var(--chat-pad)] xl:py-3">
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-display text-sm font-extrabold xl:text-base">{started ? chatTitle(msgs) : "Шинэ chat"}</p>
-            <p className="truncate text-[11px] text-zinc-500 xl:text-xs">Ойрхон бот<span className="hidden sm:inline"> · бусдын review-д тулгуурлана</span></p>
-          </div>
-          <button
-            type="button"
-            data-testid="chat-history-open"
-            onClick={() => setHistOpen(true)}
-            disabled={busy}
-            aria-label="Өмнөх chat"
-            className="flex h-10 items-center gap-1 rounded-full bg-white/80 px-3 text-xs font-bold text-zinc-600 shadow-sm transition hover:text-brand disabled:opacity-40 xl:hidden"
-          >
-            🕘<span>{archive.length}</span>
-          </button>
-          <button
-            type="button"
-            data-testid="new-chat"
-            onClick={() => setAskNew(true)}
-            disabled={busy || !started}
-            className="flex h-10 items-center gap-1 rounded-full bg-ink px-3.5 text-xs font-bold text-white shadow-sm transition hover:bg-brand disabled:opacity-40 xl:hidden"
-          >
-            + Шинэ chat
-          </button>
+    <Shell sidebar={<ChatSidebar list={archive} onOpen={openArchived} onDelete={deleteArchived} onNew={() => setAskNew(true)} canNew={started && !busy} />}>
+      {/* Жишээ зургийн дагуу: дээр гарчиг ба товчнууд, доор бөөрөнхий үндсэн самбар (chat). */}
+      <div
+        data-testid="chat-header"
+        className="app-bg sticky top-0 z-20 -mx-3 flex items-center gap-2 px-3 pb-2 pt-[max(env(safe-area-inset-top),0.6rem)] md:mx-0 md:px-1 md:pt-3"
+      >
+        <button
+          type="button"
+          data-testid="chat-history-open"
+          onClick={() => setHistOpen(true)}
+          disabled={busy}
+          aria-label={`Цэс ба өмнөх chat (${archive.length})`}
+          className="relative grid size-10 place-items-center rounded-xl text-zinc-700 transition hover:bg-zinc-100 disabled:opacity-40 md:hidden"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          {archive.length > 0 && <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-brand text-[9px] font-bold text-white">{archive.length}</span>}
+        </button>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-display text-[15px] font-semibold md:text-base">{started ? chatTitle(msgs) : "Ойрхон бот"}</p>
+          <p className="hidden truncate text-xs text-zinc-500 sm:block">Бусдын review-д тулгуурлан ойрхон газар, бараа санал болгоно</p>
         </div>
-        <div className="mt-3">
-          <LocationChip />
-        </div>
-        <ChatHistoryDrawer list={archive} open={histOpen} onClose={() => setHistOpen(false)} onOpen={openArchived} onDelete={deleteArchived} />
-        {askNew && (
-          <div className="fixed inset-0 z-[70] grid place-items-center p-4" role="dialog" aria-modal="true" aria-labelledby="new-chat-title">
-            <button type="button" aria-label="Болих" onClick={() => setAskNew(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-            <div data-testid="new-chat-dialog" className="card relative w-full max-w-sm p-5 shadow-2xl">
-              <h2 id="new-chat-title" className="text-lg font-extrabold">Шинэ chat эхлүүлэх</h2>
-              <p className="mt-1 text-sm text-zinc-500">Одоогийн chat-ыг устгах уу, эсвэл "Өмнөх chat" хэсэгт хадгалах уу? Хадгалсан chat зөвхөн энэ төхөөрөмжид 24 цаг үлдэнэ.</p>
-              <div className="mt-4 grid gap-2">
-                <button type="button" data-testid="new-chat-keep" onClick={() => startNew(true)} className="rounded-2xl bg-brand-gradient px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-teal-700/20">
-                  Хадгалаад шинээр эхлэх
-                </button>
-                <button type="button" data-testid="new-chat-delete" onClick={() => startNew(false)} className="rounded-2xl bg-red-50 px-4 py-2.5 text-sm font-bold text-red-600">
-                  Устгаад шинээр эхлэх
-                </button>
-                <button type="button" onClick={() => setAskNew(false)} className="rounded-2xl px-4 py-2 text-sm font-bold text-zinc-500 hover:text-brand">
-                  Болих
-                </button>
-              </div>
+        <button
+          type="button"
+          data-testid="new-chat"
+          onClick={() => setAskNew(true)}
+          disabled={busy || !started}
+          aria-label="Шинэ chat"
+          className="flex h-9 items-center gap-1 rounded-full bg-[#5eead4] px-3.5 text-xs font-semibold text-[#053b35] transition hover:brightness-105 disabled:opacity-40 md:hidden"
+        >
+          + Шинэ
+        </button>
+      </div>
+      <ChatHistoryDrawer
+        list={archive}
+        open={histOpen}
+        onClose={() => setHistOpen(false)}
+        onOpen={openArchived}
+        onDelete={deleteArchived}
+        onNew={() => setAskNew(true)}
+        canNew={started && !busy}
+      />
+      {askNew && (
+        <div className="fixed inset-0 z-[70] grid place-items-center p-4" role="dialog" aria-modal="true" aria-labelledby="new-chat-title">
+          <button type="button" aria-label="Болих" onClick={() => setAskNew(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+          <div data-testid="new-chat-dialog" className="app-card relative w-full max-w-sm p-5 shadow-2xl">
+            <h2 id="new-chat-title" className="text-lg font-semibold">Шинэ chat эхлүүлэх</h2>
+            <p className="mt-1 text-sm text-zinc-500">Одоогийн chat-ыг устгах уу, эсвэл "Сүүлийн chat-ууд" хэсэгт хадгалах уу? Хадгалсан chat зөвхөн энэ төхөөрөмжид 24 цаг үлдэнэ.</p>
+            <div className="mt-4 grid gap-2">
+              <button type="button" data-testid="new-chat-keep" onClick={() => startNew(true)} className="rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand">
+                Хадгалаад шинээр эхлэх
+              </button>
+              <button type="button" data-testid="new-chat-delete" onClick={() => startNew(false)} className="rounded-xl bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600">
+                Устгаад шинээр эхлэх
+              </button>
+              <button type="button" onClick={() => setAskNew(false)} className="rounded-xl px-4 py-2 text-sm font-semibold text-zinc-500 hover:text-brand">
+                Болих
+              </button>
             </div>
           </div>
-        )}
+        </div>
+      )}
+
+      <main className="app-panel -mx-3 flex min-h-[calc(100dvh-3.5rem)] flex-col rounded-t-2xl px-3 md:mx-0 md:mb-3 md:min-h-[calc(100dvh-4.75rem)] md:rounded-2xl md:px-6">
+        <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col">
+        <div className="pt-3">
+          <LocationChip />
+        </div>
 
         {!started && (
-          <div className="animate-fade-up mt-10 text-center">
-            <span className="mx-auto grid size-16 place-items-center rounded-3xl bg-brand-gradient text-white shadow-xl shadow-teal-700/30">
-              <SparkIcon width={30} height={30} />
-            </span>
-            <h1 className="mt-4 text-2xl font-extrabold">Юу хайж байна?</h1>
-            <p className="mt-1 text-sm text-zinc-500">Ойрхон газрыг бусдын review-д тулгуурлан санал болгоно.</p>
-            <div className="mt-6 flex flex-wrap justify-center gap-2">
-              {(input.trim() ? [] : defaultChips(tick)).map((s) => (
-                <button key={s} data-testid="suggestion" onClick={() => send(chipText(s))} className="card px-4 py-2.5 text-sm font-bold transition hover:-translate-y-0.5 hover:text-brand">
-                  {s}
+          <div className="animate-fade-up flex flex-1 flex-col justify-center py-8 text-center">
+            <span className="chat-orb mx-auto block size-14 rounded-full" aria-hidden="true" />
+            <h1 className="mt-5 text-[26px] font-medium tracking-tight md:text-3xl">Сайн байна уу, {firstName}</h1>
+            <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-zinc-500">Юу хайж байна? Ойрхон газар, барааг бусдын review-д тулгуурлан санал болгоно.</p>
+            <div className="mt-7 grid grid-cols-2 gap-2.5 text-left sm:grid-cols-3">
+              {STARTERS.map((c) => (
+                <button key={c.title} type="button" data-testid="suggestion" onClick={() => send(c.q)} className="app-card group flex flex-col items-start gap-1.5 p-3.5 text-left transition hover:-translate-y-0.5">
+                  <span className="app-icon size-8 text-base" aria-hidden="true">{c.icon}</span>
+                  <span className="mt-1 text-[13px] font-semibold leading-snug">{c.title}</span>
+                  <span className="text-xs leading-snug text-zinc-500">{c.desc}</span>
                 </button>
               ))}
             </div>
           </div>
         )}
-
-        <div className="mt-4 flex-1 space-y-3" aria-live="polite">
+        <div className={`space-y-3 ${started ? "mt-4 flex-1" : ""}`} aria-live="polite">
           {msgs.map((m) =>
             m.role === "user" ? (
               <div key={m.id} className="animate-fade-up flex justify-end">
-                <p data-testid="user-msg" className="max-w-[80%] whitespace-pre-line rounded-3xl rounded-br-lg bg-brand-gradient px-4 py-2.5 text-white shadow-md shadow-teal-700/20">
+                <p data-testid="user-msg" className="max-w-[80%] whitespace-pre-line rounded-2xl rounded-br-md bg-ink px-4 py-2.5 text-[15px] text-white">
                   {m.text}
                 </p>
               </div>
@@ -526,6 +593,14 @@ export default function ChatPage() {
                       <span />
                     </span>
                   </BotBubble>
+                )}
+                {m.cut && (
+                  <div data-testid="chat-cut" className="flex flex-wrap items-center gap-2 pl-10 text-xs text-zinc-500">
+                    <span>Хариу бичигдэж дуусахаас өмнө гарсан тул тасарсан.</span>
+                    <button type="button" data-testid="chat-retry" disabled={busy} onClick={() => retry(m.id)} className="app-card rounded-full px-3 py-1.5 font-semibold text-brand disabled:opacity-40">
+                      ↻ Дахин асуух
+                    </button>
+                  </div>
                 )}
                 {m.parts?.map((part, i) =>
                   part.kind === "text" ? (
@@ -599,7 +674,8 @@ export default function ChatPage() {
           <div ref={endRef} />
         </div>
 
-        <div className="sticky bottom-24 mt-4 xl:bottom-4">
+
+        <div className="sticky bottom-0 mt-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:pb-4">
         {awayFromBottom && (
           <button
             type="button"
@@ -609,20 +685,20 @@ export default function ChatPage() {
               const el = document.scrollingElement;
               if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
             }}
-            className="animate-pop absolute -top-14 right-1 grid size-11 place-items-center rounded-full bg-white text-xl text-brand shadow-lg shadow-teal-900/20 ring-1 ring-zinc-200 transition hover:scale-105"
+            className="app-card animate-pop absolute -top-14 right-1 grid size-11 place-items-center rounded-full text-xl text-brand shadow-lg transition hover:scale-105"
           >
             ↓
           </button>
         )}
         {chips.length > 0 && !busy && (
-          <div data-testid="chat-suggestions" className="no-scrollbar -mx-1 mb-2 flex gap-2 overflow-x-auto rounded-2xl bg-white/95 px-1 py-1 shadow-sm">
+          <div data-testid="chat-suggestions" className="no-scrollbar app-panel mb-2 flex gap-2 overflow-x-auto py-1">
             {chips.map((c) => (
               <button
                 key={c}
                 type="button"
                 data-testid="suggestion"
                 onClick={() => send(chipText(c))}
-                className="shrink-0 rounded-full border border-zinc-200 bg-white px-3 py-2 text-xs font-bold text-zinc-700 transition hover:text-brand"
+                className="app-card shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:text-brand"
               >
                 {c}
               </button>
@@ -634,7 +710,7 @@ export default function ChatPage() {
             e.preventDefault();
             send(input);
           }}
-          className="flex items-center gap-2 rounded-3xl border border-zinc-200 bg-white p-1.5 shadow-lg shadow-teal-900/10"
+          className="app-card flex flex-col gap-1 p-2 shadow-[0_8px_28px_-16px_rgba(11,31,29,0.25)]"
         >
           <input
             value={input}
@@ -645,19 +721,29 @@ export default function ChatPage() {
             onBlur={() => setFocused(false)}
             aria-label="Мессеж"
             data-testid="chat-input"
-            className="min-w-0 flex-1 bg-transparent px-3 py-2.5 outline-none placeholder:text-zinc-400"
+            className="min-w-0 bg-transparent px-2 py-2 text-[15px] outline-none placeholder:text-zinc-400"
           />
-          <button
-            type="submit"
-            disabled={busy || !input.trim()}
-            aria-label="Илгээх"
-            className="grid size-11 place-items-center rounded-2xl bg-brand-gradient text-white shadow-md transition hover:brightness-110 disabled:opacity-40"
-          >
-            <SendIcon />
-          </button>
+          <div className="flex items-center gap-1 px-1">
+            <button type="button" onClick={() => locate()} className="rounded-lg px-2 py-1 text-xs text-zinc-500 transition hover:bg-zinc-100 hover:text-brand" title="Миний байршил (GPS)">
+              📍 Байршил
+            </button>
+            <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_PICKER))} className="rounded-lg px-2 py-1 text-xs text-zinc-500 transition hover:bg-zinc-100 hover:text-brand" title="Зураг дээр сонгох">
+              🗺️ Зураг
+            </button>
+            <span className="flex-1" />
+            <button
+              type="submit"
+              disabled={busy || !input.trim()}
+              aria-label="Илгээх"
+              className="grid size-9 place-items-center rounded-xl bg-ink text-white transition hover:bg-brand disabled:opacity-30"
+            >
+              <SendIcon width={18} height={18} />
+            </button>
+          </div>
         </form>
         </div>
-      </div>
+        </div>
+      </main>
 
       {productReview && (
         <ReviewSheet
@@ -680,8 +766,8 @@ export default function ChatPage() {
 function BotBubble({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-end gap-2">
-      <span className="grid size-8 shrink-0 place-items-center rounded-2xl bg-brand-gradient text-xs font-extrabold text-white">О</span>
-      <div className="card max-w-[85%] rounded-bl-lg px-4 py-2.5">{children}</div>
+      <span className="chat-orb size-8 shrink-0 rounded-full" aria-hidden="true" />
+      <div className="app-card max-w-[85%] rounded-bl-md px-4 py-2.5">{children}</div>
     </div>
   );
 }
@@ -713,34 +799,11 @@ function ChatPlaces({
       <button
         onClick={() => setMap((v) => !v)}
         aria-expanded={map}
-        className="rounded-xl bg-white/80 px-3 py-2 text-xs font-bold text-brand shadow-sm hover:bg-white xl:hidden"
+        className="app-card rounded-full px-3 py-1.5 text-xs font-semibold text-brand"
       >
         {map ? "Зургийг хаах" : "🗺️ Зураг дээр харах"}
       </button>
-      {/* Компьютерт баруун самбарт зураг байнга байгаа тул энд давхардуулахгүй. */}
-      {map && <div className="xl:hidden"><PlaceMap places={items} me={me} height={240} from="chat" /></div>}
-    </div>
-  );
-}
-
-/** Компьютер (xl+): баруун самбар — сүүлд санал болгосон газрууд зураг дээр (дизайны дагуу). */
-function ChatAside({ places, me }: { places: Place[]; me: { lat: number; lng: number } | null }) {
-  return (
-    <div data-testid="chat-aside" className="flex flex-col gap-3 p-5">
-      <h2 className="font-display text-base font-extrabold">Газрын зураг</h2>
-      {places.length ? (
-        <>
-          <PlaceMap places={places} me={me} height={320} from="chat" />
-          <ul className="space-y-1.5">
-            {places.slice(0, 5).map((p) => (
-              <li key={p.id} className="truncate text-sm"><Link href={`/places/${p.id}?from=chat`} className="text-zinc-700 hover:text-brand">📍 {p.name}</Link></li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <p className="rounded-2xl bg-zinc-100 p-4 text-sm leading-relaxed text-zinc-600">Chat-аар санал болгосон газрууд энд зураг дээр харагдана.</p>
-      )}
-      <p className="text-xs text-zinc-500">© OpenStreetMap contributors, © Overture Maps Foundation</p>
+      {map && <PlaceMap places={items} me={me} height={260} from="chat" />}
     </div>
   );
 }

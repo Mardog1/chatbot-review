@@ -15,23 +15,25 @@ const NAV = [
 
 /**
  * Нийтлэг хүрээ: дээд толгой + доод навигаци (утсанд эрхий хуруугаар хүрэхэд амар).
- * `sidebar`/`aside` өгвөл компьютерт (xl+) дизайны дагуу 3 баганатай: зүүн цэс, төв, баруун самбар;
- * тэр үед дээд толгой ба доод навигаци нуугдана (цэс зүүн талд байгаа).
+ * `sidebar` өгвөл (chat) жишээ зургийн дагуу "app" хүрээ: саарал хуудас, tablet/компьютерт (md+) зүүн талд
+ * бөөрөнхий цэс, баруун талд үндсэн самбар. Утсанд цэс ☰ товчоор гарна (хуудас өөрөө зурна);
+ * дээд толгой ба доод навигаци энэ үед харагдахгүй (цэс дотор байгаа).
  */
-export function Shell({ children, header = true, sidebar, aside }: { children: React.ReactNode; header?: boolean; sidebar?: React.ReactNode; aside?: React.ReactNode }) {
+export function Shell({ children, header = true, sidebar }: { children: React.ReactNode; header?: boolean; sidebar?: React.ReactNode }) {
   const path = usePathname();
   const { me, loading } = useAuth();
-  const wide = !!sidebar;
+  if (sidebar) {
+    return (
+      <div className="app-bg min-h-dvh md:pl-[264px]">
+        <aside className="app-side fixed bottom-3 left-3 top-3 z-30 hidden w-[240px] overflow-hidden rounded-2xl md:block">{sidebar}</aside>
+        <div className="px-3 md:pl-0">{children}</div>
+      </div>
+    );
+  }
   return (
-    <div
-      className={`bg-mesh min-h-dvh ${wide ? "xl:pl-[260px] xl:pr-[340px]" : ""}`}
-      // Төв баганын контент 48rem өргөн голлосон; chat-ын толгой энэ зайг сөрөг margin-аар нөхөж бүтэн өргөнд сунана.
-      style={wide ? ({ "--chat-pad": "max(2rem, calc((100vw - 600px - 48rem) / 2))" } as React.CSSProperties) : undefined}
-    >
-      {sidebar && <aside className="fixed bottom-0 left-0 top-0 z-30 hidden w-[260px] border-r border-zinc-200 bg-white xl:block">{sidebar}</aside>}
-      {aside && <aside className="fixed bottom-0 right-0 top-0 z-30 hidden w-[340px] overflow-y-auto border-l border-zinc-200 bg-white xl:block">{aside}</aside>}
+    <div className="bg-mesh min-h-dvh">
       {header && (
-        <header className={`glass sticky top-0 z-20 border-b border-white/60 ${wide ? "xl:hidden" : ""}`}>
+        <header className="glass sticky top-0 z-20 border-b border-white/60">
           <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
             <Logo />
             <div className="flex items-center gap-2">
@@ -50,8 +52,8 @@ export function Shell({ children, header = true, sidebar, aside }: { children: R
           </div>
         </header>
       )}
-      <div className={`mx-auto max-w-2xl px-4 pb-28 ${wide ? "xl:max-w-none xl:px-[var(--chat-pad)] xl:pb-6" : ""}`}>{children}</div>
-      <nav className={`fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] ${wide ? "xl:hidden" : ""}`}>
+      <div className="mx-auto max-w-2xl px-4 pb-28">{children}</div>
+      <nav className="fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
         <div className="glass mx-auto flex max-w-sm items-center justify-around rounded-3xl border border-white/70 p-1.5 shadow-xl shadow-teal-900/10">
           {NAV.map(({ href, label, Icon }) => {
             const active = href === "/" ? path === "/" : path.startsWith(href);

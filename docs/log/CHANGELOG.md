@@ -16,6 +16,17 @@
 
 ---
 
+### 2026-12-20 — Chat-ын цэвэрхэн дизайн, хэсэгчилсэн хариу хадгалах, Community-ийн сонголт хадгалах
+- Хэн: Claude Code
+- Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн:
+  - Chat-ын шинэ дизайн (эзэмшигчийн жишээ зургийн дагуу, decision 0014): саарал хуудас, md+ дээр бөөрөнхий зүүн цэс (лого, Шинэ chat, цэс, сүүлийн chat-ууд, профайл карт), үндсэн самбар; утсанд ☰ цэс, доод навигаци ба дээд толгой chat дээр харагдахгүй. Эхлэлд "Сайн байна уу, {нэр}" + 6 санал карт; бичих талбар карт хэлбэрээр (Байршил, Зураг товч); баруун талын газрын зургийн самбар хасагдаж, "Зураг дээр харах" бүх дэлгэцэнд. `globals.css`-д `.app-bg/.app-side/.app-panel/.app-card/.chat-orb` (light/dark).
+  - `chat/page.tsx`: хадгалах тэмдэгт (`sig`) сүүлийн мессежийн текстийн урт, хэсгийн тоо нэмэгдсэн; хариу бичигдэж байхад гарвал (unmount, pagehide) хүсэлтийг зогсоож, хариуг `cut` гэж хадгална, буцахад "↻ Дахин асуух".
+  - `app/page.tsx` (Community): tab, ангилал, "Бусад", жагсаалт/зураг, гүйлгэсэн байрлалыг sessionStorage-д (`community:view`) хадгална.
+  - E2E: хэсэг хэсгээр ирэх хариу (fetch-ийг ReadableStream-ээр орлуулж), тасарсан хариу + дахин асуух, ☰ цэс, Community буцах; гарчиг/санал тооны шалгалт шинэчлэгдсэн. 75 тест.
+- Яагаад: эзэмшигч "iimerhu tseverhen design-tai bolie", "haichaad gargaj irheer n orchood butssan chat hadgalagdaagui bn", "gazriin zurgaas butsah ued nuurluu usreed baigaag" (2026-12-20). INCIDENTS 2026-12-20.
+- Rollback хийх арга: cf6629e руу буцаах (migration байхгүй).
+
 ### 2026-12-20 — Chat: "зоог", "хавьд" таних, ерөнхий нэртэй газар байршил болохгүй, давхар нэр хасах
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`

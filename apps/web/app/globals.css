@@ -173,3 +173,32 @@ h1, h2, h3, .font-display {
 .dark .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact { background-color: rgba(18, 32, 29, 0.9); color: #a3b8b3; }
 .dark .maplibregl-ctrl.maplibregl-ctrl-attrib a { color: #5eead4; }
 .dark .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button { background-color: rgba(255, 255, 255, 0.12); filter: invert(1); }
+
+/* ── Chat-ын цэвэрхэн хүрээ (2026-12-20, хэрэглэгчийн жишээ зургийн дагуу) ──
+   Саарал хуудас, цагаан зүүн цэс, цайвар үндсэн самбар, цагаан карт. Харанхуйд хар/бараан. */
+.app-bg { background-color: #eef1f0; }
+.app-side { background-color: #ffffff; }
+.app-panel { background-color: #f7f9f8; }
+.app-card {
+  background-color: #ffffff;
+  border: 1px solid #e4e9e7;
+  border-radius: 1rem;
+}
+.app-card:hover { border-color: #b7d9d2; }
+.app-icon {
+  display: grid;
+  place-items: center;
+  border: 1px solid #e4e9e7;
+  border-radius: 0.6rem;
+  background: #ffffff;
+}
+.chat-orb {
+  background: radial-gradient(circle at 30% 25%, #a7f3d0 0%, #34d399 30%, #14b8a6 58%, #0f766e 100%);
+  box-shadow: 0 12px 32px -10px rgba(16, 185, 129, 0.55);
+}
+.dark .app-bg { background-color: #000000; }
+.dark .app-side { background-color: #111816; }
+.dark .app-panel { background-color: #18211f; }
+.dark .app-card { background-color: #050807; border-color: #1f2a27; }
+.dark .app-card:hover { border-color: #2f5a52; }
+.dark .app-icon { background: #18211f; border-color: #2a3633; }

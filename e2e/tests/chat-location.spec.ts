@@ -46,7 +46,7 @@ test("chat-ын түүх газрын хуудас руу ороод буцах�
   await page.getByTestId("new-chat-delete").click();
   await expect(page.getByTestId("user-msg")).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Юу хайж байна?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Сайн байна уу/ })).toBeVisible();
 });
 
 test("chat: \"...хороололд байна\" гэж бичихэд байршил тогтоож, өмнөх асуултыг тэр орчмоос хайна", async ({ page }) => {
@@ -130,7 +130,7 @@ test("chat нээгдэхэд: байршил нээлттэй бол \"Та ...
   await page.getByTestId("new-chat").click();
   await page.getByTestId("new-chat-delete").click();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Юу хайж байна?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Сайн байна уу/ })).toBeVisible();
   await expect(page.getByTestId("location-confirm")).toHaveCount(0);
   await expect(page.getByTestId("bot-msg")).toHaveCount(0);
 });
@@ -299,7 +299,7 @@ test.describe("chat-ын жишээ, санал", () => {
   test("бичихэд санал солигдож (кирилл, латин), арилгахад анхны жишээ буцаж, дарахад нэг удаа илгээнэ", async ({ page }) => {
     await signUp(page.request, "Санал");
     await page.goto("/chat");
-    await expect(page.getByTestId("suggestion")).toHaveCount(4);
+    await expect(page.getByTestId("suggestion")).toHaveCount(6);
 
     const input = page.getByTestId("chat-input");
     await input.fill("benz");
@@ -311,7 +311,7 @@ test.describe("chat-ын жишээ, санал", () => {
     await expect(bar).toContainText("Сансар");
     await input.fill("");
     await expect(bar).toHaveCount(0);
-    await expect(page.getByTestId("suggestion")).toHaveCount(4);
+    await expect(page.getByTestId("suggestion")).toHaveCount(6);
 
     await input.fill("benz");
     await bar.getByTestId("suggestion").filter({ hasText: "Ойрхон шатахуун" }).first().click();

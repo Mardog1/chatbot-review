@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChatIcon, SparkIcon } from "@/components/icons";
 import { PlaceCard } from "@/components/place-card";
 import { LocationChip } from "@/components/location-chip";
@@ -15,6 +15,8 @@ import { useLocation } from "@/lib/location";
 import type { Place, Review } from "@/lib/types";
 
 type Tab = "feed" | "places";
+const VIEW_KEY = "community:view";
+type SavedView = { tab: Tab; category: Category | null; showAll: boolean; view: "list" | "map"; y: number };
 
 // Community: нэвтрэхгүйгээр үзэж болно. Upvote, review бичихэд нэвтэрнэ.
 export default function Community() {
@@ -28,6 +30,52 @@ export default function Community() {
   const [view, setView] = useState<"list" | "map">("list");
   const { loc, searchAt } = useLocation();
   const here = loc.source === "default" ? null : loc;
+  // Газар руу ороод буцахад сонгосон tab, ангилал, жагсаалт/зураг, гүйлгэсэн байрлал хэвээр үлдэнэ (энэ tab-ын sessionStorage).
+  const [restored, setRestored] = useState(false);
+  const scrollTo = useRef<number | null>(null);
+  useEffect(() => {
+    try {
+      const v = JSON.parse(sessionStorage.getItem(VIEW_KEY) ?? "null") as SavedView | null;
+      if (v) {
+        if (v.tab === "feed" || v.tab === "places") setTab(v.tab);
+        if (v.category && CATEGORIES.some((c) => c.id === v.category)) setCategory(v.category);
+        setShowAll(!!v.showAll);
+        if (v.view === "list" || v.view === "map") setView(v.view);
+        if (typeof v.y === "number" && v.y > 0) scrollTo.current = v.y;
+      }
+    } catch {}
+    setRestored(true);
+  }, []);
+  useEffect(() => {
+    if (!restored) return;
+    const save = () => {
+      try {
+        sessionStorage.setItem(VIEW_KEY, JSON.stringify({ tab, category, showAll, view, y: window.scrollY } satisfies SavedView));
+      } catch {}
+    };
+    save();
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = () => {
+      clearTimeout(t);
+      t = setTimeout(save, 150);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("pagehide", save);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pagehide", save);
+    };
+  }, [restored, tab, category, showAll, view]);
+  // Жагсаалт ачаалагдсаны дараа өмнөх байрлал руу гүйлгэнэ (нэг удаа).
+  useEffect(() => {
+    if (scrollTo.current == null) return;
+    const ready = tab === "places" ? places !== null : feed !== null;
+    if (!ready) return;
+    const y = scrollTo.current;
+    scrollTo.current = null;
+    requestAnimationFrame(() => window.scrollTo({ top: y }));
+  }, [tab, places, feed]);
 
   const loadFeed = useCallback(
     async (before?: string) => {
@@ -44,7 +92,7 @@ export default function Community() {
   }, [loading, loadFeed]);
 
   useEffect(() => {
-    if (tab !== "places") return;
+    if (!restored || tab !== "places") return;
     setPlaces(null);
     // Үргэлж зайгаар эрэмбэлнэ: байршил мэдэгдэхгүй бол хотын төвөөс (дээр нь тодорхой бичнэ).
     const qs = new URLSearchParams({ lat: String(searchAt.lat), lng: String(searchAt.lng) });
@@ -52,7 +100,7 @@ export default function Community() {
     api<{ items: Place[] }>(`/places?${qs}`)
       .then((r) => setPlaces(r.items))
       .catch(() => setPlaces([]));
-  }, [tab, category, searchAt.lat, searchAt.lng]);
+  }, [restored, tab, category, searchAt.lat, searchAt.lng]);
 
   return (
     <Shell>

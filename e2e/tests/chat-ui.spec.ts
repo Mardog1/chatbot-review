@@ -16,7 +16,7 @@ test("chat нэвтрээгүй бол нэвтрэх хуудас руу шил
 test("chat Gate: мэндчилгээ, хараал, утгагүй текстэд LLM-гүйгээр хариулна", async ({ page }) => {
   await signUp(page.request, "Сараа");
   await page.goto("/chat");
-  await expect(page.getByRole("heading", { name: "Юу хайж байна?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Сайн байна уу/ })).toBeVisible();
 
   await send(page, "Сайн уу");
   await expect(lastBot(page)).toHaveAttribute("data-source", "gate");
@@ -262,7 +262,7 @@ test("өмнөх chat: ижил урттай хоёр chat-ыг сольж нэ�
   await expect(items).toContainText("Ойрхон эмийн сан");
 });
 
-test("компьютер: дизайны дагуу зүүн цэс (Шинэ chat, сүүлийн chat-ууд), баруун талд газрын зураг", async ({ page, context }) => {
+test("компьютер: зүүн цэс (Шинэ chat, сүүлийн chat-ууд), газрын зураг chat дотор", async ({ page, context }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const point = randomUbPoint();
   await seedPlace(page.request, { name: `E2E Desk кофе ${Date.now()}`, category: "cafe", ...point });
@@ -278,10 +278,81 @@ test("компьютер: дизайны дагуу зүүн цэс (Шинэ ch
   await send(page, "Ойрхон кофе шоп");
   await expect(lastBot(page).getByTestId("place-card").first()).toBeVisible();
   await expect(page.getByTestId("chat-header")).toContainText("Ойрхон кофе шоп");
-  await expect(page.getByTestId("chat-aside").getByText(/E2E Desk кофе/).first()).toBeVisible();
+  await lastBot(page).getByRole("button", { name: /Зураг дээр харах/ }).click();
+  await expect(lastBot(page).locator("[data-testid=place-map], [data-testid=map-fallback]").first()).toBeVisible();
   await side.getByTestId("new-chat-side").click();
   await page.getByTestId("new-chat-keep").click();
   await expect(side.getByTestId("chat-history-item")).toHaveCount(1);
   await side.getByTestId("chat-history-item").getByRole("button").first().click();
   await expect(page.getByTestId("user-msg")).toHaveText(["Ойрхон кофе шоп"]);
+});
+
+/** /api/chat-ын хариуг хэсэг хэсгээр (Claude шиг) өгнө: `hold` бол эхний хэсгийн дараа зогсоно (хэрэглэгч хуудаснаас гарна). */
+async function chunkedChat(page: import("@playwright/test").Page, parts: string[], opts: { hold?: boolean } = {}) {
+  await page.addInitScript(({ parts, hold }) => {
+    const orig = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (!url.endsWith("/api/chat")) return orig(input, init);
+      // Хуудас дахин ачаалахад ч зөвхөн анхны хүсэлт тасарна.
+      const first = !sessionStorage.getItem("e2e-chat-held");
+      sessionStorage.setItem("e2e-chat-held", "1");
+      const enc = new TextEncoder();
+      const signal = init?.signal;
+      const body = new ReadableStream({
+        async start(c) {
+          c.enqueue(enc.encode(JSON.stringify({ t: "meta", source: "llm" }) + "\n"));
+          for (let i = 0; i < parts.length; i++) {
+            await new Promise((r) => setTimeout(r, 150));
+            if (signal?.aborted) return c.error(new DOMException("aborted", "AbortError"));
+            c.enqueue(enc.encode(JSON.stringify({ t: "text", v: parts[i] }) + "\n"));
+            if (hold && first && i === 0) {
+              await new Promise((_, rej) => signal?.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError"))));
+            }
+          }
+          c.enqueue(enc.encode(JSON.stringify({ t: "done" }) + "\n"));
+          c.close();
+        },
+      });
+      return Promise.resolve(new Response(body, { status: 200, headers: { "content-type": "application/x-ndjson" } }));
+    };
+  }, { parts, hold: !!opts.hold });
+}
+
+test("Claude-ийн хэсэг хэсгээр ирсэн хариу бүтнээрээ хадгалагдаж, өөр хуудас руу ороод буцахад таслагдахгүй", async ({ page }) => {
+  const parts = ["Хуурай арьсанд ", "чийгшүүлэх тос ", "тохиромжтой. ", "Бусдын review-аас харахад сайн."];
+  await chunkedChat(page, parts);
+  await signUp(page.request, "Хэсэг");
+  await page.goto("/chat");
+  await send(page, "Хуурай арьсанд ямар тос тохирох вэ?");
+  await expect(lastBot(page)).toContainText(parts.join("").trim());
+  await page.goto("/");
+  await page.goto("/chat");
+  await expect(lastBot(page)).toContainText(parts.join("").trim());
+});
+
+test("хариу бичигдэж байхад гарвал асуулт үлдэж, \"Дахин асуух\" товчоор дахин асууна", async ({ page }) => {
+  const parts = ["Эхний хэсэг. ", "Дараагийн хэсэг."];
+  await chunkedChat(page, parts, { hold: true });
+  await signUp(page.request, "Тасрах");
+  await page.goto("/chat");
+  await send(page, "Хуурай арьсанд ямар тос тохирох вэ?");
+  await expect(lastBot(page)).toContainText("Эхний хэсэг.");
+  await page.goto("/");
+  await page.goto("/chat");
+  await expect(page.getByTestId("user-msg")).toHaveText(["Хуурай арьсанд ямар тос тохирох вэ?"]);
+  await expect(page.getByTestId("chat-cut")).toBeVisible();
+  await page.getByTestId("chat-retry").click();
+  await expect(lastBot(page)).toContainText("Эхний хэсэг. Дараагийн хэсэг.");
+  await expect(page.getByTestId("user-msg")).toHaveCount(1);
+  await expect(page.getByTestId("chat-cut")).toHaveCount(0);
+});
+
+test("утас: ☰ цэснээс Community руу очиж, chat-ын эхлэлд 6 санал карт байна", async ({ page }) => {
+  await signUp(page.request, "Цэс");
+  await page.goto("/chat");
+  await expect(page.getByTestId("suggestion")).toHaveCount(6);
+  await page.getByTestId("chat-history-open").click();
+  await page.getByTestId("chat-history-drawer").getByRole("link", { name: "Community" }).click();
+  await expect(page).toHaveURL(/\/$/);
 });
