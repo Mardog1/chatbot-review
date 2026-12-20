@@ -143,7 +143,7 @@ test("харанхуй горим: товчоор асааж, дахин ача�
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/dark/);
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe("rgb(10, 20, 18)");
+  expect(bg).toBe("rgb(31, 34, 36)"); // саарал dark (b576565)
   await page.getByTestId("theme-toggle").filter({ visible: true }).click();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
 });
