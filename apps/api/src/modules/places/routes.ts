@@ -1,3 +1,4 @@
+import type { OnInterest } from "../users/types.js";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { ReviewsService } from "../reviews/service.js";
@@ -33,7 +34,7 @@ const DevPlace = z.object({
 
 export async function placesRoutes(
   app: FastifyInstance,
-  opts: { places: PlacesService; areas: AreasService; reviews: ReviewsService; devSeed: boolean },
+  opts: { places: PlacesService; areas: AreasService; reviews: ReviewsService; devSeed: boolean; onInterest?: OnInterest },
 ) {
   const withStats = async (list: Place[]) => {
     const stats = await opts.reviews.stats(list.map((p) => p.id));
@@ -72,8 +73,10 @@ export async function placesRoutes(
   // Газар хадгалах / хадгалснаа болих (эзэмшигчийн хүсэлт 2026-12-20).
   app.put("/places/:id/save", { preHandler: app.requireAuth }, async (req, reply) => {
     const { id } = Id.parse(req.params);
-    if (!(await opts.places.get(id))) return reply.code(404).send({ error: "not_found" });
+    const place = await opts.places.get(id);
+    if (!place) return reply.code(404).send({ error: "not_found" });
     await opts.places.setSaved(req.accountId!, id, true);
+    void opts.onInterest?.(req.accountId!, [place.category], "save").catch(() => {});
     return { saved: true };
   });
   app.delete("/places/:id/save", { preHandler: app.requireAuth }, async (req) => {

@@ -25,6 +25,8 @@ import { reviewsRoutes } from "./modules/reviews/routes.js";
 import { createReviewsService, ReviewError } from "./modules/reviews/service.js";
 import { usersRoutes } from "./modules/users/routes.js";
 import { createUsersService } from "./modules/users/service.js";
+import { createInterestsService } from "./modules/users/interests.js";
+import type { OnInterest } from "./modules/users/types.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -131,17 +133,19 @@ export async function buildApp(config: Config) {
     cookieSecure: config.COOKIE_SECURE,
     authRateLimitPerMin: config.RATE_LIMIT_AUTH_PER_MIN,
   });
-  await app.register(usersRoutes, { users });
+  const interests = createInterestsService(db);
+  const onInterest: OnInterest = (id, topics, kind) => interests.record(id, topics, kind);
+  await app.register(usersRoutes, { users, interests });
 
   const places = createPlacesService(db);
   const areas = createAreasService(db);
   const reviews = createReviewsService(db, {
     displayName: async (id) => (await users.getMe(id))?.displayName ?? null,
   });
-  await app.register(placesRoutes, { places, areas, reviews, devSeed: config.E2E_SEED });
+  await app.register(placesRoutes, { places, areas, reviews, devSeed: config.E2E_SEED, onInterest });
   const catalog = createCatalogService(db);
   await app.register(catalogRoutes, { catalog, reviews });
-  await app.register(reviewsRoutes, { reviews, places, catalog });
+  await app.register(reviewsRoutes, { reviews, places, catalog, onInterest });
 
   // Chat модуль газрын санг зөвхөн энэ interface-ээр харна.
   const search: SearchPlaces = async ({ location, category, query: q0, subtype: st0, open24, sort, limit = 5 }) => {
@@ -205,7 +209,7 @@ export async function buildApp(config: Config) {
       const q = req.query as { q?: string; category?: ProductCategory };
       return { items: await searchProducts({ query: q.q, category: q.category }) };
     });
-  await app.register(chatRoutes, { redis, search, resolveArea: (spans) => areas.resolve(spans), searchProducts, assistant, perMinute: config.CHAT_PER_MIN, llmPerDay: config.CHAT_LLM_PER_DAY });
+  await app.register(chatRoutes, { redis, search, resolveArea: (spans) => areas.resolve(spans), searchProducts, assistant, perMinute: config.CHAT_PER_MIN, llmPerDay: config.CHAT_LLM_PER_DAY, onInterest });
 
   app.addHook("onClose", async () => {
     await db.end();

@@ -1,3 +1,4 @@
+import type { OnInterest } from "../users/types.js";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { hasProfanity } from "../../lexicon/profanity.js";
@@ -19,13 +20,15 @@ const FeedQuery = z.object({ before: z.uuid().optional() });
 const Id = z.object({ id: z.uuid() });
 const VoteBody = z.object({ on: z.boolean() });
 
-export async function reviewsRoutes(app: FastifyInstance, opts: { reviews: ReviewsService; places: PlacesService; catalog: CatalogService }) {
+export async function reviewsRoutes(app: FastifyInstance, opts: { reviews: ReviewsService; places: PlacesService; catalog: CatalogService; onInterest?: OnInterest }) {
   app.post("/reviews", { preHandler: app.requireAuth }, async (req, reply) => {
     const b = CreateBody.parse(req.body);
     if (hasProfanity(b.body)) return reply.code(400).send({ error: "profanity" });
     if (!b.placeId === !b.productId) return reply.code(400).send({ error: "validation" });
-    if (b.placeId && !(await opts.places.get(b.placeId))) return reply.code(404).send({ error: "place_not_found" });
-    if (b.productId && !(await opts.catalog.get(b.productId))) return reply.code(404).send({ error: "product_not_found" });
+    const place = b.placeId ? await opts.places.get(b.placeId) : null;
+    if (b.placeId && !place) return reply.code(404).send({ error: "place_not_found" });
+    const product = b.productId ? await opts.catalog.get(b.productId) : null;
+    if (b.productId && !product) return reply.code(404).send({ error: "product_not_found" });
     const review = await opts.reviews.upsert({
       accountId: req.accountId!,
       placeId: (b.placeId ?? b.productId)!,
@@ -34,6 +37,8 @@ export async function reviewsRoutes(app: FastifyInstance, opts: { reviews: Revie
       body: b.body,
       anonymous: b.anonymous,
     });
+    const topic = place ? place.category : product ? `product:${product.category}` : null;
+    if (topic) void opts.onInterest?.(req.accountId!, [topic], "review").catch(() => {});
     return reply.code(201).send(review);
   });
 

@@ -16,6 +16,15 @@
 
 ---
 
+### 2026-12-21 — Хэрэглэгчийн сонирхол: өөрөө сонгох + анзаарсан санал
+
+- Хэн: Claude Code. Branch `claude/project-thread-huwo5p`, PR #1. Decision `0017`.
+- Migration `012_user_interests.sql`: `users.interests`, `users.interest_signals`, `users.profiles.personalize`.
+- API: `GET/PUT /me/interests`, `PUT /me/personalize`. Chat асуулт, газар хадгалах, review нь ангиллын нэрийг дохио болгоно (текстгүй).
+- Web: профайлын "Сонирхол" таб (газар/бараа чип, "Хувийн санал" сонголт), chat-ын эхэнд "Таны сонирхол" ба "Танд санал болгох". Профайлын таб "Review", "Хадгалсан" болж богиноссон.
+- Мөн: logo (5424d3d), саарал dark (b576565) салбарууд нэгдсэн; dark тестийн өнгө шинэчлэгдсэн (4e4f5c8).
+- Яагаад: эзэмшигчийн хүсэлт (2026-12-21). E2E 80/80.
+
 ### 2026-12-21 — Dark горим: хараас саарал руу
 
 - Хэн: Claude Code. Branch `claude/project-thread-85augu`.

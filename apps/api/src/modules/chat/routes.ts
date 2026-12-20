@@ -9,6 +9,7 @@ import { gate, MAX_MESSAGE_CHARS } from "./gate.js";
 import { handleLocation, TYPE_LOCATION_HINT } from "./location.js";
 import { answerProductByRules, detectProductIntent } from "./products.js";
 import { answerByRules, NO_LLM_FALLBACK } from "./rules.js";
+import type { OnInterest } from "../users/types.js";
 import type { ChatEvent, ResolveArea, SearchPlaces, SearchProducts } from "./types.js";
 
 // Улаанбаатар, Сүхбаатарын талбай: хэрэглэгч байршлаа өгөөгүй үед.
@@ -32,6 +33,8 @@ interface Opts {
   assistant: Assistant | null;
   perMinute: number;
   llmPerDay: number;
+  /** Асуултаас таньсан ангиллыг (текстгүй) хэрэглэгчийн сонирхлын дохио болгоно. */
+  onInterest?: OnInterest;
 }
 
 /**
@@ -83,6 +86,9 @@ export async function chatRoutes(app: FastifyInstance, opts: Opts) {
         };
         // Бараа бүтээгдэхүүн: байршил, газрын дүрмийг алгасна ("гоо сайхны бараа" ≠ гоо сайхны дэлгүүр).
         const product = detectProductIntent(last.content);
+        // Зөвхөн ангиллын нэр дамжина; chat-ын текст хадгалагдахгүй (decision 0007, 0017).
+        const topics = product ? [`product:${product.category}`] : [...categoryHits(last.content)];
+        if (topics.length) void opts.onInterest?.(accountId, topics, "chat").catch(() => {});
         if (product && (await answerProductByRules(product, { searchProducts: opts.searchProducts, llm: !!opts.assistant }, tagged))) return;
         // "1-р хороололд байна", "байршил буруу" гэх мэт: дүрмээр, token-гүй.
         if (!product && await handleLocation(body.messages, location, { resolveArea: opts.resolveArea, search: opts.search }, (e) => {

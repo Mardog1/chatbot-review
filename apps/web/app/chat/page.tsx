@@ -18,6 +18,8 @@ import { useLocation, type Loc } from "@/lib/location";
 import { chipText, completeChips, followUpChips, placeholder } from "@/lib/suggest";
 import type { ProductCategory } from "@/lib/categories";
 import type { Place, Product } from "@/lib/types";
+import { api } from "@/lib/api";
+import { topicLabel, topicMeta, type Interests } from "@/lib/interests";
 
 interface Msg {
   id: number;
@@ -479,6 +481,14 @@ export default function ChatPage() {
   }
 
   const started = msgs.some((m) => m.role === "user");
+  // Сонирхол (decision 0017): өөрөө сонгосон + анзаарч санал болгосон. Шалтгаан/оноо харуулахгүй.
+  const [interests, setInterests] = useState<Interests | null>(null);
+  useEffect(() => {
+    if (!token || started) return;
+    api<Interests>("/me/interests", { token }).then(setInterests).catch(() => setInterests(null));
+  }, [token, started]);
+  const chosenTopics = (interests?.chosen ?? []).map(topicMeta).filter((t) => !!t);
+  const suggestedTopics = (interests?.suggested ?? []).map(topicMeta).filter((t) => !!t);
   const lastUser = [...msgs].reverse().find((m) => m.role === "user" && !m.text.startsWith("📍") && m.text !== "Тийм" && m.text !== "Үгүй");
   // Бичиж байвал таарах санал, ярилцаж эхэлсэн бол дараагийн алхам, эс бөгөөс (hero-д) цагт тохирсон жишээ.
   const chips = input.trim() ? completeChips(input) : started ? followUpChips(lastUser?.text ?? null, tick) : [];
@@ -565,6 +575,37 @@ export default function ChatPage() {
             <StarBot className="animate-pop mx-auto block size-16" />
             <h1 className="mt-5 text-[26px] font-medium tracking-tight md:text-3xl">Сайн байна уу, {firstName}</h1>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-zinc-500">Юу хайж байна? Ойрхон газар, барааг бусдын review-д тулгуурлан санал болгоно.</p>
+            {(chosenTopics.length > 0 || suggestedTopics.length > 0) && (
+              <div className="mt-6 space-y-3 text-left">
+                {chosenTopics.length > 0 && (
+                  <div data-testid="my-interests">
+                    <div className="mb-1.5 flex items-center justify-between px-1">
+                      <p className="text-xs font-semibold text-zinc-500">Таны сонирхол</p>
+                      <a href="/me?tab=interests" className="text-xs font-semibold text-zinc-500 hover:text-brand">Засах</a>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {chosenTopics.map((t) => (
+                        <button key={t.id} type="button" data-testid="interest-chip" onClick={() => send(t.q)} className="app-card rounded-full px-3.5 py-2 text-sm font-medium transition hover:-translate-y-0.5">
+                          <span aria-hidden="true">{t.emoji}</span> {topicLabel(t)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {suggestedTopics.length > 0 && (
+                  <div data-testid="suggested-interests">
+                    <p className="mb-1.5 px-1 text-xs font-semibold text-zinc-500">Танд санал болгох</p>
+                    <div className="flex flex-wrap gap-2">
+                      {suggestedTopics.map((t) => (
+                        <button key={t.id} type="button" data-testid="suggested-chip" onClick={() => send(t.q)} className="rounded-full border border-dashed border-zinc-300 px-3.5 py-2 text-sm font-medium text-zinc-600 transition hover:border-brand hover:text-brand dark:border-zinc-600 dark:text-zinc-300">
+                          <span aria-hidden="true">{t.emoji}</span> {topicLabel(t)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
             <div className="mt-7 grid grid-cols-2 gap-2.5 text-left sm:grid-cols-3">
               {STARTERS.map((c) => (
                 <button key={c.title} type="button" data-testid="suggestion" onClick={() => send(c.q)} className="app-card group flex flex-col items-start gap-1.5 p-3.5 text-left transition hover:-translate-y-0.5">

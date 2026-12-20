@@ -67,7 +67,7 @@ test("газар хадгалах: газрын хуудсанд хадгалж,
   await page.goto("/me");
   await expect(page.getByTestId("my-reviews")).toContainText("Миний нэргүй review");
   await expect(page.getByTestId("my-reviews").getByTestId("review")).toHaveCount(1);
-  await page.getByRole("tab", { name: /Хадгалсан газрууд/ }).click();
+  await page.getByRole("tab", { name: /Хадгалсан/ }).click();
   await expect(page.getByTestId("saved-places").getByTestId("place-card")).toHaveCount(1);
   await page.getByTestId("saved-places").getByTestId("place-card").getByRole("link").first().click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
@@ -75,6 +75,6 @@ test("газар хадгалах: газрын хуудсанд хадгалж,
   await expect(page.getByTestId("save-place")).toHaveText(/Хадгалах/);
   await page.getByTestId("back-link").click();
   await expect(page).toHaveURL(/\/me\?tab=saved$/);
-  await expect(page.getByRole("tab", { name: /Хадгалсан газрууд/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: /Хадгалсан/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("saved-places").getByTestId("place-card")).toHaveCount(0);
 });
