@@ -95,35 +95,35 @@ h1, h2, h3, .font-display {
 
 .dark {
   color-scheme: dark;
-  --color-zinc-50: #16231f;
-  --color-zinc-100: #1c2b28;
-  --color-zinc-200: #2a3b37;
-  --color-zinc-300: #465955;
-  --color-zinc-400: #869894;
-  --color-zinc-500: #9fb0ac;
-  --color-zinc-600: #b9c7c4;
-  --color-zinc-700: #d0dcd9;
-  --color-zinc-800: #e2ebe9;
-  --color-zinc-900: #f0f5f4;
+  --color-zinc-50: #2c2f31;
+  --color-zinc-100: #33373a;
+  --color-zinc-200: #3f4447;
+  --color-zinc-300: #585e62;
+  --color-zinc-400: #8c9296;
+  --color-zinc-500: #a3a9ad;
+  --color-zinc-600: #bcc1c4;
+  --color-zinc-700: #d3d7d9;
+  --color-zinc-800: #e4e7e9;
+  --color-zinc-900: #f1f3f4;
 }
-.dark body { background-color: #0a1412; color: #e6f0ee; }
+.dark body { background-color: #1f2224; color: #e6f0ee; }
 .dark .bg-mesh {
   background:
     radial-gradient(60% 50% at 10% 0%, rgba(20, 184, 166, 0.16), transparent 70%),
     radial-gradient(50% 40% at 100% 10%, rgba(16, 185, 129, 0.12), transparent 70%),
     radial-gradient(40% 40% at 50% 100%, rgba(251, 191, 36, 0.06), transparent 70%),
-    #0a1412;
+    #1f2224;
 }
-.dark .glass { background: rgba(13, 25, 23, 0.96); }
-.dark .card { background-color: #050807; border-color: #1f2a27; }
+.dark .glass { background: rgba(39, 41, 44, 0.96); }
+.dark .card { background-color: #2e3134; border-color: #41464a; }
 .dark .text-ink { color: #e6f0ee; }
-.dark .bg-ink { background-color: #1d3a35; }
+.dark .bg-ink { background-color: #3a4a47; }
 .dark .bg-white,
 .dark .bg-white\/95,
 .dark .bg-white\/90,
 .dark .bg-white\/80,
 .dark .bg-white\/70,
-.dark .bg-white\/60 { background-color: #12201d; }
+.dark .bg-white\/60 { background-color: #2b2e31; }
 .dark .border-white,
 .dark .border-white\/60,
 .dark .border-white\/70 { border-color: rgba(255, 255, 255, 0.07); }
@@ -139,31 +139,31 @@ h1, h2, h3, .font-display {
 .dark .text-red-600, .dark .text-red-700, .dark .text-rose-800 { color: #fca5a5; }
 .dark .bg-indigo-50 { background-color: rgba(99, 102, 241, 0.18); }
 .dark .text-indigo-700 { color: #a5b4fc; }
-.dark .from-teal-50 { --tw-gradient-from: #12201d; }
-.dark .to-white { --tw-gradient-to: #12201d; }
+.dark .from-teal-50 { --tw-gradient-from: #2b2e31; }
+.dark .to-white { --tw-gradient-to: #2b2e31; }
 /* Ангиллын өнгө (.cat-tint, --accent нь lib/categories.ts-ийн accent):
    харанхуйд пастел градиент биш, нэг ижил бараан дэвсгэр дээр ангиллын өнгөөр бага зэрэг будаж,
    текстийг цайвар байлгана. Ингэснээр бүх tile нэг хэв маягтай, contrast өндөр. */
 .dark .cat-tint.cat-tint {
   background-image: none;
-  background-color: color-mix(in srgb, var(--accent) 14%, #12201d);
+  background-color: color-mix(in srgb, var(--accent) 14%, #2b2e31);
   color: #eef5f3;
 }
 .dark .cat-tile.cat-tile:not([aria-pressed="true"]) {
   border-color: color-mix(in srgb, var(--accent) 38%, transparent);
 }
-.dark .cat-tile.cat-tile:hover { background-color: color-mix(in srgb, var(--accent) 22%, #12201d); }
+.dark .cat-tile.cat-tile:hover { background-color: color-mix(in srgb, var(--accent) 22%, #2b2e31); }
 .dark .rating-count { color: rgba(252, 211, 77, 0.75); }
 /* Газрын зураг: OpenFreeMap-ийн цайвар хэв маягийг харанхуй болгоно (marker нь DOM тул өөрчлөгдөхгүй). */
 .dark .maplibregl-canvas { filter: invert(0.92) hue-rotate(180deg) saturate(0.7) brightness(0.95); }
-.dark .maplibregl-ctrl-group { background: #12201d; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.dark .maplibregl-ctrl-group { background: #2b2e31; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08); }
 .dark .maplibregl-ctrl-group button + button { border-top-color: rgba(255, 255, 255, 0.08); }
 .dark .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1); }
-.dark .maplibregl-popup-content { background: #12201d; color: #e6f0ee; }
-.dark .maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: #12201d; }
-.dark .maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: #12201d; }
-.dark .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: #12201d; }
-.dark .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: #12201d; }
+.dark .maplibregl-popup-content { background: #2b2e31; color: #e6f0ee; }
+.dark .maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: #2b2e31; }
+.dark .maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: #2b2e31; }
+.dark .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: #2b2e31; }
+.dark .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: #2b2e31; }
 .dark .maplibregl-popup-close-button { color: #e6f0ee; }
 /* Газрын зургийн popup-ийн холбоос (open-map.tsx): inline өнгө биш, энд тодорхойлно. */
 .map-pop-name { font-weight: 700; color: #0b1f1d; }
@@ -171,7 +171,7 @@ h1, h2, h3, .font-display {
 .dark .map-pop-name { color: #eef5f3; }
 .dark .map-pop-link { color: #5eead4; }
 .dark .maplibregl-ctrl.maplibregl-ctrl-attrib,
-.dark .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact { background-color: rgba(18, 32, 29, 0.9); color: #a3b8b3; }
+.dark .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact { background-color: rgba(43, 46, 49, 0.9); color: #a3b8b3; }
 .dark .maplibregl-ctrl.maplibregl-ctrl-attrib a { color: #5eead4; }
 .dark .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button { background-color: rgba(255, 255, 255, 0.12); filter: invert(1); }
 
@@ -196,9 +196,9 @@ h1, h2, h3, .font-display {
 /* Лого: dark горимд цагаан биш, цайвар teal (хар + цагаан + улбар шар хослолоос зайлсхийнэ). */
 .logo-word { color: #12302c; }
 .dark .logo-word { color: #5eead4; }
-.dark .app-bg { background-color: #000000; }
-.dark .app-side { background-color: #111816; }
-.dark .app-panel { background-color: #18211f; }
-.dark .app-card { background-color: #050807; border-color: #1f2a27; }
-.dark .app-card:hover { border-color: #2f5a52; }
-.dark .app-icon { background: #18211f; border-color: #2a3633; }
+.dark .app-bg { background-color: #1f2224; }
+.dark .app-side { background-color: #27292c; }
+.dark .app-panel { background-color: #2b2e31; }
+.dark .app-card { background-color: #2e3134; border-color: #41464a; }
+.dark .app-card:hover { border-color: #5a6e6a; }
+.dark .app-icon { background: #2b2e31; border-color: #44494d; }
