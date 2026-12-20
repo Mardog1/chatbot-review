@@ -193,10 +193,9 @@ h1, h2, h3, .font-display {
   border-radius: 0.6rem;
   background: #ffffff;
 }
-.chat-orb {
-  background: radial-gradient(circle at 30% 25%, #a7f3d0 0%, #34d399 30%, #14b8a6 58%, #0f766e 100%);
-  box-shadow: 0 12px 32px -10px rgba(16, 185, 129, 0.55);
-}
+/* Лого: dark горимд цагаан биш, цайвар teal (хар + цагаан + улбар шар хослолоос зайлсхийнэ). */
+.logo-word { color: #12302c; }
+.dark .logo-word { color: #5eead4; }
 .dark .app-bg { background-color: #000000; }
 .dark .app-side { background-color: #111816; }
 .dark .app-panel { background-color: #18211f; }

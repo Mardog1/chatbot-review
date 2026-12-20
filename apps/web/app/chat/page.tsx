@@ -1,5 +1,6 @@
 "use client";
 
+import { StarBot } from "@/components/brand";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { SendIcon } from "@/components/icons";
@@ -561,7 +562,7 @@ export default function ChatPage() {
 
         {!started && (
           <div className="animate-fade-up flex flex-1 flex-col justify-center py-8 text-center">
-            <span className="chat-orb mx-auto block size-14 rounded-full" aria-hidden="true" />
+            <StarBot className="animate-pop mx-auto block size-16" />
             <h1 className="mt-5 text-[26px] font-medium tracking-tight md:text-3xl">Сайн байна уу, {firstName}</h1>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-zinc-500">Юу хайж байна? Ойрхон газар, барааг бусдын review-д тулгуурлан санал болгоно.</p>
             <div className="mt-7 grid grid-cols-2 gap-2.5 text-left sm:grid-cols-3">
@@ -766,7 +767,7 @@ export default function ChatPage() {
 function BotBubble({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-end gap-2">
-      <span className="chat-orb size-8 shrink-0 rounded-full" aria-hidden="true" />
+      <StarBot className="size-8 shrink-0" />
       <div className="app-card max-w-[85%] rounded-bl-md px-4 py-2.5">{children}</div>
     </div>
   );

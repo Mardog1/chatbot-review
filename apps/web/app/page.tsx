@@ -1,5 +1,6 @@
 "use client";
 
+import { StarBot } from "@/components/brand";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChatIcon } from "@/components/icons";
@@ -105,7 +106,7 @@ export default function Community() {
   return (
     <Shell>
       <section className="mt-4 flex items-center gap-4 py-4">
-        <span className="chat-orb size-12 shrink-0 rounded-full" aria-hidden="true" />
+        <StarBot className="size-12 shrink-0" />
         <div className="min-w-0 flex-1">
           {me ? (
             <h1 className="text-2xl font-medium tracking-tight" data-testid="greeting">

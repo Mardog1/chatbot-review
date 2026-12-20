@@ -16,6 +16,15 @@
 
 ---
 
+### 2026-12-21 — Шинэ лого: робот-од (бүх газар)
+
+- Хэн: Claude Code. Branch `claude/project-thread-85augu` (PR → `claude/project-thread-huwo5p`).
+- Юу өөрчлөгдсөн: `apps/web/components/brand.tsx` (`StarBot` тэмдэг, `Wordmark` "ойрхон" path, Nunito ExtraBold SIL OFL-оос). `Logo` (цэс, утасны дээд мөр, нэвтрэх хуудас) = од + wordmark. Хуучин `.chat-orb` бөмбөлгийг (chat-ын бот avatar, мэндчилгээ, Community, нэвтрэх карт) робот-одоор сольсон. Favicon `app/icon.svg`, `app/apple-icon.png` (180), `app/manifest.ts` + `public/brand/icon-192/512.png` — дөрвөлжин icon-ы ард газрын зураг. Эх файлууд `docs/brand/`.
+- Dark горимд wordmark цагаан биш цайвар teal `#5eead4` (`.logo-word`): хар дэвсгэр + цагаан + улбар шар хослол өөр брэндтэй төстэй харагдана гэж эзэмшигч хэлсэн.
+- Яагаад: эзэмшигч review + бот санаатай лого сонгож (2026-12-21), "бүх зүйл дээр update хий" гэсэн.
+- Шалгасан: `tsc --noEmit` OK; next dev дээр /login light/dark дэлгэцийн зураг, `/icon.svg`, `/manifest.webmanifest` 200. E2E энэ sandbox-д ажиллуулаагүй (зөвхөн дүрс солигдсон, testid өөрчлөөгүй).
+- Rollback хийх арга: энэ commit-ыг `git revert`.
+
 ### 2026-12-20 — UI өнгөлгөө: нэвтрэх хуудас, товч, гарчиг, review цонх
 
 - Хэн: Claude Code. Branch `claude/project-thread-huwo5p`, PR #1.
