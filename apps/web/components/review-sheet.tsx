@@ -79,14 +79,14 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone }: Pro
         aria-label="Review үлдээх"
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
-        className="animate-fade-up max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[2rem] bg-white p-6 shadow-2xl sm:rounded-[2rem]"
+        className="animate-fade-up max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-6 shadow-2xl sm:rounded-2xl"
       >
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-zinc-200 sm:hidden" />
         <div className="flex items-center gap-3">
           <span className={`grid size-12 place-items-center rounded-2xl bg-gradient-to-br text-2xl cat-tint ${meta.tint}`} style={accentStyle(meta)}>{meta.emoji}</span>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-brand">Review үлдээх</p>
-            <h2 className="text-lg font-extrabold leading-tight">{title}</h2>
+            <h2 className="text-lg font-semibold leading-tight">{title}</h2>
           </div>
         </div>
 
@@ -210,7 +210,7 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone }: Pro
           <button
             type="submit"
             disabled={busy || !rating || !consent || (Boolean(newProduct) && pName.trim().length < 2)}
-            className="flex-1 rounded-2xl bg-brand-gradient px-4 py-3.5 font-bold text-white shadow-lg shadow-teal-700/25 transition hover:brightness-110 disabled:opacity-40 disabled:shadow-none"
+            className="flex-1 rounded-xl bg-ink px-4 py-3 font-semibold text-white transition hover:bg-brand disabled:opacity-40"
           >
             {busy ? "Нийтэлж байна…" : "Нийтлэх"}
           </button>

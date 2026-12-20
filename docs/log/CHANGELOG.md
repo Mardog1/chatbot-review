@@ -16,6 +16,13 @@
 
 ---
 
+### 2026-12-20 — UI өнгөлгөө: нэвтрэх хуудас, товч, гарчиг, review цонх
+
+- Хэн: Claude Code. Branch `claude/project-thread-huwo5p`, PR #1.
+- Нэвтрэх, бүртгүүлэх, код оруулах хуудас app-тай ижил саарал дэвсгэр, төвд дугуй карт, лого + өнгөний горимын товчтой болсон.
+- Үндсэн товчнууд gradient-ийн оронд хар (`bg-ink`, hover дээр brand), `rounded-xl`; гарчиг `font-semibold`; input `rounded-xl`; review цонх `rounded-2xl`.
+- Яагаад: хэрэглэгч "overall бүгдийг нь сайжруул" гэсэн; chat-ын шинэ загвартай бусад хуудас нийцэхгүй, хэт тод gradient байсан. E2E 78/78.
+
 ### 2026-12-20 — Бүх хуудас chat-тай ижил цэвэрхэн загвар, HTML cache-гүй
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`

@@ -65,7 +65,7 @@ function PickerSheet({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 backdrop-blur-sm sm:items-center" onClick={onClose}>
       <div role="dialog" aria-label="Байршил сонгох" onClick={(e) => e.stopPropagation()} className="animate-fade-up w-full max-w-md overflow-hidden rounded-t-[2rem] bg-white shadow-2xl sm:rounded-[2rem]">
         <div className="p-5 pb-3">
-          <h2 className="text-lg font-extrabold">Байршлаа сонгох</h2>
+          <h2 className="text-lg font-semibold">Байршлаа сонгох</h2>
           <p className="text-sm text-zinc-500">Зураг дээр дарж эсвэл ногоон тэмдгийг чирж байрлалаа заана уу.</p>
         </div>
         <OpenMap places={[]} me={point} height={340} zoom={14} onPick={(lat, lng) => setPoint({ lat, lng })} />
@@ -78,7 +78,7 @@ function PickerSheet({ onClose }: { onClose: () => void }) {
               setManual(point.lat, point.lng);
               onClose();
             }}
-            className="flex-1 rounded-2xl bg-brand-gradient px-4 py-3 font-bold text-white shadow-lg shadow-teal-700/25"
+            className="flex-1 rounded-xl bg-ink px-4 py-3 font-semibold text-white transition hover:bg-brand"
           >
             Энэ байршлыг ашиглах
           </button>

@@ -47,7 +47,7 @@ export default function ProductPage() {
           <section className="card mt-3 overflow-hidden">
             <div className={`cat-tint bg-gradient-to-br p-6 ${meta.tint}`} style={accentStyle(meta)}>
               <span className="text-5xl">{meta.emoji}</span>
-              <h1 className="mt-3 text-2xl font-extrabold text-ink">{data.product.name}</h1>
+              <h1 className="mt-3 text-2xl font-semibold text-ink">{data.product.name}</h1>
               <p className="text-sm font-semibold opacity-80">
                 {data.product.brand ? `${data.product.brand} · ` : ""}
                 {meta.label}
@@ -60,13 +60,13 @@ export default function ProductPage() {
             <div className="px-5 pb-5">
               <button
                 onClick={() => (me ? setSheet(true) : router.push(`/login?next=/products/${id}`))}
-                className="w-full rounded-2xl bg-brand-gradient py-3.5 font-bold text-white shadow-lg shadow-teal-700/25 transition hover:brightness-110"
+                className="w-full rounded-xl bg-ink py-3 font-semibold text-white transition hover:bg-brand"
               >
                 Review үлдээх
               </button>
             </div>
           </section>
-          <h2 className="mt-6 text-lg font-extrabold">Review ({data.reviews.length})</h2>
+          <h2 className="mt-6 text-lg font-semibold">Review ({data.reviews.length})</h2>
           <div className="mt-3 space-y-3">
             {data.reviews.length === 0 && <p className="card p-6 text-center text-sm text-zinc-500">Анхны review-г та үлдээгээрэй!</p>}
             {data.reviews.map((r) => (

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ThemeToggle } from "@/lib/theme";
 import { useId, useState } from "react";
 import { EyeIcon, EyeOffIcon } from "@/components/icons";
 
@@ -15,29 +16,29 @@ export function Logo({ light = false }: { light?: boolean }) {
   );
 }
 
-/** Нэвтрэх, бүртгүүлэх, код оруулах хуудасны хүрээ. */
+/** Нэвтрэх, бүртгүүлэх, код оруулах хуудасны хүрээ: chat-тай ижил цэвэрхэн загвар (decision 0016). */
 export function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <main className="bg-mesh min-h-dvh">
-      <div className="bg-brand-gradient hero-glow rounded-b-[2.5rem] px-6 pb-24 pt-8 text-white">
-        <div className="mx-auto max-w-md">
-          <Logo light />
-          <p className="mt-8 max-w-xs text-sm text-teal-50/90">Ойрхон газар, бараа, бодит review-г нэг асуултаар.</p>
+    <main className="app-bg grid min-h-dvh place-items-center px-4 py-10">
+      <div className="w-full max-w-md">
+        <div className="mb-6 flex items-center justify-between">
+          <Logo />
+          <ThemeToggle />
         </div>
-      </div>
-      <div className="mx-auto -mt-16 max-w-md px-4 pb-10">
-        <div className="card animate-pop p-6">
-          <h1 className="text-2xl font-extrabold">{title}</h1>
+        <div className="app-side animate-pop rounded-2xl p-6 shadow-[0_8px_28px_-16px_rgba(11,31,29,0.25)] sm:p-8">
+          <span className="chat-orb mb-4 block size-10 rounded-full" aria-hidden="true" />
+          <h1 className="text-2xl font-medium tracking-tight">{title}</h1>
           {subtitle && <p className="mt-1 text-sm text-zinc-500">{subtitle}</p>}
           <div className="mt-6">{children}</div>
         </div>
+        <p className="mt-4 text-center text-xs text-zinc-500">Ойрхон газар, бараа, бодит review-г нэг асуултаар.</p>
       </div>
     </main>
   );
 }
 
 const inputCls =
-  "w-full rounded-2xl border border-zinc-200 bg-zinc-50/60 px-4 py-3.5 text-base outline-none transition placeholder:text-zinc-400 focus:border-brand-light focus:bg-white focus:ring-4 focus:ring-teal-500/15";
+  "w-full rounded-xl border border-zinc-200 bg-zinc-50/60 px-4 py-3 text-base outline-none transition placeholder:text-zinc-400 focus:border-brand-light focus:bg-white focus:ring-4 focus:ring-teal-500/15";
 
 export function Field(props: React.InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   const { label, className, ...rest } = props;
@@ -80,7 +81,7 @@ export function Button({ className, ...props }: React.ButtonHTMLAttributes<HTMLB
   return (
     <button
       {...props}
-      className={`w-full rounded-2xl bg-brand-gradient px-4 py-3.5 font-bold text-white shadow-lg shadow-teal-700/25 transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50 disabled:shadow-none ${className ?? ""}`}
+      className={`w-full rounded-xl bg-ink px-4 py-3 font-semibold text-white transition hover:bg-brand active:scale-[0.99] disabled:opacity-50 disabled:shadow-none ${className ?? ""}`}
     />
   );
 }

@@ -43,12 +43,12 @@ export default function MePage() {
       {me && (
         <div className="mt-6 space-y-4">
           <div className="card flex items-center gap-4 p-5">
-            <span className="grid size-16 place-items-center rounded-3xl bg-brand-gradient text-2xl font-extrabold text-white">
+            <span className="grid size-16 place-items-center rounded-full bg-brand-gradient text-2xl font-semibold text-white">
               {me.displayName.slice(0, 1).toUpperCase()}
             </span>
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Профайл</p>
-              <h1 className="text-xl font-extrabold">{me.displayName}</h1>
+              <h1 className="text-xl font-semibold">{me.displayName}</h1>
             </div>
           </div>
           <div className="flex gap-1 rounded-2xl bg-white/70 p-1 shadow-sm" role="tablist">
