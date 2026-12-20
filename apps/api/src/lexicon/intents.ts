@@ -1,6 +1,6 @@
 import { skeleton, words } from "./normalize.js";
 
-export type Category = "food" | "cafe" | "fuel" | "beauty" | "cinema" | "shop" | "pharmacy" | "gym" | "bar" | "health" | "auto" | "bank" | "service" | "game" | "karaoke";
+export type Category = "food" | "cafe" | "fuel" | "beauty" | "cinema" | "shop" | "pharmacy" | "gym" | "bar" | "health" | "auto" | "bank" | "service" | "game" | "karaoke" | "leisure";
 
 export const CATEGORY_LABEL: Record<Category, string> = {
   food: "хоолны газар",
@@ -18,6 +18,7 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   service: "үйлчилгээний газар",
   game: "PC тоглоомын газар",
   karaoke: "караоке",
+  leisure: "зугаа цэнгэлийн газар",
 };
 
 // Үгийн эхлэлээр таних түлхүүр үгс (skeleton хэлбэр).
@@ -37,7 +38,9 @@ const CATEGORY_WORDS: Record<Category, string[]> = {
   bank: ["bank", "valyut", "valiut", "valut", "belen mongo", "mongo solih", "hansh"],
   service: ["himi tsever", "himi", "oyodol", "oedol", "gutal zasvar", "tulhuur", "shuudan", "post", "optik", "nud shil", "mal emneleg", "veterinar", "foto", "hevle", "huvila", "huvil", "copy", "ugaalgiin gazar", "laundry", "zasvar", "hims", "tseverleg"],
   karaoke: ["karaoke", "karaok", "karaoka"],
-  game: ["game", "geim", "gaming", "togloom", "pc tog", "internet kafe", "internet cafe", "bowling", "boling", "bouling", "biliard", "billiard", "bilyard", "bilyiard", "escape", "eskeip", "arkad"],
+  game: ["game", "geim", "gaming", "togloom", "pc tog", "internet kafe", "internet cafe"],
+  // Зугаа цэнгэл (эзэмшигч 2026-12-20): тоглоомын төв, батут, hiking, боулинг, биллиард, теннис г.м.
+  leisure: ["zugaa", "tsengel", "bowling", "boling", "bouling", "biliard", "billiard", "bilyard", "bilyiard", "escape", "eskeip", "kvest", "quest", "arkad", "batut", "trampol", "tenis", "tennis", "hiking", "haiking", "hayking", "yavgan aylal", "uul avir", "uulin aylal", "avirah", "avirlt", "climbing", "kliming", "paintball", "peintbol", "kart", "lazer tag", "laser tag", "golf", "attraktsion", "atraktsion", "usan park", "water park", "amusement"],
 };
 
 /** Богино тул бүтэн үгээр л танина ("bar" нь "baraa"-тай давхцахгүйн тулд). */
@@ -84,8 +87,16 @@ const SUBTYPES: (Subtype & { keys: string[] })[] = [
   { category: "bank", keys: ["valyut", "valiut", "valut", "mongo solih", "hansh"], kinds: ["bureau_de_change"], names: ["валют", "exchange", "солилцоо"] },
   { category: "service", keys: ["himi", "hims", "tseverleg", "ugaalgiin", "laundry"], kinds: ["laundry", "dry_cleaning"], names: ["хими", "угаалгын", "laundry", "цэвэрлэгээ"] },
   { category: "game", keys: ["pc", "pk", "game", "geim", "gaming", "internet"], kinds: ["internet_cafe"], names: ["pc", "game", "гейм", "тоглоом", "интернет"] },
-  { category: "game", keys: ["bowling", "boling", "bouling"], kinds: ["bowling_alley"], names: ["bowling", "боулинг"] },
-  { category: "game", keys: ["biliard", "billiard", "bilyard", "bilyiard"], kinds: ["billiards"], names: ["билльярд", "биллиард", "бильярд", "billiard"] },
+  { category: "leisure", keys: ["bowling", "boling", "bouling"], kinds: ["bowling_alley"], names: ["bowling", "боулинг"] },
+  { category: "leisure", keys: ["biliard", "billiard", "bilyard", "bilyiard"], kinds: ["billiards"], names: ["билльярд", "биллиард", "бильярд", "billiard"] },
+  { category: "leisure", keys: ["batut", "trampol"], kinds: ["trampoline_park", "trampoline"], names: ["батут", "trampol"] },
+  { category: "leisure", keys: ["tenis", "tennis"], kinds: ["tennis"], names: ["теннис", "tennis"] },
+  { category: "leisure", keys: ["escape", "eskeip", "kvest", "quest"], kinds: ["escape_game"], names: ["escape", "quest", "квест"] },
+  { category: "leisure", keys: ["avirah", "avirlt", "climbing", "kliming"], kinds: ["climbing"], names: ["climb", "авиралт"] },
+  { category: "leisure", keys: ["hiking", "haiking", "hayking", "yavgan aylal", "uul avir", "uulin aylal"], kinds: ["hiking", "peak", "viewpoint"], names: ["hiking", "уул", "хад", "толгой"] },
+  { category: "leisure", keys: ["kart"], kinds: ["karting"], names: ["kart", "картинг"] },
+  { category: "leisure", keys: ["golf"], kinds: ["golf_course", "miniature_golf"], names: ["golf", "гольф"] },
+  { category: "leisure", keys: ["togloomiin tuv", "huuhdiin togloom", "arkad", "attraktsion", "atraktsion", "amusement"], kinds: ["amusement_arcade", "playground", "amusement_park", "theme_park"], names: ["тоглоомын төв", "playground", "playland", "kidz", "game cent", "парк", "park"] },
   { category: "service", keys: ["oyodol", "oedol", "tailor"], kinds: ["tailor"], names: ["оёдол", "tailor"] },
   { category: "service", keys: ["shuudan", "post"], kinds: ["post_office"], names: ["шуудан", "post"] },
   { category: "service", keys: ["optik", "nud shil"], kinds: ["optician"], names: ["оптик", "нүдний шил"] },
@@ -107,6 +118,8 @@ export function detectSubtype(text: string, category: Category): Subtype | null 
 const PRIORITY_PHRASES: [string, Category][] = [
   ["mal emneleg", "service"], ["mal emch", "service"], ["maliin emch", "service"], ["veterinar", "service"],
   ["gutal zasvar", "service"], ["gutal", "service"], ["tulhuur", "service"],
+  // "тоглоомын төв" нь PC тоглоом биш, зугаа цэнгэл (хүүхдийн тоглоомын төв, аркад).
+  ["togloomiin tuv", "leisure"], ["huuhdiin togloom", "leisure"], ["zugaa tsengel", "leisure"],
   // "gym-ийн нэмэлт supplement" нь фитнесс заал биш, спорт хоолны дэлгүүр.
   ...(["supplement", "suplement", "sapliment", "protein", "proteen", "nutrition", "sport hool", "sportiin hool", "nemelt tejeel", "bcaa", "kreatin", "creatine", "gainer"] as string[]).map((k): [string, Category] => [k, "shop"]),
 ];

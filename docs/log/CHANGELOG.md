@@ -16,6 +16,19 @@
 
 ---
 
+### 2026-12-20 — "Зугаа цэнгэл" ангилал, газар хадгалах, миний review-ууд
+- Хэн: Claude Code
+- Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн:
+  - Шинэ ангилал `leisure` "Зугаа цэнгэл" 🎳 (decision 0015): боулинг, биллиард, батут, escape/квест, тоглоомын төв, теннис (ширээний ч), авиралт, картинг, гольф, усан парк, hiking (OSM оргил, үзэх цэг; Overture recreational_trail). PC/интернет кафе "PC тоглоом" (`game`) хэвээр. Migration 010 одоо байгаа боулинг/биллиард/escape/аркадыг `game`-ээс шилжүүлнэ. Нүүр хуудсанд гол ангилалд орж, "Дэлгүүр" "Бусад" руу.
+  - Chat: lexicon (`zugaa`, `batut`, `tenis`, `hiking`, `kvest` г.м.), дэд төрөл (боулинг, биллиард, батут, теннис, escape, авиралт, hiking, картинг, гольф, тоглоомын төв), "тоглоомын төв" нь PC биш зугаа цэнгэл.
+  - Import: `import-osm.ts` нэмэлт tag (trampoline_park, water_park, theme_park, sport=tennis/climbing/karting/..., natural=peak, tourism=viewpoint), `kindOf`; `overture-rules.ts` нэрээр зугаа цэнгэл таних (`LEISURE_NAME`, `leisureKind`), e-sport/PC нэр `game`, аялал/ХХК хасна. `import-overture.ts`-д `LIST=1`, `DRY_RUN_CATEGORY=<ангилал>` (дүрэм шалгах). Sandbox dry run: Overture-оос 50 зугаа цэнгэлийн газар.
+  - Газар хадгалах: migration 011 `places.saved`; `PUT/DELETE /places/:id/save`, `GET /me/saved-places`, `GET /places/:id` дээр `saved`. Газрын хуудсанд "🔖 Хадгалах".
+  - Миний review: `GET /me/reviews` (нэргүй үлдээснийг ч эзэн нь харна). Профайлд "Миний review", "Хадгалсан газрууд" tab; газрын хуудаснаас "Профайл" руу буцна (`?from=me`).
+  - E2E: `leisure-saved.spec.ts` (2 тест), ангиллын тоо 16, "Дэлгүүр" "Бусад"-аас. 77 тест.
+- Яагаад: эзэмшигч 2026-12-20 "uldeesen review-iig harah bolomjtoi bolgoh save hiij boldog bolgoh togloomiin tuv gazruudiig nemeh zugaa tsengel -> maybe trampling, hiking bowling, billiard, tennis etc".
+- Rollback хийх арга: өмнөх commit руу буцаах; migration 010-ийг буцаахдаа `UPDATE places.places SET category='game' WHERE category='leisure' AND kind IN ('bowling_alley','escape_game','amusement_arcade','billiards')`, бусад leisure газрыг дахин import-оор; 011 хүснэгт үлдсэн ч хор хөнөөлгүй.
+
 ### 2026-12-20 — Chat-ын цэвэрхэн дизайн, хэсэгчилсэн хариу хадгалах, Community-ийн сонголт хадгалах
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`

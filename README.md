@@ -151,6 +151,8 @@ OSM-д байгаа газартай таарвал (нэр төстэй, 150 м
 ```bash
 docker compose exec api node dist/scripts/import-overture.js
 # зөвхөн тоог харах: docker compose exec -e DRY_RUN=1 api node dist/scripts/import-overture.js
+# нэг ангиллын газруудыг жагсаах: docker compose exec -e DRY_RUN=1 -e DRY_RUN_CATEGORY=leisure api node dist/scripts/import-overture.js
+# Overture-ийн ангилал бүрийн тоо: docker compose exec -e LIST=1 api node dist/scripts/import-overture.js
 ```
 
 Тохиргоо: `OVERTURE_RELEASE` (анхдагч хамгийн сүүлийнх), `OVERTURE_MIN_CONFIDENCE` (анхдагч 0.5).

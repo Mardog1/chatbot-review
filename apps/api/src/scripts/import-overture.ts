@@ -4,6 +4,8 @@
 //   OVERTURE_RELEASE=2026-12-16.0  (анхдагч: хамгийн сүүлийн release)
 //   OVERTURE_MIN_CONFIDENCE=0.5    (Overture-ийн итгэлцүүр, бага нь ихэвчлэн онлайн хуудас, буруу байршил)
 //   DRY_RUN=1                      (санд бичихгүй, тоог л хэвлэнэ)
+//   DRY_RUN=1 DRY_RUN_CATEGORY=leisure (тухайн ангиллын газруудыг жагсаана)
+//   LIST=1                         (Overture-ийн ангилал бүрийн тоо, жишээ нэр; санд бичихгүй)
 //   CLEANUP=preview | apply        (өмнөх import-оор тусдаа орсон давхардал, шүүлтэд орохгүй болсон газрыг
 //                                   preview: бүх өөрчлөлтийг transaction-д хийгээд буцаана, тоо/жишээг л хэвлэнэ;
 //                                   apply: review-гүй бол устгаж нэгтгэнэ. Эзэмшигчийн зөвшөөрлөөр л apply.)
@@ -149,6 +151,13 @@ async function main() {
   console.log(`Хүрээнд: ${raw.length}`);
 
   const kept = raw.filter((r) => keepRecord(r, MIN_CONF));
+  // LIST=1: Overture-ийн ангилал (basic_category) бүрийн тоо, жишээ нэр (шинэ ангилал нэмэхэд), санд бичихгүй.
+  if (process.env.LIST === "1") {
+    const by = new Map<string, string[]>();
+    for (const r of kept) by.set(r.basicCategory ?? "-", [...(by.get(r.basicCategory ?? "-") ?? []), r.name]);
+    for (const [k, v] of [...by].sort((a, b) => b[1].length - a[1].length)) console.log(`${k}\t${v.length}\t${v.slice(0, 4).join(" | ")}`);
+    return;
+  }
   const located = dropPiledPoints(kept);
   const categorized = located.map((r) => ({ ...r, category: overtureCategory(r) })).filter((r) => r.category);
   const unique = dedupeOverture(categorized);
@@ -159,6 +168,9 @@ async function main() {
     const byCat: Record<string, number> = {};
     for (const r of unique) byCat[r.category!] = (byCat[r.category!] ?? 0) + 1;
     console.log("DRY_RUN, ангиллаар:", byCat);
+    // DRY_RUN_CATEGORY=leisure: тухайн ангилалд орсон газрын нэр, kind-ийг жагсаана (дүрэм шалгахад).
+    const only = process.env.DRY_RUN_CATEGORY;
+    if (only) for (const r of unique.filter((x) => x.category === only)) console.log(`  ${r.name}\t${overtureKind(r) ?? "-"}\t${r.basicCategory ?? "-"}`);
     return;
   }
 

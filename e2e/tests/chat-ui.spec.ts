@@ -174,7 +174,7 @@ test("харанхуй горим: ангиллын tile-ууд бараан, т
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.getByTestId("more-categories").click();
   const tiles = page.getByTestId("category-tiles").locator("button.cat-tile");
-  await expect(tiles).toHaveCount(15);
+  await expect(tiles).toHaveCount(16);
   const info = await tiles.evaluateAll((els) =>
     els.map((el) => {
       const cs = getComputedStyle(el);

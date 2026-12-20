@@ -65,7 +65,24 @@ export async function placesRoutes(
     const reviews = await opts.reviews.feed({ placeId: id, viewer: req.accountId, limit: 20 });
     // Газрын мэдээлэл аль нээлттэй эх сурвалжаас ирснийг лицензийн дагуу дурдана (decision 0013).
     const sources = [...new Set((await opts.places.sources(id)).map((s) => s.source))];
-    return { place: { ...withRating, sources }, reviews };
+    const saved = req.accountId ? await opts.places.isSaved(req.accountId, id) : false;
+    return { place: { ...withRating, sources, saved }, reviews };
+  });
+
+  // Газар хадгалах / хадгалснаа болих (эзэмшигчийн хүсэлт 2026-12-20).
+  app.put("/places/:id/save", { preHandler: app.requireAuth }, async (req, reply) => {
+    const { id } = Id.parse(req.params);
+    if (!(await opts.places.get(id))) return reply.code(404).send({ error: "not_found" });
+    await opts.places.setSaved(req.accountId!, id, true);
+    return { saved: true };
+  });
+  app.delete("/places/:id/save", { preHandler: app.requireAuth }, async (req) => {
+    const { id } = Id.parse(req.params);
+    await opts.places.setSaved(req.accountId!, id, false);
+    return { saved: false };
+  });
+  app.get("/me/saved-places", { preHandler: app.requireAuth }, async (req) => {
+    return { items: await withStats(await opts.places.savedList(req.accountId!)) };
   });
 
   // Зөвхөн E2E тестэд: E2E_SEED=true үед л бүртгэгдэнэ (production-д хэзээ ч асаахгүй).

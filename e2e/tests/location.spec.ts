@@ -19,6 +19,8 @@ test("community: 'Миний ойролцоо' дарахад байршил а�
   await context.grantPermissions(["geolocation"]);
   await page.getByRole("button", { name: "📍 Миний ойролцоо" }).click();
   await expect(page.getByTestId("location-chip")).toHaveAttribute("data-source", "gps");
+  // "Дэлгүүр" 2026-12-20-оос "Бусад" дотор (гол ангилалд "Зугаа цэнгэл" орсон).
+  await page.getByTestId("more-categories").click();
   await page.getByRole("button", { name: "Дэлгүүр" }).click();
   await expect(page.getByTestId("place-card").first()).toContainText(name);
   await expect(page.getByTestId("place-card").first()).toContainText(" м");

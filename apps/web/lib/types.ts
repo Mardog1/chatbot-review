@@ -20,6 +20,8 @@ export interface Place {
   website?: string | null;
   /** Мэдээллийн эх сурвалж: "osm", "overture" (газрын хуудсанд). */
   sources?: string[];
+  /** Нэвтэрсэн хэрэглэгч хадгалсан эсэх (газрын хуудсанд). */
+  saved?: boolean;
 }
 export interface Review {
   id: string;

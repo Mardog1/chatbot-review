@@ -1,7 +1,7 @@
 import type { Db } from "../../db.js";
 import { distanceM, MERGE_RADIUS_M, sameName, shouldMerge } from "./merge.js";
 
-export const CATEGORIES = ["food", "cafe", "fuel", "beauty", "cinema", "shop", "pharmacy", "gym", "bar", "health", "auto", "bank", "service", "game", "karaoke"] as const;
+export const CATEGORIES = ["food", "cafe", "fuel", "beauty", "cinema", "shop", "pharmacy", "gym", "bar", "health", "auto", "bank", "service", "game", "karaoke", "leisure"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export interface Place {
@@ -222,6 +222,25 @@ export function createPlacesService(db: Db) {
     async get(id: string): Promise<Place | null> {
       const r = await db.query<Row>("SELECT id, name, category, lat, lng, address, attribution, opening_hours, phone, website FROM places.places WHERE id = $1", [id]);
       return r.rows[0] ? toPlace(r.rows[0]) : null;
+    },
+
+    /** Хэрэглэгчийн хадгалсан газрууд (places.saved, зөвхөн эзэндээ). */
+    async isSaved(accountId: string, placeId: string): Promise<boolean> {
+      const r = await db.query("SELECT 1 FROM places.saved WHERE account_id = $1 AND place_id = $2", [accountId, placeId]);
+      return !!r.rowCount;
+    },
+    async setSaved(accountId: string, placeId: string, on: boolean): Promise<void> {
+      if (on) await db.query("INSERT INTO places.saved (account_id, place_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", [accountId, placeId]);
+      else await db.query("DELETE FROM places.saved WHERE account_id = $1 AND place_id = $2", [accountId, placeId]);
+    },
+    async savedList(accountId: string, limit = 100): Promise<Place[]> {
+      const r = await db.query<Row>(
+        `SELECT p.id, p.name, p.category, p.lat, p.lng, p.address, p.attribution, p.opening_hours
+         FROM places.saved s JOIN places.places p ON p.id = s.place_id
+         WHERE s.account_id = $1 ORDER BY s.created_at DESC LIMIT $2`,
+        [accountId, limit],
+      );
+      return r.rows.map(toPlace);
     },
 
     async getMany(ids: string[]): Promise<Map<string, Place>> {

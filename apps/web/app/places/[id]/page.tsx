@@ -23,11 +23,26 @@ export default function PlacePage() {
   const [data, setData] = useState<{ place: Place; reviews: Review[] } | null>(null);
   const [missing, setMissing] = useState(false);
   const [sheet, setSheet] = useState(false);
-  // Chat-аас ирсэн бол chat руу буцна (chat-ын түүх хадгалагдсан тул тасрахгүй).
-  const [fromChat, setFromChat] = useState(false);
+  // Chat-аас ирсэн бол chat руу, профайлаас (хадгалсан, миний review) бол профайл руу буцна.
+  const [from, setFrom] = useState<string | null>(null);
   useEffect(() => {
-    setFromChat(new URLSearchParams(window.location.search).get("from") === "chat");
+    setFrom(new URLSearchParams(window.location.search).get("from"));
   }, []);
+  const fromChat = from === "chat";
+  const [saving, setSaving] = useState(false);
+  const toggleSave = async () => {
+    if (!data) return;
+    if (!me) return router.push(`/login?next=/places/${id}`);
+    const on = !data.place.saved;
+    setSaving(true);
+    try {
+      await api(`/places/${id}/save`, { method: on ? "PUT" : "DELETE", token });
+      setData((d) => (d ? { ...d, place: { ...d.place, saved: on } } : d));
+    } catch {
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const load = useCallback(() => {
     api<{ place: Place; reviews: Review[] }>(`/places/${id}`, { token })
@@ -43,11 +58,11 @@ export default function PlacePage() {
   return (
     <Shell>
       <Link
-        href={fromChat ? "/chat" : "/"}
+        href={fromChat ? "/chat" : from === "me" ? "/me" : "/"}
         data-testid="back-link"
         className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-zinc-500 hover:text-brand"
       >
-        <BackIcon width={16} height={16} /> {fromChat ? "Chat руу буцах" : "Community"}
+        <BackIcon width={16} height={16} /> {fromChat ? "Chat руу буцах" : from === "me" ? "Профайл" : "Community"}
       </Link>
       {missing && <p className="card mt-4 p-6 text-center text-zinc-500">Газар олдсонгүй.</p>}
       {data && meta && (
@@ -80,12 +95,22 @@ export default function PlacePage() {
               <MapLinks lat={data.place.lat} lng={data.place.lng} />
               <PlaceMap places={[data.place]} height={220} zoom={16} />
             </div>
-            <div className="px-5 pb-5">
+            <div className="flex gap-2 px-5 pb-5">
               <button
                 onClick={() => (me ? setSheet(true) : router.push(`/login?next=/places/${id}${fromChat ? "%3Ffrom%3Dchat" : ""}`))}
-                className="w-full rounded-2xl bg-brand-gradient py-3.5 font-bold text-white shadow-lg shadow-teal-700/25 transition hover:brightness-110"
+                className="flex-1 rounded-2xl bg-brand-gradient py-3.5 font-bold text-white shadow-lg shadow-teal-700/25 transition hover:brightness-110"
               >
                 Review үлдээх
+              </button>
+              <button
+                type="button"
+                data-testid="save-place"
+                onClick={toggleSave}
+                disabled={saving}
+                aria-pressed={!!data.place.saved}
+                className={`rounded-2xl border px-4 py-3.5 text-sm font-bold transition disabled:opacity-50 ${data.place.saved ? "border-brand bg-teal-50 text-brand" : "border-zinc-200 bg-white text-zinc-700 hover:text-brand"}`}
+              >
+                {data.place.saved ? "🔖 Хадгалсан" : "🔖 Хадгалах"}
               </button>
             </div>
           </section>

@@ -108,7 +108,8 @@ export const MERGE_RADIUS_M = 150;
  */
 const COMPATIBLE: string[][] = [
   ["food", "cafe", "bar", "karaoke"],
-  ["bar", "karaoke", "game"],
+  ["bar", "karaoke", "game", "leisure"],
+  ["gym", "leisure"],
   ["health", "pharmacy"],
   ["gym", "beauty"],
   ["auto", "service"],

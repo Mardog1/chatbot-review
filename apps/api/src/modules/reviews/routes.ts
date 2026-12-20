@@ -3,7 +3,7 @@ import { z } from "zod";
 import { hasProfanity } from "../../lexicon/profanity.js";
 import type { CatalogService } from "../catalog/service.js";
 import type { PlacesService } from "../places/service.js";
-import { type ReviewsService } from "./service.js";
+import { type Review, type ReviewsService } from "./service.js";
 
 const CreateBody = z.object({
   // Газар эсвэл бараа: аль нэгийг нь заавал.
@@ -37,23 +37,32 @@ export async function reviewsRoutes(app: FastifyInstance, opts: { reviews: Revie
     return reply.code(201).send(review);
   });
 
-  // Community урсгал: нэвтрэхгүйгээр үзнэ. Нэвтэрсэн бол "voted" талбар зөв гарна.
-  app.get("/community/feed", { preHandler: app.optionalAuth }, async (req) => {
-    const q = FeedQuery.parse(req.query);
-    const reviews = await opts.reviews.feed({ viewer: req.accountId, before: q.before, limit: 20 });
+  // Review-д газар/барааны товч мэдээлэл нэмнэ.
+  const withTargets = async (reviews: Review[]) => {
     const ids = (t: "place" | "product") => [...new Set(reviews.filter((r) => r.targetType === t).map((r) => r.placeId))];
     const [places, products] = await Promise.all([opts.places.getMany(ids("place")), opts.catalog.getMany(ids("product"))]);
-    return {
-      items: reviews.map((r) => {
+    return reviews.map((r) => {
         if (r.targetType === "product") {
           const p = products.get(r.placeId);
           return { ...r, place: null, product: p ? { id: p.id, name: p.name, brand: p.brand, category: p.category } : null };
         }
         const p = places.get(r.placeId);
         return { ...r, place: p ? { id: p.id, name: p.name, category: p.category } : null, product: null };
-      }),
-      next: reviews.length === 20 ? reviews[reviews.length - 1]!.id : null,
-    };
+      });
+  };
+
+  // Community урсгал: нэвтрэхгүйгээр үзнэ. Нэвтэрсэн бол "voted" талбар зөв гарна.
+  app.get("/community/feed", { preHandler: app.optionalAuth }, async (req) => {
+    const q = FeedQuery.parse(req.query);
+    const reviews = await opts.reviews.feed({ viewer: req.accountId, before: q.before, limit: 20 });
+    return { items: await withTargets(reviews), next: reviews.length === 20 ? reviews[reviews.length - 1]!.id : null };
+  });
+
+  // Миний үлдээсэн review-ууд (нэргүй үлдээснийг ч эзэн нь харна; эзэмшигчийн хүсэлт 2026-12-20).
+  app.get("/me/reviews", { preHandler: app.requireAuth }, async (req) => {
+    const q = FeedQuery.parse(req.query);
+    const reviews = await opts.reviews.feed({ viewer: req.accountId, author: req.accountId, before: q.before, limit: 20 });
+    return { items: await withTargets(reviews), next: reviews.length === 20 ? reviews[reviews.length - 1]!.id : null };
   });
 
   app.post("/reviews/:id/vote", { preHandler: app.requireAuth }, async (req) => {

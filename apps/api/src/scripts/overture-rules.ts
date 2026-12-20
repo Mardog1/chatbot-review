@@ -2,7 +2,7 @@
 // Overture Places нь ихэнхдээ Meta (Facebook хуудас)-аас, мөн Microsoft, Foursquare, AllThePlaces-аас бүрддэг.
 import type { Category } from "../modules/places/service.js";
 import { sameName } from "../modules/places/merge.js";
-import { BEAUTY_NAME, isKaraokeName } from "./name-rules.js";
+import { BEAUTY_NAME, isKaraokeName, LEISURE_NAME, leisureKind, PC_GAME_NAME } from "./name-rules.js";
 
 export interface OvertureRecord {
   id: string;
@@ -66,7 +66,12 @@ const MAP: Record<string, Category> = {
   bank_or_credit_union: "bank",
   atm: "bank",
   gaming_venue: "game",
-  arcade: "game",
+  arcade: "leisure",
+  amusement_park: "leisure",
+  amusement_attraction: "leisure",
+  playground: "leisure",
+  golf_course: "leisure",
+  recreational_trail_or_path: "leisure",
   laundry_service: "service",
   printing_service: "service",
   shipping_or_delivery_service: "service",
@@ -82,6 +87,8 @@ const OSM_KIND: Record<string, string> = {
   swimming_pool: "swimming_pool",
   dance_club: "nightclub",
   gaming_venue: "internet_cafe",
+  arcade: "amusement_arcade",
+  recreational_trail_or_path: "hiking",
   electronics_store: "electronics",
   convenience_store: "convenience",
   food_and_beverage_store: "supermarket",
@@ -93,7 +100,11 @@ const OSM_KIND: Record<string, string> = {
 
 /** places.kind: OSM-той ижил утга, эсвэл Overture basic_category. */
 export const overtureKind = (r: Pick<OvertureRecord, "name" | "basicCategory">): string | null =>
-  isKaraokeName(r.name) ? "karaoke_box" : r.basicCategory ? (OSM_KIND[r.basicCategory] ?? r.basicCategory) : null;
+  isKaraokeName(r.name)
+    ? "karaoke_box"
+    : r.basicCategory === "gaming_venue" && !PC_GAME_NAME.test(r.name)
+      ? (leisureKind(r.name) ?? "escape_game") // "Quest lab", "Onis Room"
+      : (leisureKind(r.name) ?? (r.basicCategory ? (OSM_KIND[r.basicCategory] ?? r.basicCategory) : null));
 
 /** Дэлгүүр: shopping/* (машины худалдаа, бөөний худалдаанаас бусад). */
 const SHOP_EXCLUDE = new Set(["vehicle_dealer", "auto_dealer"]);
@@ -119,8 +130,17 @@ const OPTICAL = /optic|оптик|нүдний шил/i;
 const NOT_CINEMA = /mall|production|uildver|үйлдвэр|studio|студи/i;
 const LAUNDRY = /laundry|хими цэвэрлэгээ|угаалгын газар/i;
 
+/** Нэрээр нь зугаа цэнгэл гэж үзэж болох Overture ангиллууд (спорт, урлаг, цэцэрлэгт хүрээлэн). */
+const LEISURE_SOURCES = new Set([
+  "sport_or_fitness_facility", "sport_league", "sport_court", "stadium_arena", "sports_and_recreation", "sport_or_recreation_club",
+  "arts_and_entertainment", "park", "gaming_venue", "bar", "lounge", "nightlife_venue",
+]);
+
 export function overtureCategory(r: Pick<OvertureRecord, "name" | "basicCategory" | "hierarchy">): Category | null {
   if (isKaraokeName(r.name)) return "karaoke";
+  // Зугаа цэнгэл: "Golden Wiraka Billiards Club", "789 Pool Billiard", "Quest lab", "HAPPY LAND Playground".
+  if (r.basicCategory === "gaming_venue" || (LEISURE_SOURCES.has(r.basicCategory ?? "") && /game cent/i.test(r.name))) return PC_GAME_NAME.test(r.name) ? "game" : "leisure";
+  if (LEISURE_SOURCES.has(r.basicCategory ?? "") && LEISURE_NAME.test(r.name) && !EDUCATION.test(r.name) && !PC_GAME_NAME.test(r.name)) return "leisure";
   const top = r.hierarchy[0];
   let c: Category | null = (r.basicCategory && MAP[r.basicCategory]) || null;
   if (!c && top === "shopping" && !SHOP_EXCLUDE.has(r.basicCategory ?? "") && !r.hierarchy.includes("vehicle_dealer")) c = "shop";
@@ -143,6 +163,9 @@ export function overtureCategory(r: Pick<OvertureRecord, "name" | "basicCategory
     return "health";
   // Салбар биш байгууллага, оффис: банкны ангилалд "World Bank", "Khan Tower"; кино театрт "Mongol Kino Uildver", "KAIDU MALL".
   if (c === "bank" && NOT_BRANCH.test(r.name)) return null;
+  // "Nadeshiko Travel Service LLC" amusement_park гэж; "EcoCamp Аяллын дэлгүүр" hiking зам гэж (dry run 2026-12-20).
+  if (c === "leisure" && /travel|tour|аялал жуулчлал|llc|ххк/i.test(r.name)) return null;
+  if (c === "leisure" && STORE.test(r.name)) return "shop";
   if (c === "cinema" && NOT_CINEMA.test(r.name)) return null;
   if ((c === "bar" || c === "gym") && STORE.test(r.name) && !NOT_STORE.test(r.name)) return "shop";
   if (LAUNDRY.test(r.name)) return "service";

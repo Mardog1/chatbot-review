@@ -104,9 +104,13 @@ export function createReviewsService(db: Db, deps: { displayName: (accountId: st
     },
 
     /** Шинэ review-ийн урсгал (cursor = сүүлийн review-ийн id). */
-    async feed(opts: { viewer?: string; before?: string; limit?: number; placeId?: string }): Promise<Review[]> {
+    async feed(opts: { viewer?: string; before?: string; limit?: number; placeId?: string; author?: string }): Promise<Review[]> {
       const params: unknown[] = [opts.viewer ?? "", Math.min(opts.limit ?? 20, 50)];
       const conds: string[] = [];
+      if (opts.author) {
+        params.push(opts.author);
+        conds.push(`r.account_id = $${params.length}`);
+      }
       if (opts.placeId) {
         params.push(opts.placeId);
         conds.push(`r.place_id = $${params.length}`);

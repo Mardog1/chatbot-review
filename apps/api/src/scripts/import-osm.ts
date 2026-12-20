@@ -7,7 +7,7 @@ import { createDb, migrate } from "../db.js";
 import { createAreasService } from "../modules/places/areas.js";
 import { createPlacesService, type Category } from "../modules/places/service.js";
 import { join } from "node:path";
-import { BEAUTY_NAME, isKaraokeName } from "./name-rules.js";
+import { BEAUTY_NAME, isKaraokeName, leisureKind } from "./name-rules.js";
 
 const OVERPASS = process.env.OVERPASS_URL ?? "https://overpass-api.de/api/interpreter";
 // Улаанбаатарын ойролцоох хүрээ (south, west, north, east).
@@ -23,7 +23,11 @@ const QUERY = `[out:json][timeout:120];
   nwr["shop"~"^(hairdresser|massage|car_repair|car_parts|tyres|laundry|dry_cleaning|tailor|shoe_repair|copyshop|photo|optician|mobile_phone|computer|electronics|nutrition_supplements)$"]["name"](${BBOX});
   nwr["craft"~"^(shoemaker|tailor|key_cutter|photographer)$"]["name"](${BBOX});
   nwr["amenity"~"^(internet_cafe|karaoke_box)$"]["name"](${BBOX});
-  nwr["leisure"~"^(amusement_arcade|bowling_alley|escape_game|adult_gaming_centre)$"]["name"](${BBOX});
+  nwr["leisure"~"^(amusement_arcade|bowling_alley|escape_game|adult_gaming_centre|trampoline_park|water_park|miniature_golf|golf_course|playground)$"]["name"](${BBOX});
+  nwr["tourism"="theme_park"]["name"](${BBOX});
+  nwr["sport"~"^(tennis|table_tennis|climbing|billiards|bowling|10pin|karting|paintball|laser_tag|trampoline)$"]["name"](${BBOX});
+  node["natural"="peak"]["name"](${BBOX});
+  node["tourism"="viewpoint"]["name"](${BBOX});
   nwr["name"~"(karaoke|караоке|Караоке|Karaoke|KARAOKE)"](${BBOX});
 );
 out center tags;`;
@@ -76,6 +80,22 @@ interface El {
 /** Нэрээр нь тодорхой: караоке нь OSM-д ихэвчлэн bar/nightclub гэж бүртгэгдсэн. */
 const isKaraoke = (t: Record<string, string>) => isKaraokeName(`${t.name ?? ""} ${t["name:mn"] ?? ""}`);
 
+const LEISURE_TAGS = new Set(["amusement_arcade", "bowling_alley", "escape_game", "trampoline_park", "water_park", "miniature_golf", "golf_course", "playground"]);
+const LEISURE_SPORTS = new Set(["tennis", "table_tennis", "climbing", "billiards", "bowling", "10pin", "karting", "paintball", "laser_tag", "trampoline"]);
+
+/** places.kind: chat-ын дэд төрөлд (SUBTYPES) ашиглана. */
+function kindOf(t: Record<string, string>): string | null {
+  if (isKaraoke(t)) return "karaoke_box";
+  if (t.natural === "peak" || t.tourism === "viewpoint") return "hiking";
+  if (t.sport === "billiards") return "billiards";
+  if (t.sport === "tennis" || t.sport === "table_tennis") return "tennis";
+  if (t.sport === "climbing") return "climbing";
+  if (t.sport === "karting") return "karting";
+  if (t.sport === "trampoline") return "trampoline_park";
+  if (t.sport === "bowling" || t.sport === "10pin") return "bowling_alley";
+  return t.amenity ?? t.shop ?? t.leisure ?? t.tourism ?? t.craft ?? leisureKind(t.name ?? "") ?? null;
+}
+
 function categoryOf(t: Record<string, string>): Category | null {
   const c = categoryOfTags(t);
   if ((c === "pharmacy" || c === "shop" || c === "food") && BEAUTY_NAME.test(t.name ?? "")) return "beauty";
@@ -84,9 +104,10 @@ function categoryOf(t: Record<string, string>): Category | null {
 
 function categoryOfTags(t: Record<string, string>): Category | null {
   if (isKaraoke(t) || t.amenity === "karaoke_box") return "karaoke";
-  if (t.amenity === "internet_cafe") return "game";
-  if (["amusement_arcade", "bowling_alley", "escape_game", "adult_gaming_centre"].includes(t.leisure ?? "")) return "game";
-  if (t.sport === "billiards" || t.sport === "bowling") return "game";
+  if (t.amenity === "internet_cafe" || t.leisure === "adult_gaming_centre") return "game";
+  // Зугаа цэнгэл (эзэмшигч 2026-12-20): боулинг, биллиард, батут, теннис, авиралт, картинг, тоглоомын төв, hiking (оргил, үзэх цэг).
+  if (LEISURE_TAGS.has(t.leisure ?? "") || t.tourism === "theme_park" || LEISURE_SPORTS.has(t.sport ?? "")) return "leisure";
+  if (t.natural === "peak" || t.tourism === "viewpoint") return "leisure";
   switch (t.amenity) {
     case "restaurant":
     case "fast_food":
@@ -197,7 +218,7 @@ async function main() {
       lng,
       address: addressOf(t),
       attribution: "© OpenStreetMap contributors (ODbL)",
-      kind: isKaraoke(t) ? "karaoke_box" : t.sport === "billiards" ? "billiards" : (t.amenity ?? t.shop ?? t.leisure ?? t.craft ?? null),
+      kind: kindOf(t),
       openingHours: t.opening_hours ?? null,
       phone: t.phone ?? t["contact:phone"] ?? null,
       website: t.website ?? t["contact:website"] ?? null,
