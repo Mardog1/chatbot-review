@@ -27,7 +27,8 @@ test("газрын хуудас: товчгүйгээр шууд од дарж r
   await expect(mine).toContainText("Баярлалаа");
   await expect(mine).toContainText("Тоног төхөөрөмж сайн");
   await expect(form).toHaveCount(0);
-  await expect(page.getByTestId("review").filter({ hasText: "Тоног төхөөрөмж сайн" })).toHaveCount(1);
+  // Өөрийн review жагсаалтад давхар гарахгүй.
+  await expect(page.getByTestId("review")).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByTestId("my-review")).toContainText("Таны review");
@@ -39,6 +40,12 @@ test("газрын хуудас: товчгүйгээр шууд од дарж r
   await form.getByRole("button", { name: "Хадгалах" }).click();
   await expect(page.getByTestId("my-review")).toContainText("шинэчлэгдлээ");
   await expect(page.getByTestId("my-review")).toContainText("Дараалал их болсон");
-  await expect(page.getByTestId("review")).toHaveCount(1);
-  await expect(page.getByTestId("review")).toContainText("Дараалал их болсон");
+  await expect(page.getByTestId("review")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Review (1)" })).toBeVisible();
+
+  // Нэргүй болгож засвал зөвшөөрлийг дахин тэмдэглэнэ.
+  await page.getByTestId("review-edit").click();
+  await form.getByText("Нэргүйгээр нийтлэх").click();
+  await expect(form.getByLabel("Ойлголоо, зөвшөөрч байна")).not.toBeChecked();
+  await expect(form.getByRole("button", { name: "Хадгалах" })).toBeDisabled();
 });

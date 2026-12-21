@@ -41,7 +41,8 @@ type Part =
   | { kind: "ask" }
   | { kind: "products"; items: Product[] }
   | { kind: "product_review"; category?: ProductCategory | null }
-  | { kind: "confirm"; label: string; done?: boolean };
+  | { kind: "confirm"; label: string; done?: boolean }
+  | { kind: "emergency"; number: string };
 
 type ChatEvent =
   | { t: "meta"; source: string; reason?: string }
@@ -50,6 +51,7 @@ type ChatEvent =
   | { t: "review_ask" }
   | { t: "location_set"; lat: number; lng: number; label: string }
   | { t: "location_choices"; items: Choice[] }
+  | { t: "emergency"; number: string }
   | { t: "location_ask" }
   | { t: "products"; items: Product[] }
   | { t: "product_review"; category?: ProductCategory | null }
@@ -434,6 +436,7 @@ export default function ChatPage() {
         whereLabel = e.label;
       }
       else if (e.t === "location_choices") update((m) => ({ ...m, pending: false, parts: [...(m.parts ?? []), { kind: "choices", items: e.items }] }));
+      else if (e.t === "emergency") update((m) => ({ ...m, pending: false, parts: [...(m.parts ?? []), { kind: "emergency", number: e.number }] }));
       else if (e.t === "location_ask") update((m) => ({ ...m, pending: false, parts: [...(m.parts ?? []), { kind: "ask" }] }));
       else if (e.t === "products") update((m) => ({ ...m, pending: false, parts: [...(m.parts ?? []), { kind: "products", items: e.items }] }));
       else if (e.t === "product_review")
@@ -664,6 +667,16 @@ export default function ChatPage() {
                         <ProductCard key={p.id} product={p} from="chat" onReview={() => setProductReview({ product: p })} />
                       ))}
                     </div>
+                  ) : part.kind === "emergency" ? (
+                    <div key={i} className="pl-10">
+                      <a
+                        href={`tel:${part.number}`}
+                        data-testid="emergency-call"
+                        className="inline-flex items-center gap-2 rounded-full bg-red-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-red-700"
+                      >
+                        📞 {part.number} руу залгах
+                      </a>
+                    </div>
                   ) : part.kind === "product_review" ? (
                     <div key={i} className="pl-10">
                       <button
@@ -746,7 +759,7 @@ export default function ChatPage() {
                 key={c}
                 type="button"
                 data-testid="suggestion"
-                onClick={() => send(chipText(c))}
+                onClick={() => (c.startsWith("🚑") ? (window.location.href = "tel:103") : send(chipText(c)))}
                 className="app-card shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:text-brand"
               >
                 {c}

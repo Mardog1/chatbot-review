@@ -78,7 +78,9 @@ test("chat: ойрхон шатахуун → санал → нэргүй review
   await page.goto("/");
   await page.getByTestId("review").filter({ hasText: body }).getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
-  await expect(page.getByTestId("review").filter({ hasText: body })).toBeVisible();
+  // Өөрийн review жагсаалтад давхардахгүй, "Таны review" хэсэгт харагдана
+  await expect(page.getByTestId("my-review")).toContainText(body);
+  await expect(page.getByTestId("review").filter({ hasText: body })).toHaveCount(0);
 });
 
 test("community: нэвтэрсэн хэрэглэгч upvote хийж, буцаана", async ({ page }) => {

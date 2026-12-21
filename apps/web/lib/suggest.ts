@@ -108,25 +108,49 @@ export function placeholder(tick: number): string {
   return list[tick % list.length]!;
 }
 
-/** Бичиж байх үед: бичсэн үгэнд таарах саналууд (кирилл, латин). */
+/** Утга агуулаагүй түгээмэл үгс ("би", "хаана", "байна"): санал сонгоход тооцохгүй.
+ *  Өмнө нь сүүлийн үг "haana" байхад "Үдийн хоол хаана идэх", "Хими цэвэрлэгээ хаана" гарч байсан (эзэмшигч 2026-12-21). */
+const STOP = new Set(["bi", "ta", "bid", "haana", "hana", "haa", "bain", "baina", "baigaa", "bna", "oir", "oirhon", "oirhn", "yamar", "ve", "be", "gazar", "gazr", "sain", "hamgiin", "ene", "ter", "nadad", "nad", "hereg", "heregtei", "uu", "yu", "yuu", "ali", "bol", "ch", "l", "geh", "med", "medeh", "hus", "huseh", "sanal", "bolgo"]);
+
+/** Яаралтай тусламж (api `lexicon/emergency.ts`-тэй ижил санаа): эхлээд 103, дараа нь эмнэлэг. */
+const URGENT = ["tsus", "gemt", "osol", "ambulans", "ambulance", "yaraltai", "yaaraltai", "uhaangui", "hordson", "hordlog", "tulegd", "hugarsan", "amisgaa", "amisgal", "103"];
+const NOT_URGENT = ["shinjilg", "daralt", "donor"];
+export function isUrgent(input: string): boolean {
+  const ws = skeleton(input).split(" ");
+  if (ws.some((w) => NOT_URGENT.some((k) => w.startsWith(k)))) return false;
+  return ws.some((w) => URGENT.some((k) => w.startsWith(k)) || (w.length >= 4 && URGENT.some((k) => k.length >= 4 && k.startsWith(w))));
+}
+export const URGENT_CHIPS = ["🚑 103 руу залгах", "🏥 Хамгийн ойрхон эмнэлэг", "💊 Ойрхон эмийн сан"];
+
+/** Бичиж байх үед: бичсэн үгэнд таарах саналууд (кирилл, латин). Бүх утгатай үгийг тооцно, зөвхөн сүүлийнхийг биш. */
 export function completeChips(input: string, h = new Date().getHours()): string[] {
   const s = skeleton(input);
   if (s.length < 2) return [];
-  const ws = s.split(" ");
-  const last = ws[ws.length - 1]!;
+  if (isUrgent(input)) return URGENT_CHIPS;
+  const content = s.split(" ").filter((w) => w.length >= 2 && !STOP.has(w));
+  if (!content.length) return [];
   const scored = POOL.map((sug) => {
     const sk = skeleton(sug.text);
+    const skWords = sk.split(" ");
     let score = 0;
     if (sk.startsWith(s)) score += 5;
-    else if (sk.includes(s)) score += 4;
-    if (last.length >= 2 && sug.keys.some((k) => k.startsWith(last) || (last.length >= 3 && last.startsWith(k)))) score += 3;
-    if (last.length >= 2 && sk.split(" ").some((w) => w.startsWith(last))) score += 2;
+    else if (s.length >= 4 && sk.includes(s)) score += 4;
+    for (const w of content) {
+      if (sug.keys.some((k) => k.startsWith(w) || (w.length >= 3 && k.length >= 2 && w.startsWith(k)))) score += 3;
+      else if (skWords.some((x) => !STOP.has(x) && x.startsWith(w))) score += 2;
+    }
     if (score && inHours(sug, h) && sug.hours) score += 1;
     return { sug, score };
   })
-    .filter((x) => x.score >= 2)
+    .filter((x) => x.score >= 3)
     .sort((a, b) => b.score - a.score);
-  return scored.slice(0, 4).map((x) => withEmoji(x.sug));
+  // Нэг ангиллаас хоёроос илүүг гаргахгүй (олон төрлийн санал).
+  const out: Sug[] = [];
+  for (const x of scored) {
+    if (out.length >= 4) break;
+    if (out.filter((o) => o.cat === x.sug.cat).length < 2) out.push(x.sug);
+  }
+  return out.map(withEmoji);
 }
 
 function catOf(text: string): Cat | null {

@@ -4,6 +4,7 @@ import type { FastifyInstance } from "fastify";
 import type { Redis } from "ioredis";
 import { z } from "zod";
 import { words } from "../../lexicon/normalize.js";
+import { EMERGENCY_NUMBER, isEmergency } from "../../lexicon/emergency.js";
 import type { Assistant } from "./assistant.js";
 import { gate, MAX_MESSAGE_CHARS } from "./gate.js";
 import { handleLocation, TYPE_LOCATION_HINT } from "./location.js";
@@ -84,6 +85,19 @@ export async function chatRoutes(app: FastifyInstance, opts: Opts) {
           if (e.t === "meta") source = e.source;
           emit(e);
         };
+        // Яаралтай тусламж: Claude, бусад дүрмээс өмнө. Эхлээд 103, дараа нь ойрхон эмнэлэг (эзэмшигч 2026-12-21).
+        if (isEmergency(last.content)) {
+          source = "rules";
+          emit({ t: "meta", source: "rules", reason: "emergency" });
+          emit({ t: "text", v: `🚑 Яаралтай тусламж хэрэгтэй бол ${EMERGENCY_NUMBER} руу шууд залгаарай (түргэн тусламж, үнэгүй). Амь насанд аюултай бол хүлээлгүй залгана уу.` });
+          emit({ t: "emergency", number: EMERGENCY_NUMBER });
+          const items = await opts.search({ location, category: "health", sort: "distance", limit: 3 });
+          if (items.length) {
+            emit({ t: "text", v: "Хамгийн ойрхон эмнэлэг:" });
+            emit({ t: "places", items });
+          }
+          return;
+        }
         // Бараа бүтээгдэхүүн: байршил, газрын дүрмийг алгасна ("гоо сайхны бараа" ≠ гоо сайхны дэлгүүр).
         const product = detectProductIntent(last.content);
         // Зөвхөн ангиллын нэр дамжина; chat-ын текст хадгалагдахгүй (decision 0007, 0017).

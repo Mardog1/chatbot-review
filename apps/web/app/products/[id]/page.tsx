@@ -61,7 +61,8 @@ export default function ProductPage() {
           <div className="mt-3 space-y-3">
             <ReviewSheet inline existing={data.myReview ?? null} product={data.product} onDone={load} onNeedLogin={() => router.push(`/login?next=/products/${id}`)} />
             {data.reviews.length === 0 && <p className="p-2 text-center text-sm text-zinc-500">Одоохондоо review алга. Анхных нь болоорой!</p>}
-            {data.reviews.map((r) => (
+            {/* Өөрийн review дээд талд "Таны review" хэсэгт байгаа тул жагсаалтад давхар харуулахгүй. */}
+            {data.reviews.filter((r) => !r.mine).map((r) => (
               <ReviewItem key={r.id} review={r} showPlace={false} />
             ))}
           </div>

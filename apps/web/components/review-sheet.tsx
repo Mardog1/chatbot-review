@@ -255,7 +255,11 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone, inlin
           <span className="flex items-center gap-2 text-sm font-semibold">
             <MaskIcon className="text-zinc-500" /> Нэргүйгээр нийтлэх
           </span>
-          <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} className="peer sr-only" />
+          <input type="checkbox" checked={anonymous} onChange={(e) => {
+            setAnonymous(e.target.checked);
+            // Засахдаа нэр харагдах эсэхийг өөрчилбөл зөвшөөрлийг дахин өөрөө тэмдэглэнэ.
+            if (editing) setConsent(false);
+          }} className="peer sr-only" />
           <span className="relative h-6 w-11 rounded-full bg-zinc-300 transition peer-checked:bg-brand after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5" />
         </label>
 

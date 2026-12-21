@@ -24,6 +24,7 @@ export type ChatEvent =
   | { t: "location_ask" }
   | { t: "products"; items: ProductSuggestion[] }
   | { t: "product_review"; category?: ProductCategory | null }
+  | { t: "emergency"; number: string }
   | { t: "error"; code: string }
   | { t: "done" };
 
