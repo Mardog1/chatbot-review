@@ -1,25 +1,8 @@
 import type { Db } from "../../db.js";
+import { CATEGORIES, type Category } from "../../lexicon/intents.js";
 import { distanceM, MERGE_RADIUS_M, sameName, shouldMerge } from "./merge.js";
 
-export const CATEGORIES = [
-  "food",
-  "cafe",
-  "fuel",
-  "beauty",
-  "cinema",
-  "shop",
-  "pharmacy",
-  "gym",
-  "bar",
-  "health",
-  "auto",
-  "bank",
-  "service",
-  "game",
-  "karaoke",
-  "leisure",
-] as const;
-export type Category = (typeof CATEGORIES)[number];
+export { CATEGORIES, type Category };
 
 export interface Place {
   id: string;

@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
 import type { Db } from "../../db.js";
+import { HttpError } from "../../errors.js";
 import type { Mailer } from "./mailer.js";
 import { newRefreshToken, sha256 } from "./tokens.js";
 
@@ -8,14 +9,7 @@ export const OTP_TTL_MIN = 5;
 export const OTP_MAX_ATTEMPTS = 5;
 export const OTP_RESEND_COOLDOWN_SEC = 60;
 
-export class AuthError extends Error {
-  constructor(
-    public readonly status: number,
-    public readonly code: string,
-  ) {
-    super(code);
-  }
-}
+export class AuthError extends HttpError {}
 
 /** Users модульд хэрэглэгч үүсгэх interface. Дараа нь event (`user.registered`) болж солигдоно. */
 export interface UserProfiles {

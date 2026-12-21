@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { PRODUCT_CATEGORIES } from "../../lexicon/products.js";
 import { CATEGORIES } from "../places/service.js";
-import type { ChatEvent, Location, SearchPlaces, SearchProducts, Suggestion } from "./types.js";
+import type { ChatEvent, ChatMessage, Location, SearchPlaces, SearchProducts, Suggestion } from "./types.js";
 
 // Claude-ээр хариулах хэсэг. Gate болон дүрмээр шийдэгдээгүй асуулт л энд ирнэ.
 const SYSTEM = `Чи "Ойрхон" платформын туслах. Улаанбаатар хотын хэрэглэгчдэд ойрхон газар (хоол, кофе, шатахуун, гоо сайхан, кино театр, дэлгүүр, эмийн сан, фитнесс, баар, эмнэлэг, авто, банк, үйлчилгээ), бараа, киноны талаар богино, найрсаг зөвлөгөө өгнө.
@@ -81,7 +81,7 @@ export function createAssistant(opts: AssistantOpts) {
   const client = new Anthropic({ apiKey: opts.apiKey, maxRetries: 1, timeout: 30_000 });
 
   return async function respond(
-    history: { role: "user" | "assistant"; content: string }[],
+    history: ChatMessage[],
     location: Location,
     tools: { search: SearchPlaces; searchProducts: SearchProducts },
     emit: (e: ChatEvent) => void,

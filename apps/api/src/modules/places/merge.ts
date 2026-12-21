@@ -1,5 +1,6 @@
 // Өөр эх сурвалжийн (OSM, Overture) нэг газрыг танихад: нэр төстэй, ойрхон байх (decision 0013).
 // Жишээ: OSM "Хаан банк" ба Overture "Khan Bank" 40 м зайтай → нэг газар.
+import { distanceM as geoDistanceM } from "../../geo.js";
 import { CATEGORY_WORDS_FLAT } from "../../lexicon/intents.js";
 import { skeleton } from "../../lexicon/normalize.js";
 
@@ -20,9 +21,11 @@ const NOISE = new Set([
   "ba",
 ]);
 
-/** "Khan" / "Хаан" хоёр skeleton-оор "han" / "haan" болдог: давхар эгшгийг нэг болгож харьцуулна. */
-/** Латинаар ө/у/ү-г o, u гэж янз бүрээр бичдэг ("Өргөө", "Urgoo", "Urguu"): харьцуулахдаа u-г o болгоно. Ром тоо II → 2. */
 const ROMAN: Record<string, string> = { ii: "2", iii: "3", iv: "4" };
+/**
+ * Үгийг харьцуулах хэлбэрт: "Khan" / "Хаан" (skeleton "han" / "haan") ижил болохоор давхар эгшгийг нэг болгоно;
+ * латинаар ө/у/ү-г янз бүрээр бичдэг ("Өргөө", "Urgoo", "Urguu") тул u-г o болгоно; ром тоо II → 2.
+ */
 const squash = (w: string) =>
   ROMAN[w] ??
   w
@@ -134,13 +137,8 @@ export function shouldMerge(
 }
 
 /** Хоёр цэгийн зай (метр). */
-export function distanceM(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const r = Math.PI / 180;
-  const a =
-    Math.sin(((lat2 - lat1) * r) / 2) ** 2 +
-    Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(((lng2 - lng1) * r) / 2) ** 2;
-  return 6371000 * 2 * Math.asin(Math.sqrt(a));
-}
+export const distanceM = (lat1: number, lng1: number, lat2: number, lng2: number) =>
+  geoDistanceM({ lat: lat1, lng: lng1 }, { lat: lat2, lng: lng2 });
 
 /** Нэгтгэх зай: 150 м (OSM барилгын төв ба Overture цэг хоорондоо ихэвчлэн 10-80 м зөрдөг). */
 export const MERGE_RADIUS_M = 150;

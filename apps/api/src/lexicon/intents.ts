@@ -1,22 +1,24 @@
 import { skeleton, words } from "./normalize.js";
 
-export type Category =
-  | "food"
-  | "cafe"
-  | "fuel"
-  | "beauty"
-  | "cinema"
-  | "shop"
-  | "pharmacy"
-  | "gym"
-  | "bar"
-  | "health"
-  | "auto"
-  | "bank"
-  | "service"
-  | "game"
-  | "karaoke"
-  | "leisure";
+export const CATEGORIES = [
+  "food",
+  "cafe",
+  "fuel",
+  "beauty",
+  "cinema",
+  "shop",
+  "pharmacy",
+  "gym",
+  "bar",
+  "health",
+  "auto",
+  "bank",
+  "service",
+  "game",
+  "karaoke",
+  "leisure",
+] as const;
+export type Category = (typeof CATEGORIES)[number];
 
 export const CATEGORY_LABEL: Record<Category, string> = {
   food: "хоолны газар",

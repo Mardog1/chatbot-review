@@ -4,7 +4,7 @@ import { hasProfanity } from "../../lexicon/profanity.js";
 import type { CatalogService } from "../catalog/service.js";
 import type { PlacesService } from "../places/service.js";
 import type { OnInterest } from "../users/types.js";
-import { type Review, type ReviewsService } from "./service.js";
+import type { Review, ReviewsService } from "./service.js";
 
 const CreateBody = z.object({
   // Газар эсвэл бараа: аль нэгийг нь заавал.
@@ -17,12 +17,13 @@ const CreateBody = z.object({
   consent: z.literal(true),
 });
 const FeedQuery = z.object({ before: z.uuid().optional() });
+const PAGE_SIZE = 20;
 const Id = z.object({ id: z.uuid() });
 const VoteBody = z.object({ on: z.boolean() });
 
 export async function reviewsRoutes(
   app: FastifyInstance,
-  opts: { reviews: ReviewsService; places: PlacesService; catalog: CatalogService; onInterest?: OnInterest },
+  opts: { reviews: ReviewsService; places: PlacesService; catalog: CatalogService; onInterest: OnInterest },
 ) {
   app.post("/reviews", { preHandler: app.requireAuth }, async (req, reply) => {
     const b = CreateBody.parse(req.body);
@@ -41,7 +42,7 @@ export async function reviewsRoutes(
       anonymous: b.anonymous,
     });
     const topic = place ? place.category : product ? `product:${product.category}` : null;
-    if (topic) void opts.onInterest?.(req.accountId!, [topic], "review").catch(() => {});
+    if (topic) opts.onInterest(req.accountId!, [topic], "review");
     return reply.code(201).send(review);
   });
 
@@ -68,11 +69,17 @@ export async function reviewsRoutes(
     });
   };
 
+  /** Хариу: review-ууд ба дараагийн хуудасны cursor (дууссан бол null). */
+  const toPage = async (reviews: Review[]) => ({
+    items: await withTargets(reviews),
+    next: reviews.length === PAGE_SIZE ? reviews[reviews.length - 1]!.id : null,
+  });
+
   // Community урсгал: нэвтрэхгүйгээр үзнэ. Нэвтэрсэн бол "voted" талбар зөв гарна.
   app.get("/community/feed", { preHandler: app.optionalAuth }, async (req) => {
     const q = FeedQuery.parse(req.query);
-    const reviews = await opts.reviews.feed({ viewer: req.accountId, before: q.before, limit: 20 });
-    return { items: await withTargets(reviews), next: reviews.length === 20 ? reviews[reviews.length - 1]!.id : null };
+    const reviews = await opts.reviews.feed({ viewer: req.accountId, before: q.before, limit: PAGE_SIZE });
+    return toPage(reviews);
   });
 
   // Миний үлдээсэн review-ууд (нэргүй үлдээснийг ч эзэн нь харна; эзэмшигчийн хүсэлт 2026-12-20).
@@ -82,9 +89,9 @@ export async function reviewsRoutes(
       viewer: req.accountId,
       author: req.accountId,
       before: q.before,
-      limit: 20,
+      limit: PAGE_SIZE,
     });
-    return { items: await withTargets(reviews), next: reviews.length === 20 ? reviews[reviews.length - 1]!.id : null };
+    return toPage(reviews);
   });
 
   app.post("/reviews/:id/vote", { preHandler: app.requireAuth }, async (req) => {

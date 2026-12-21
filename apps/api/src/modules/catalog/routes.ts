@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { hasProfanity } from "../../lexicon/profanity.js";
 import type { ReviewsService } from "../reviews/service.js";
-import { type CatalogService, PRODUCT_CATEGORIES, type Product } from "./service.js";
+import { type CatalogService, PRODUCT_CATEGORIES } from "./service.js";
 
 const ListQuery = z.object({
   q: z.string().trim().max(60).optional(),
@@ -17,14 +17,11 @@ const CreateBody = z.object({
 
 /** Бараа бүтээгдэхүүн: хайх, үзэх (нэвтрэхгүйгээр), нэмэх (нэвтэрсэн, review үлдээхдээ). */
 export async function catalogRoutes(app: FastifyInstance, opts: { catalog: CatalogService; reviews: ReviewsService }) {
-  const withStats = async (list: Product[]) => {
-    const stats = await opts.reviews.stats(list.map((p) => p.id));
-    return list.map((p) => ({ ...p, rating: stats.get(p.id) ?? null }));
-  };
-
   app.get("/products", async (req, reply) => {
     const q = ListQuery.parse(req.query);
-    const items = await withStats(await opts.catalog.search({ q: q.q, category: q.category, limit: 20 }));
+    const items = await opts.reviews.withRatings(
+      await opts.catalog.search({ q: q.q, category: q.category, limit: 20 }),
+    );
     reply.header("cache-control", "public, max-age=30");
     return { items };
   });
@@ -33,11 +30,9 @@ export async function catalogRoutes(app: FastifyInstance, opts: { catalog: Catal
     const { id } = Id.parse(req.params);
     const product = await opts.catalog.get(id);
     if (!product) return reply.code(404).send({ error: "not_found" });
-    const [withRating] = await withStats([product]);
+    const [withRating] = await opts.reviews.withRatings([product]);
     const reviews = await opts.reviews.feed({ placeId: id, viewer: req.accountId, limit: 20 });
-    const myReview = req.accountId
-      ? ((await opts.reviews.feed({ placeId: id, viewer: req.accountId, author: req.accountId, limit: 1 }))[0] ?? null)
-      : null;
+    const myReview = await opts.reviews.mine(id, req.accountId);
     return { product: withRating, reviews, myReview };
   });
 
