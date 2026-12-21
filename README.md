@@ -208,6 +208,15 @@ pnpm --filter e2e exec playwright install chromium
 pnpm e2e
 ```
 
+Код шалгах (docker шаардахгүй):
+
+```
+pnpm format      # Biome: форматлаж, автоматаар засна
+pnpm lint        # зөвхөн шалгана (CI-д ажиллана)
+pnpm typecheck
+pnpm test        # unit тест
+```
+
 E2E нь тусдаа docker project (`chatbot-e2e`, өөрийн container, volume, бааз) дээр 8081 порт дээр ажиллана.
 Үндсэн апп (http://localhost:8080) зэрэг ажилласаар, "E2E ..." нэртэй тестийн газар тэнд хэзээ ч харагдахгүй.
 Claude API дуудахгүй. Зогсоох: `docker compose -f docker-compose.yml -f docker-compose.e2e.yml down`.

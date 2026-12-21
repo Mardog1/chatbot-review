@@ -1,4 +1,4 @@
-import { skeleton } from "./suggest";
+import { skeleton } from "./skeleton";
 
 // Яаралтай тусламжийн intent (эзэмшигч 2026-12-21: "bi tsus aldaad baina haana" гэхэд хамаагүй санал гарч байсан).
 // Skeleton (латин) хэлбэрээр. Монгол үг олон хувилгаантай (алдсан/алдаад/алдчихлаа), тиймээс үгийн эхлэлээр (stem) таарна.

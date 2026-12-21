@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { PlaceCard } from "@/components/place-card";
 import { ReviewItem } from "@/components/review-item";
 import { Shell } from "@/components/shell";
+import { Tabs } from "@/components/tabs";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { type Interests, PLACE_TOPICS, PRODUCT_TOPICS, type Topic } from "@/lib/interests";
@@ -73,25 +74,15 @@ export default function MePage() {
               <h1 className="text-xl font-semibold">{me.displayName}</h1>
             </div>
           </div>
-          <div className="flex gap-1 rounded-2xl bg-white/70 p-1 shadow-sm" role="tablist">
-            {(
-              [
-                ["reviews", `Review${reviews ? ` (${reviews.length})` : ""}`],
-                ["saved", `Хадгалсан${saved ? ` (${saved.length})` : ""}`],
-                ["interests", "Сонирхол"],
-              ] as [Tab, string][]
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                role="tab"
-                aria-selected={tab === id}
-                onClick={() => pick(id)}
-                className={`flex-1 rounded-xl py-2.5 text-sm font-bold transition ${tab === id ? "bg-ink text-white shadow" : "text-zinc-500 hover:text-ink"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            items={[
+              ["reviews", `Review${reviews ? ` (${reviews.length})` : ""}`],
+              ["saved", `Хадгалсан${saved ? ` (${saved.length})` : ""}`],
+              ["interests", "Сонирхол"],
+            ]}
+            value={tab}
+            onChange={pick}
+          />
           {tab === "reviews" && (
             <div data-testid="my-reviews" className="space-y-3">
               {reviews === null && <p className="text-center text-sm text-zinc-400">Ачаалж байна…</p>}
@@ -158,6 +149,7 @@ export default function MePage() {
             <p>Chat-ын мессеж серверт хадгалагдахгүй. Зөвхөн таны зөвшөөрч нийтэлсэн review хадгалагдана.</p>
           </div>
           <button
+            type="button"
             onClick={async () => {
               leaving.current = true;
               await logout();

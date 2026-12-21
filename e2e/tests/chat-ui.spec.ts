@@ -336,18 +336,18 @@ async function chunkedChat(page: import("@playwright/test").Page, parts: string[
         const signal = init?.signal;
         const body = new ReadableStream({
           async start(c) {
-            c.enqueue(enc.encode(JSON.stringify({ t: "meta", source: "llm" }) + "\n"));
+            c.enqueue(enc.encode(`${JSON.stringify({ t: "meta", source: "llm" })}\n`));
             for (let i = 0; i < parts.length; i++) {
               await new Promise((r) => setTimeout(r, 150));
               if (signal?.aborted) return c.error(new DOMException("aborted", "AbortError"));
-              c.enqueue(enc.encode(JSON.stringify({ t: "text", v: parts[i] }) + "\n"));
+              c.enqueue(enc.encode(`${JSON.stringify({ t: "text", v: parts[i] })}\n`));
               if (hold && first && i === 0) {
                 await new Promise((_, rej) =>
                   signal?.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError"))),
                 );
               }
             }
-            c.enqueue(enc.encode(JSON.stringify({ t: "done" }) + "\n"));
+            c.enqueue(enc.encode(`${JSON.stringify({ t: "done" })}\n`));
             c.close();
           },
         });

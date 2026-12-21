@@ -42,6 +42,19 @@ export function errorText(err: unknown): string {
   return "Сүлжээний алдаа. Дахин оролдоно уу.";
 }
 
-// Зөвхөн дотоод зам руу буцаана (open redirect-ээс сэргийлнэ).
-export const safeNext = (n: string | null) =>
-  n && n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/\\") ? n : "/";
+/**
+ * Зөвхөн дотоод зам руу буцаана (open redirect-ээс сэргийлнэ). Browser-ийн адил задалж шалгана:
+ * "//evil.com", "/\\evil.com", "/\t/evil.com" бүгд өөр origin болдог тул "/" болно.
+ */
+export function safeNext(next: string | null): string {
+  if (!next?.startsWith("/")) return "/";
+  const base = "http://internal.invalid";
+  try {
+    const url = new URL(next, base);
+    const path = url.pathname + url.search + url.hash;
+    // "/.//evil.com" нь ижил origin-той ч "//evil.com" болж хураагддаг.
+    return url.origin === base && !path.startsWith("//") ? path : "/";
+  } catch {
+    return "/";
+  }
+}

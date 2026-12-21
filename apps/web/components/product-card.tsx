@@ -29,6 +29,7 @@ export function ProductCard({ product, onReview, from }: { product: Product; onR
       </Link>
       {onReview && (
         <button
+          type="button"
           onClick={onReview}
           aria-label="Review үлдээх"
           className="flex shrink-0 flex-col items-center gap-0.5 rounded-2xl bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-700 transition hover:bg-amber-100"

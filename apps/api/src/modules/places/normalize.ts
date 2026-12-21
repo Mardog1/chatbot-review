@@ -21,7 +21,9 @@ type Day = (typeof DAYS)[number];
 
 /** Гарагийн үг → OSM. Монгол бүтэн/товч ("Даваа", "Дав", "Да"), англи бүтэн/товч. */
 const DAY_WORDS: Record<string, Day> = {};
-const addDays = (day: Day, words: string[]) => words.forEach((w) => (DAY_WORDS[w] = day));
+const addDays = (day: Day, words: string[]) => {
+  for (const w of words) DAY_WORDS[w] = day;
+};
 addDays("Mo", ["даваа", "дав", "да", "monday", "mon", "mo"]);
 addDays("Tu", ["мягмар", "мяг", "мя", "tuesday", "tue", "tu"]);
 addDays("We", ["лхагва", "лха", "лх", "wednesday", "wed", "we"]);
@@ -181,6 +183,6 @@ export function piledIndexes(points: { lat: number; lng: number }[], limit = 3):
     groups.set(k, [...(groups.get(k) ?? []), i]);
   });
   const out = new Set<number>();
-  for (const idx of groups.values()) if (idx.length > limit) idx.forEach((i) => out.add(i));
+  for (const idx of groups.values()) if (idx.length > limit) for (const i of idx) out.add(i);
   return out;
 }

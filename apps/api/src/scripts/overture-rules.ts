@@ -266,6 +266,18 @@ export function formatPhone(p: string | null): string | null {
 const NOT_OWN_SITE =
   /(^|\.)(facebook|fb|instagram|twitter|x|tiktok|youtube|google|goo|bit|linktr|caak|ikon|news|gogo|unuudur|zarig|unegui)\.(com|mn|me|ly|gl|ee)$/i;
 
+/** Гадны өгөгдлийн вэб хаяг → http(s) холбоос. "www.x.mn"-д https:// нэмнэ; javascript: гэх мэтийг хаяна. */
+export function httpUrl(raw: string | null | undefined): string | null {
+  const first = raw?.split(";")[0]?.trim();
+  if (!first) return null;
+  try {
+    const url = new URL(/^[a-z]+:/i.test(first) ? first : `https://${first}`);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Зөвхөн http(s) холбоос (javascript: гэх мэтийг хаана). */
 export function safeWebsite(u: string | null): string | null {
   if (!u) return null;

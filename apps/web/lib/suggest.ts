@@ -1,78 +1,11 @@
+import { type Category, categoryMeta } from "./categories";
+import { emergencyKind } from "./emergency";
+import { skeleton } from "./skeleton";
+
 // Chat-ын жишээ/саналууд: browser дотор дүрмээр (Claude-гүй, бичсэн текстийг серверт илгээхгүй).
 // Зөвхөн chat одоо хариулж чадах зүйлийг санал болгоно. Шинэ санал нэмэх бол POOL-д нэмнэ.
 
-const CYR: Record<string, string> = {
-  а: "a",
-  б: "b",
-  в: "v",
-  г: "g",
-  д: "d",
-  е: "e",
-  ё: "yo",
-  ж: "j",
-  з: "z",
-  и: "i",
-  й: "i",
-  к: "k",
-  л: "l",
-  м: "m",
-  н: "n",
-  о: "o",
-  ө: "o",
-  п: "p",
-  р: "r",
-  с: "s",
-  т: "t",
-  у: "u",
-  ү: "u",
-  ф: "f",
-  х: "h",
-  ц: "ts",
-  ч: "ch",
-  ш: "sh",
-  щ: "sh",
-  ъ: "",
-  ы: "i",
-  ь: "",
-  э: "e",
-  ю: "yu",
-  я: "ya",
-};
-/** api-ийн `lexicon/normalize.ts`-тэй ижил: кирилл/латиныг нэг хэлбэрт. */
-export function skeleton(input: string): string {
-  return [...input.toLowerCase().normalize("NFC")]
-    .map((ch) => CYR[ch] ?? ch)
-    .join("")
-    .replace(/kh/g, "h")
-    .replace(/x/g, "h")
-    .replace(/w/g, "v")
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/(.)\1{2,}/g, "$1$1")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-import { emergencyKind } from "./emergency";
-
-type Cat =
-  | "food"
-  | "cafe"
-  | "fuel"
-  | "beauty"
-  | "cinema"
-  | "shop"
-  | "pharmacy"
-  | "gym"
-  | "bar"
-  | "health"
-  | "auto"
-  | "bank"
-  | "service"
-  | "game"
-  | "karaoke"
-  | "leisure"
-  | "place"
-  | "product";
+type Cat = Category | "place" | "product";
 interface Sug {
   text: string;
   cat: Cat;
@@ -141,27 +74,8 @@ const POOL: Sug[] = [
   { text: "Байршил буруу байна", cat: "place", keys: ["bairsh", "buruu", "location", "bairlal"] },
 ];
 
-const EMOJI: Record<Cat, string> = {
-  food: "🍜",
-  cafe: "☕",
-  fuel: "⛽",
-  beauty: "💄",
-  cinema: "🎬",
-  shop: "🛒",
-  pharmacy: "💊",
-  gym: "🏋️",
-  bar: "🍺",
-  health: "🏥",
-  auto: "🚗",
-  bank: "🏦",
-  service: "🧺",
-  game: "🎮",
-  karaoke: "🎤",
-  leisure: "🎳",
-  place: "📍",
-  product: "🧴",
-};
-const withEmoji = (s: Sug) => `${EMOJI[s.cat]} ${s.text}`;
+const emojiOf = (cat: Cat) => (cat === "place" ? "📍" : cat === "product" ? "🧴" : categoryMeta(cat).emoji);
+const withEmoji = (s: Sug) => `${emojiOf(s.cat)} ${s.text}`;
 /** Харуулах chip-ийн текстээс илгээх текстийг гаргана. */
 export const chipText = (chip: string) => chip.slice(chip.indexOf(" ") + 1);
 
@@ -239,7 +153,6 @@ const STOP = new Set([
   "bolgo",
 ]);
 
-/** Яаралтай тусламж (api `lexicon/emergency.ts`-тэй ижил санаа): эхлээд 103, дараа нь эмнэлэг. */
 /** Яаралтай тусламж (цус алдах, ухаан алдах, осол ...): api-тай ижил дүрэм, `lib/emergency.ts`. */
 export function isUrgent(input: string): boolean {
   return emergencyKind(input) !== null;
@@ -332,7 +245,7 @@ export function followUpChips(lastUserText: string | null, tick: number): string
   const other = defaultChips(tick).find((c) => catOf(chipText(c)) !== cat);
   return [
     `⭐ Үнэлгээ сайтай ${label}`,
-    `${EMOJI[cat]} Хамгийн ойрхон ${label}`,
+    `${emojiOf(cat)} Хамгийн ойрхон ${label}`,
     ...(other ? [other] : []),
     "📍 Байршил буруу байна",
   ];

@@ -1,17 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Logo } from "@/app/ui";
 import { useAuth } from "@/lib/auth";
 import { ThemeToggle } from "@/lib/theme";
-import { ChatIcon, CommunityIcon, UserIcon } from "./icons";
-
-const NAV = [
-  { href: "/", label: "Community", Icon: CommunityIcon },
-  { href: "/chat", label: "Chat", Icon: ChatIcon },
-  { href: "/me", label: "Профайл", Icon: UserIcon },
-];
+import { ChatIcon } from "./icons";
+import { BottomNav, ProfileCard, SideNav } from "./nav";
 
 /**
  * Нийтлэг хүрээ.
@@ -19,15 +13,7 @@ const NAV = [
  * бөөрөнхий цэс, баруун талд үндсэн самбар. Утсанд цэс ☰ товчоор гарна (хуудас өөрөө зурна);
  * дээд толгой ба доод навигаци энэ үед харагдахгүй (цэс дотор байгаа).
  */
-export function Shell({
-  children,
-  sidebar,
-}: {
-  children: React.ReactNode;
-  header?: boolean;
-  sidebar?: React.ReactNode;
-}) {
-  const path = usePathname();
+export function Shell({ children, sidebar }: { children: React.ReactNode; sidebar?: React.ReactNode }) {
   const { me, loading } = useAuth();
   if (sidebar) {
     return (
@@ -74,34 +60,15 @@ export function Shell({
         </main>
       </div>
       <aside className="app-side fixed bottom-3 left-3 top-3 z-30 hidden w-[240px] overflow-hidden rounded-2xl md:block">
-        <AppSidebar path={path} />
+        <AppSidebar />
       </aside>
-      <nav className="fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:hidden">
-        <div className="app-card mx-auto flex max-w-sm items-center justify-around p-1.5 shadow-xl shadow-teal-900/10">
-          {NAV.map(({ href, label, Icon }) => {
-            const active = href === "/" ? path === "/" : path.startsWith(href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={`flex flex-1 flex-col items-center gap-0.5 rounded-xl py-2 text-[11px] font-semibold transition ${
-                  active ? "bg-ink text-white" : "text-zinc-500 hover:text-brand"
-                }`}
-              >
-                <Icon width={20} height={20} />
-                {label}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+      <BottomNav />
     </div>
   );
 }
 
 /** md+ зүүн цэс (chat-аас бусад хуудас): лого, Chat-аар асуух, цэс, профайл карт эсвэл нэвтрэх. */
-function AppSidebar({ path }: { path: string }) {
+function AppSidebar() {
   const { me, loading } = useAuth();
   return (
     <div data-testid="app-sidebar" className="flex h-full flex-col gap-4 p-3">
@@ -115,22 +82,7 @@ function AppSidebar({ path }: { path: string }) {
       >
         <ChatIcon width={16} height={16} /> Chat-аар асуух
       </Link>
-      <nav className="flex flex-col gap-0.5" aria-label="Үндсэн цэс">
-        {NAV.map(({ href, label, Icon }) => {
-          const active = href === "/" ? path === "/" : path.startsWith(href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition ${active ? "bg-zinc-100 font-semibold text-ink" : "text-zinc-600 hover:bg-zinc-100"}`}
-            >
-              <Icon width={17} height={17} />
-              {label}
-            </Link>
-          );
-        })}
-      </nav>
+      <SideNav />
       <div className="flex-1" />
       {!loading && !me && (
         <div className="grid gap-2">
@@ -148,21 +100,7 @@ function AppSidebar({ path }: { path: string }) {
           </Link>
         </div>
       )}
-      {me && (
-        <Link
-          href="/me"
-          className="flex items-center gap-2.5 rounded-xl border border-zinc-200 p-2 transition hover:border-brand/40"
-        >
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-gradient text-sm font-bold text-white">
-            {me.displayName.slice(0, 1).toUpperCase()}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-semibold">{me.displayName}</span>
-            <span className="block truncate text-[11px] text-zinc-500">Профайл, review-ууд</span>
-          </span>
-          <span className="text-zinc-500">›</span>
-        </Link>
-      )}
+      <ProfileCard />
     </div>
   );
 }

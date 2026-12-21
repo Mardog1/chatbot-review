@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { UB_CENTER, useLocation } from "@/lib/location";
 import { PinIcon } from "./icons";
+import { Overlay } from "./overlay";
 
 const OpenMap = dynamic(() => import("./open-map").then((m) => m.OpenMap), { ssr: false });
 
@@ -39,6 +40,7 @@ export function LocationChip() {
           <PinIcon width={14} height={14} /> {label}
         </span>
         <button
+          type="button"
           onClick={() => locate()}
           disabled={busy}
           className="rounded-full bg-brand-gradient px-3 py-1.5 text-xs font-bold text-white shadow-sm disabled:opacity-60"
@@ -46,6 +48,7 @@ export function LocationChip() {
           {busy ? "Тодорхойлж байна…" : "📍 Миний ойролцоо"}
         </button>
         <button
+          type="button"
           onClick={() => setPicking(true)}
           className="rounded-full bg-white/90 px-3 py-1.5 text-xs font-bold text-zinc-600 shadow-sm hover:text-brand"
         >
@@ -73,15 +76,11 @@ function PickerSheet({ onClose }: { onClose: () => void }) {
   const { loc, setManual } = useLocation();
   const [point, setPoint] = useState({ lat: loc.lat, lng: loc.lng });
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 backdrop-blur-sm sm:items-center"
-      onClick={onClose}
-    >
+    <Overlay onClose={onClose}>
       <div
         role="dialog"
         aria-label="Байршил сонгох"
-        onClick={(e) => e.stopPropagation()}
-        className="animate-fade-up w-full max-w-md overflow-hidden rounded-t-[2rem] bg-white shadow-2xl sm:rounded-[2rem]"
+        className="animate-fade-up relative w-full max-w-md overflow-hidden rounded-t-[2rem] bg-white shadow-2xl sm:rounded-[2rem]"
       >
         <div className="p-5 pb-3">
           <h2 className="text-lg font-semibold">Байршлаа сонгох</h2>
@@ -90,12 +89,14 @@ function PickerSheet({ onClose }: { onClose: () => void }) {
         <OpenMap places={[]} me={point} height={340} zoom={14} onPick={(lat, lng) => setPoint({ lat, lng })} />
         <div className="flex gap-2 p-5">
           <button
+            type="button"
             onClick={() => setPoint(UB_CENTER)}
             className="rounded-2xl px-4 py-3 text-sm font-bold text-zinc-600 hover:bg-zinc-100"
           >
             Хотын төв
           </button>
           <button
+            type="button"
             onClick={() => {
               setManual(point.lat, point.lng);
               onClose();
@@ -106,6 +107,6 @@ function PickerSheet({ onClose }: { onClose: () => void }) {
           </button>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }

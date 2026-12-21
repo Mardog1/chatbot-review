@@ -4,8 +4,9 @@ import type { ReviewsService } from "../reviews/service.js";
 import type { OnInterest } from "../users/types.js";
 import type { AreasService } from "./areas.js";
 import { branchToInput } from "./branches.js";
-import { CATEGORIES, type Place, type PlacesService } from "./service.js";
+import { CATEGORIES, type PlacesService } from "./service.js";
 
+const PAGE_SIZE = 20;
 const ListQuery = z.object({
   category: z.enum(CATEGORIES).optional(),
   after: z.uuid().optional(),
@@ -41,23 +42,20 @@ export async function placesRoutes(
     areas: AreasService;
     reviews: ReviewsService;
     devSeed: boolean;
-    onInterest?: OnInterest;
+    onInterest: OnInterest;
   },
 ) {
-  const withStats = async (list: Place[]) => {
-    const stats = await opts.reviews.stats(list.map((p) => p.id));
-    return list.map((p) => ({ ...p, rating: stats.get(p.id) ?? null }));
-  };
-
   // Нээлттэй (нэвтрэхгүйгээр). CDN/browser 60 секунд cache хийж болно.
   app.get("/places", async (req, reply) => {
     const q = ListQuery.parse(req.query);
-    const list =
-      q.lat != null && q.lng != null
-        ? await opts.places.nearby({ lat: q.lat, lng: q.lng, category: q.category, radiusM: 10_000, limit: 20 })
-        : await opts.places.list({ category: q.category, after: q.after, limit: 20 });
+    // Зайгаар эрэмбэлсэн жагсаалтад cursor байхгүй: `after` нь зөвхөн нэрийн дарааллаар ажиллана.
+    const byDistance = q.lat != null && q.lng != null;
+    const list = byDistance
+      ? await opts.places.nearby({ lat: q.lat!, lng: q.lng!, category: q.category, radiusM: 10_000, limit: PAGE_SIZE })
+      : await opts.places.list({ category: q.category, after: q.after, limit: PAGE_SIZE });
     reply.header("cache-control", "public, max-age=60");
-    return { items: await withStats(list), next: list.length === 20 ? list[list.length - 1]!.id : null };
+    const next = !byDistance && list.length === PAGE_SIZE ? list[list.length - 1]!.id : null;
+    return { items: await opts.reviews.withRatings(list), next };
   });
 
   // Байршлын ойролцоох танигдах нэр ("1-р хороолол"): chat-д "Та ... орчим байна уу?" гэж асуухад.
@@ -72,15 +70,13 @@ export async function placesRoutes(
     const { id } = Id.parse(req.params);
     const place = await opts.places.get(id);
     if (!place) return reply.code(404).send({ error: "not_found" });
-    const [withRating] = await withStats([place]);
+    const [withRating] = await opts.reviews.withRatings([place]);
     const reviews = await opts.reviews.feed({ placeId: id, viewer: req.accountId, limit: 20 });
     // Газрын мэдээлэл аль нээлттэй эх сурвалжаас ирснийг лицензийн дагуу дурдана (decision 0013).
     const sources = [...new Set((await opts.places.sources(id)).map((s) => s.source))];
     const saved = req.accountId ? await opts.places.isSaved(req.accountId, id) : false;
     // Өөрийн review (жагсаалтын эхний 20-д ороогүй байж болно): хуудсан дээр засах боломж өгнө (эзэмшигч 2026-12-21).
-    const myReview = req.accountId
-      ? ((await opts.reviews.feed({ placeId: id, viewer: req.accountId, author: req.accountId, limit: 1 }))[0] ?? null)
-      : null;
+    const myReview = await opts.reviews.mine(id, req.accountId);
     return { place: { ...withRating, sources, saved }, reviews, myReview };
   });
 
@@ -90,7 +86,7 @@ export async function placesRoutes(
     const place = await opts.places.get(id);
     if (!place) return reply.code(404).send({ error: "not_found" });
     await opts.places.setSaved(req.accountId!, id, true);
-    void opts.onInterest?.(req.accountId!, [place.category], "save").catch(() => {});
+    opts.onInterest(req.accountId!, [place.category], "save");
     return { saved: true };
   });
   app.delete("/places/:id/save", { preHandler: app.requireAuth }, async (req) => {
@@ -99,7 +95,7 @@ export async function placesRoutes(
     return { saved: false };
   });
   app.get("/me/saved-places", { preHandler: app.requireAuth }, async (req) => {
-    return { items: await withStats(await opts.places.savedList(req.accountId!)) };
+    return { items: await opts.reviews.withRatings(await opts.places.savedList(req.accountId!)) };
   });
 
   // Зөвхөн E2E тестэд: E2E_SEED=true үед л бүртгэгдэнэ (production-д хэзээ ч асаахгүй).

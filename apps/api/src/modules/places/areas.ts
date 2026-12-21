@@ -1,5 +1,6 @@
 import { UB_DISTRICTS } from "../../data/ub-landmarks.js";
 import type { Db } from "../../db.js";
+import { distanceM, UB_CENTER } from "../../geo.js";
 import { isGenericPlaceName, placeKey } from "../../lexicon/location.js";
 import { skeleton } from "../../lexicon/normalize.js";
 
@@ -101,19 +102,11 @@ const CASE_ENDINGS = new Set([
 ]);
 const MAX_SUFFIX = 4;
 const CLUSTER_M = 1500;
-const UB_CENTER = { lat: 47.9186, lng: 106.9177 };
-
-function distM(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
-  const r = (d: number) => (d * Math.PI) / 180;
-  const h =
-    Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
-  return 6371000 * 2 * Math.asin(Math.sqrt(h));
-}
 
 function direction(p: { lat: number; lng: number }): string {
   const dy = p.lat - UB_CENTER.lat;
   const dx = (p.lng - UB_CENTER.lng) * Math.cos((UB_CENTER.lat * Math.PI) / 180);
-  const km = distM(UB_CENTER, p) / 1000;
+  const km = distanceM(UB_CENTER, p) / 1000;
   if (km < 1) return "хотын төвд";
   const side = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "зүүн" : "баруун") : dy > 0 ? "хойд" : "урд";
   return `төвөөс ${side} тийш ${km.toFixed(km < 10 ? 1 : 0)} км`;
@@ -155,6 +148,9 @@ function bestName(names: string[]): string {
   return [...names].sort((a, b) => displayRank(b) - displayRank(a))[0]!;
 }
 
+/** Entry.weight: гараар хянасан нэр (curated) нь OSM-ийн хороолол/зах/буудлаас ахлах. */
+const areaWeight = (r: { source: string; kind: string }) => (r.source === "curated" || r.kind === "curated" ? 3 : 2);
+
 export function createAreasService(db: Db) {
   let index = new Map<string, Entry[]>();
   let named: Entry[] = []; // зөвхөн хороолол/зах/буудал (хамгийн ойрын нэрийг олоход)
@@ -187,7 +183,7 @@ export function createAreasService(db: Db) {
         kind: r.kind,
         lat: r.lat,
         lng: r.lng,
-        weight: r.source === "curated" || r.kind === "curated" ? 3 : 2,
+        weight: areaWeight(r),
       });
     // Нэр нь ерөнхий үг л бол ("Зоогийн газрууд", "Кафе") байршлын тэмдэг болгохгүй (INCIDENTS 2026-12-20).
     for (const r of places.rows) if (!isGenericPlaceName(r.name)) add({ ...r, kind: "place", weight: 1 });
@@ -199,7 +195,7 @@ export function createAreasService(db: Db) {
       kind: r.kind,
       lat: r.lat,
       lng: r.lng,
-      weight: r.source === "curated" || r.kind === "curated" ? 3 : 2,
+      weight: areaWeight(r),
     }));
     loadedAt = Date.now();
   }
@@ -227,7 +223,7 @@ export function createAreasService(db: Db) {
       let best: { name: string; distanceM: number; score: number } | null = null;
       for (const e of named) {
         if (Math.abs(e.lat - p.lat) > 0.02 || Math.abs(e.lng - p.lng) > 0.03) continue;
-        const d = distM(p, e);
+        const d = distanceM(p, e);
         if (d > 2000) continue;
         // Түгээмэл нэр 600 м, хороолол/зах 300 м-ийн давуу талтай (буудлын нэрээс илүү танигдана). Алдаатай/латин нэрийг хойш тавина.
         const score = d - (e.weight === 3 ? 600 : e.kind === "bus_stop" ? 0 : 300) - displayRank(e.name) * 150;
@@ -274,7 +270,7 @@ export function createAreasService(db: Db) {
         if (best === 4) return { hits: [{ label: top[0]!.name, ...UB_CENTER, district: true }], span };
         const clusters: Entry[][] = [];
         for (const e of top) {
-          const c = clusters.find((cl) => distM(cl[0]!, e) <= CLUSTER_M);
+          const c = clusters.find((cl) => distanceM(cl[0]!, e) <= CLUSTER_M);
           if (c) c.push(e);
           else clusters.push([e]);
         }

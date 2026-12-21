@@ -8,7 +8,12 @@ export const RECONFIRM_MS = 2 * 60 * 60 * 1000;
 /** Ийм зайнаас их хөдөлсөн бол байршил өөрчлөгдсөн гэж үзнэ. */
 export const MOVED_M = 1000;
 
-export function distanceM(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+export interface Point {
+  lat: number;
+  lng: number;
+}
+
+export function distanceM(a: Point, b: Point): number {
   const r = (d: number) => (d * Math.PI) / 180;
   const h =
     Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;

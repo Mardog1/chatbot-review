@@ -1,26 +1,9 @@
 import type { Db } from "../../db.js";
+import { CATEGORIES, type Category } from "../../lexicon/intents.js";
 import { BRANDS } from "./branches.js";
 import { brandNameMatch, distanceM, MERGE_RADIUS_M, matchScore, REVIEW_SCORE, sameName, shouldMerge } from "./merge.js";
 
-export const CATEGORIES = [
-  "food",
-  "cafe",
-  "fuel",
-  "beauty",
-  "cinema",
-  "shop",
-  "pharmacy",
-  "gym",
-  "bar",
-  "health",
-  "auto",
-  "bank",
-  "service",
-  "game",
-  "karaoke",
-  "leisure",
-] as const;
-export type Category = (typeof CATEGORIES)[number];
+export { CATEGORIES, type Category };
 
 export interface Place {
   id: string;
@@ -392,6 +375,12 @@ export function createPlacesService(db: Db) {
           await queueCandidates(id, p);
           return { id, merged: false, isNew: false };
         }
+        // Хадгалсан хэрэглэгчдийг үлдэх газар руу шилжүүлнэ (үгүй бол ON DELETE CASCADE-аар чимээгүй алга болно).
+        await db.query(
+          `INSERT INTO places.saved (account_id, place_id, created_at)
+           SELECT account_id, $2, created_at FROM places.saved WHERE place_id = $1 ON CONFLICT DO NOTHING`,
+          [own, target],
+        );
         await db.query("DELETE FROM places.places WHERE id = $1", [own]);
         await fill(target, p);
         return { id: target, merged: true, isNew: false, relinked: true };

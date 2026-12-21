@@ -9,10 +9,12 @@ import { PlaceCard } from "@/components/place-card";
 import { PlaceMap } from "@/components/place-map";
 import { ReviewItem } from "@/components/review-item";
 import { Shell } from "@/components/shell";
+import { Tabs } from "@/components/tabs";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { accentStyle, CATEGORIES, type Category, PRIMARY_CATEGORIES, visibleTiles } from "@/lib/categories";
 import { useLocation } from "@/lib/location";
+import { readJson, writeJson } from "@/lib/storage";
 import type { Place, Review } from "@/lib/types";
 
 type Tab = "feed" | "places";
@@ -35,28 +37,20 @@ export default function Community() {
   const [restored, setRestored] = useState(false);
   const scrollTo = useRef<number | null>(null);
   useEffect(() => {
-    try {
-      const v = JSON.parse(sessionStorage.getItem(VIEW_KEY) ?? "null") as SavedView | null;
-      if (v) {
-        if (v.tab === "feed" || v.tab === "places") setTab(v.tab);
-        if (v.category && CATEGORIES.some((c) => c.id === v.category)) setCategory(v.category);
-        setShowAll(!!v.showAll);
-        if (v.view === "list" || v.view === "map") setView(v.view);
-        if (typeof v.y === "number" && v.y > 0) scrollTo.current = v.y;
-      }
-    } catch {}
+    const v = readJson<SavedView>(VIEW_KEY, "session");
+    if (v) {
+      if (v.tab === "feed" || v.tab === "places") setTab(v.tab);
+      if (v.category && CATEGORIES.some((c) => c.id === v.category)) setCategory(v.category);
+      setShowAll(!!v.showAll);
+      if (v.view === "list" || v.view === "map") setView(v.view);
+      if (typeof v.y === "number" && v.y > 0) scrollTo.current = v.y;
+    }
     setRestored(true);
   }, []);
   useEffect(() => {
     if (!restored) return;
-    const save = () => {
-      try {
-        sessionStorage.setItem(
-          VIEW_KEY,
-          JSON.stringify({ tab, category, showAll, view, y: window.scrollY } satisfies SavedView),
-        );
-      } catch {}
-    };
+    const save = () =>
+      writeJson(VIEW_KEY, { tab, category, showAll, view, y: window.scrollY } satisfies SavedView, "session");
     save();
     let t: ReturnType<typeof setTimeout> | undefined;
     const onScroll = () => {
@@ -148,6 +142,7 @@ export default function Community() {
           const active = category === c.id;
           return (
             <button
+              type="button"
               key={c.id}
               onClick={() => {
                 setCategory(active ? null : c.id);
@@ -185,23 +180,15 @@ export default function Community() {
         </button>
       </section>
 
-      <div className="mt-6 flex gap-1 rounded-2xl bg-white/70 p-1 shadow-sm" role="tablist">
-        {(
-          [
+      <div className="mt-6">
+        <Tabs
+          items={[
             ["feed", "Шинэ review"],
             ["places", "Газрууд"],
-          ] as [Tab, string][]
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            className={`flex-1 rounded-xl py-2.5 text-sm font-bold transition ${tab === id ? "bg-ink text-white shadow" : "text-zinc-500 hover:text-ink"}`}
-          >
-            {label}
-          </button>
-        ))}
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
       </div>
 
       <section className="mt-4 space-y-3">
@@ -214,6 +201,7 @@ export default function Community() {
             ))}
             {next && (
               <button
+                type="button"
                 onClick={() => loadFeed(next)}
                 className="w-full rounded-2xl py-3 text-sm font-bold text-brand hover:bg-white"
               >
@@ -233,6 +221,7 @@ export default function Community() {
                 ] as ["list" | "map", string][]
               ).map(([id, label]) => (
                 <button
+                  type="button"
                   key={id}
                   onClick={() => setView(id)}
                   aria-pressed={view === id}

@@ -1,3 +1,4 @@
+import type { Point } from "../../geo.js";
 import type { ProductCategory } from "../../lexicon/products.js";
 import type { Category } from "../places/service.js";
 
@@ -28,9 +29,11 @@ export type ChatEvent =
   | { t: "error"; code: string }
   | { t: "done" };
 
-export interface Location {
-  lat: number;
-  lng: number;
+export type Location = Point;
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
 }
 
 /** Газар хайх interface (places + reviews модулийг chat шууд мэдэхгүй). */
@@ -47,9 +50,7 @@ export type SearchPlaces = (opts: {
 }) => Promise<Suggestion[]>;
 
 /** Хэрэглэгчийн бичсэн газрын нэрээс байршил олох interface (places модуль хэрэгжүүлнэ). */
-export type ResolveArea = (
-  spans: { key: string; from: number; to: number }[],
-) => Promise<{
+export type ResolveArea = (spans: { key: string; from: number; to: number }[]) => Promise<{
   hits: { label: string; lat: number; lng: number; district?: boolean }[];
   span: { from: number; to: number };
 } | null>;

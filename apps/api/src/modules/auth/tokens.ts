@@ -11,7 +11,7 @@ export interface KeySet {
 export async function loadKeys(pem: string | undefined): Promise<{ keys: KeySet; generated: boolean }> {
   let privateKey: CryptoKey;
   let generated = false;
-  if (pem && pem.trim()) {
+  if (pem?.trim()) {
     privateKey = (await importPKCS8(pem.replace(/\\n/g, "\n"), "RS256", { extractable: true })) as CryptoKey;
   } else {
     const pair = await generateKeyPair("RS256", { extractable: true });

@@ -42,6 +42,7 @@ export function ReviewItem({ review, showPlace = true }: { review: Review; showP
   return (
     <article data-testid="review" className="card animate-fade-up flex gap-3 p-4">
       <button
+        type="button"
         onClick={vote}
         aria-pressed={voted}
         aria-label="Upvote"
