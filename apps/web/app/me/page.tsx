@@ -166,7 +166,7 @@ function TopicGrid({ title, topics, chosen, onToggle }: { title: string; topics:
               data-testid="topic"
               aria-pressed={on}
               onClick={() => onToggle(t.id)}
-              className={`rounded-full border px-3.5 py-2 text-sm font-medium transition ${on ? "border-ink bg-ink text-white" : "border-zinc-200 text-zinc-600 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-300"}`}
+              className={`rounded-full border px-3.5 py-2 text-sm font-medium transition ${on ? "border-ink bg-ink text-white" : "border-zinc-200 text-zinc-600 hover:border-zinc-400"}`}
             >
               <span aria-hidden="true">{t.emoji}</span> {t.label}
             </button>

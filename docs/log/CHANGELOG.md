@@ -16,6 +16,10 @@
 
 ---
 
+### 2026-12-21 — Dark горимын сонирхлын товч засвар; PC дээр 0c035a4 суусан
+
+- Хэн: Claude Code. Branch `claude/project-thread-huwo5p`, PR #1. PC main (8080) 0c035a4 дээр, migration 012 орсон, 11092 газар. Дэлгэрэнгүй `INCIDENTS.md` (2026-12-21).
+
 ### 2026-12-21 — Chat-ын эхний дэлгэц доош гүйлгэгдэхгүй
 
 - Хэн: Claude Code. Branch `claude/project-thread-huwo5p`, PR #1. Дэлгэрэнгүй `INCIDENTS.md` (2026-12-21).

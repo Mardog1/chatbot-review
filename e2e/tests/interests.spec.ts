@@ -31,6 +31,13 @@ test("сонирхол API: сонгосон харагдана, chat/хадга
   expect((await request.put(`/api/places/${id}/save`, { headers: auth(token) })).status()).toBe(200);
   await expect.poll(async () => (await interests(request, token)).suggested.sort()).toEqual(["bar", "gym"]);
 
+  // Review бичих (жин 3) шууд санал болно.
+  const p2 = randomUbPoint();
+  const hid = await seedPlace(request, { name: `E2E Сонирхол Эмнэлэг ${Date.now()}`, category: "health", latitude: p2.latitude, longitude: p2.longitude });
+  const rv = await request.post("/api/reviews", { headers: auth(token), data: { placeId: hid, rating: 5, body: "Сайн", consent: true } });
+  expect(rv.status()).toBe(201);
+  await expect.poll(async () => (await interests(request, token)).suggested.sort()).toEqual(["bar", "gym", "health"]);
+
   // Хувийн санал унтраавал анзаарсан дохио устаж, дахин цуглуулахгүй. Сонгосон хэвээр.
   await request.put("/api/me/personalize", { headers: auth(token), data: { on: false } });
   await ask(request, token, "Ойрхон караоке");
@@ -50,6 +57,15 @@ test("сонирхол UI: профайл дээр сонгоход chat-ын э
   await coffee.click();
   await expect(coffee).toHaveAttribute("aria-pressed", "true");
   await expect.poll(async () => (await interests(page.request, token)).chosen).toEqual(["cafe"]);
+  // Dark горимд сонгоогүй товчны бичиг уншигдана (.dark нь zinc-ийг урвуулдаг тул dark:text-zinc-300 бараан болж байсан).
+  await page.evaluate(() => document.documentElement.classList.add("dark"));
+  const off = page.getByTestId("topic").filter({ hasText: "Хоол" });
+  const lum = await off.evaluate((el) => {
+    const [r, g, b] = getComputedStyle(el).color.match(/\d+/g)!.map(Number);
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  });
+  expect(lum).toBeGreaterThan(140);
+  await page.evaluate(() => document.documentElement.classList.remove("dark"));
   // Анзаарсан санал профайл дээр харагдахгүй.
   await expect(page.getByTestId("interests")).not.toContainText("Танд санал болгох");
 

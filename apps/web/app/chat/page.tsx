@@ -599,7 +599,7 @@ export default function ChatPage() {
                     <p className="mb-1.5 px-1 text-xs font-semibold text-zinc-500">Танд санал болгох</p>
                     <div className="flex flex-wrap gap-2">
                       {suggestedTopics.map((t) => (
-                        <button key={t.id} type="button" data-testid="suggested-chip" onClick={() => send(t.q)} className="rounded-full border border-dashed border-zinc-300 px-3.5 py-2 text-sm font-medium text-zinc-600 transition hover:border-brand hover:text-brand dark:border-zinc-600 dark:text-zinc-300">
+                        <button key={t.id} type="button" data-testid="suggested-chip" onClick={() => send(t.q)} className="rounded-full border border-dashed border-zinc-300 px-3.5 py-2 text-sm font-medium text-zinc-600 transition hover:border-brand hover:text-brand">
                           <span aria-hidden="true">{t.emoji}</span> {topicLabel(t)}
                         </button>
                       ))}
