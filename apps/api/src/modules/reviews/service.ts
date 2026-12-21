@@ -80,10 +80,10 @@ export function createReviewsService(db: Db, deps: { displayName: (accountId: st
       const client = await db.connect();
       try {
         await client.query("BEGIN");
-        await client.query("INSERT INTO reviews.consent_log (account_id, purpose, version) VALUES ($1, 'review_storage', $2)", [
-          input.accountId,
-          CONSENT_VERSION,
-        ]);
+        await client.query(
+          "INSERT INTO reviews.consent_log (account_id, purpose, version) VALUES ($1, 'review_storage', $2)",
+          [input.accountId, CONSENT_VERSION],
+        );
         const r = await client.query<Row>(
           `INSERT INTO reviews.reviews (place_id, account_id, rating, body, anonymous, author_name, target_type)
            VALUES ($1,$2,$3,$4,$5,$6,$7)
@@ -91,7 +91,15 @@ export function createReviewsService(db: Db, deps: { displayName: (accountId: st
              SET rating = EXCLUDED.rating, body = EXCLUDED.body, anonymous = EXCLUDED.anonymous,
                  author_name = EXCLUDED.author_name, updated_at = now()
            RETURNING *`,
-          [input.placeId, input.accountId, input.rating, input.body, input.anonymous, name, input.targetType ?? "place"],
+          [
+            input.placeId,
+            input.accountId,
+            input.rating,
+            input.body,
+            input.anonymous,
+            name,
+            input.targetType ?? "place",
+          ],
         );
         await client.query("COMMIT");
         return toReview(r.rows[0]!, input.accountId);
@@ -104,7 +112,13 @@ export function createReviewsService(db: Db, deps: { displayName: (accountId: st
     },
 
     /** Шинэ review-ийн урсгал (cursor = сүүлийн review-ийн id). */
-    async feed(opts: { viewer?: string; before?: string; limit?: number; placeId?: string; author?: string }): Promise<Review[]> {
+    async feed(opts: {
+      viewer?: string;
+      before?: string;
+      limit?: number;
+      placeId?: string;
+      author?: string;
+    }): Promise<Review[]> {
       const params: unknown[] = [opts.viewer ?? "", Math.min(opts.limit ?? 20, 50)];
       const conds: string[] = [];
       if (opts.author) {
@@ -117,7 +131,9 @@ export function createReviewsService(db: Db, deps: { displayName: (accountId: st
       }
       if (opts.before) {
         params.push(opts.before);
-        conds.push(`(r.created_at, r.id) < (SELECT created_at, id FROM reviews.reviews WHERE id::text = $${params.length})`);
+        conds.push(
+          `(r.created_at, r.id) < (SELECT created_at, id FROM reviews.reviews WHERE id::text = $${params.length})`,
+        );
       }
       const r = await db.query<Row>(
         `${select("$1")} ${conds.length ? `WHERE ${conds.join(" AND ")}` : ""} ORDER BY r.created_at DESC, r.id DESC LIMIT $2`,
@@ -132,7 +148,9 @@ export function createReviewsService(db: Db, deps: { displayName: (accountId: st
         "SELECT place_id, avg(rating) AS avg, count(*) AS count FROM reviews.reviews WHERE place_id = ANY($1::uuid[]) GROUP BY place_id",
         [placeIds],
       );
-      return new Map(r.rows.map((x) => [x.place_id, { avg: Math.round(Number(x.avg) * 10) / 10, count: Number(x.count) }]));
+      return new Map(
+        r.rows.map((x) => [x.place_id, { avg: Math.round(Number(x.avg) * 10) / 10, count: Number(x.count) }]),
+      );
     },
 
     /** Upvote (Reddit шиг). on=false бол буцаана. */
@@ -143,13 +161,19 @@ export function createReviewsService(db: Db, deps: { displayName: (accountId: st
         const exists = await client.query("SELECT 1 FROM reviews.reviews WHERE id = $1 FOR UPDATE", [reviewId]);
         if (!exists.rowCount) throw new ReviewError(404, "not_found");
         const changed = on
-          ? await client.query("INSERT INTO reviews.votes (review_id, account_id) VALUES ($1,$2) ON CONFLICT DO NOTHING", [reviewId, accountId])
-          : await client.query("DELETE FROM reviews.votes WHERE review_id = $1 AND account_id = $2", [reviewId, accountId]);
+          ? await client.query(
+              "INSERT INTO reviews.votes (review_id, account_id) VALUES ($1,$2) ON CONFLICT DO NOTHING",
+              [reviewId, accountId],
+            )
+          : await client.query("DELETE FROM reviews.votes WHERE review_id = $1 AND account_id = $2", [
+              reviewId,
+              accountId,
+            ]);
         const delta = changed.rowCount ? (on ? 1 : -1) : 0;
-        const r = await client.query<{ score: number }>("UPDATE reviews.reviews SET score = score + $2 WHERE id = $1 RETURNING score", [
-          reviewId,
-          delta,
-        ]);
+        const r = await client.query<{ score: number }>(
+          "UPDATE reviews.reviews SET score = score + $2 WHERE id = $1 RETURNING score",
+          [reviewId, delta],
+        );
         await client.query("COMMIT");
         return { score: r.rows[0]!.score, voted: on };
       } catch (e) {

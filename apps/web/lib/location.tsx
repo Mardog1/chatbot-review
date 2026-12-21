@@ -5,7 +5,8 @@ import { GPS_FRESH_MS } from "./limits";
 
 export const UB_CENTER = { lat: 47.9186, lng: 106.9177 };
 
-export const inUb = (l: { lat: number; lng: number }) => l.lat >= 47.5 && l.lat <= 48.3 && l.lng >= 106.4 && l.lng <= 107.6;
+export const inUb = (l: { lat: number; lng: number }) =>
+  l.lat >= 47.5 && l.lat <= 48.3 && l.lng >= 106.4 && l.lng <= 107.6;
 
 export interface Loc {
   lat: number;
@@ -77,7 +78,7 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
           if (done) return;
           done = true;
           setBusy(false);
-          setError("Байршил тодорхойлж чадсангүй. Browser-ийн асуултад \"Allow\" дарах эсвэл зураг дээрээс сонгоно уу.");
+          setError('Байршил тодорхойлж чадсангүй. Browser-ийн асуултад "Allow" дарах эсвэл зураг дээрээс сонгоно уу.');
           resolve(null);
         }, 12_000);
         navigator.geolocation.getCurrentPosition(
@@ -85,7 +86,12 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
             if (done) return;
             done = true;
             clearTimeout(watchdog);
-            const l: Loc = { lat: p.coords.latitude, lng: p.coords.longitude, source: "gps", accuracyM: Math.round(p.coords.accuracy) };
+            const l: Loc = {
+              lat: p.coords.latitude,
+              lng: p.coords.longitude,
+              source: "gps",
+              accuracyM: Math.round(p.coords.accuracy),
+            };
             save(l);
             setBusy(false);
             resolve(l);
@@ -185,7 +191,13 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
 
   const outside = loc.source !== "default" && !inUb(loc);
   const searchAt = outside ? UB_CENTER : { lat: loc.lat, lng: loc.lng };
-  return <Ctx.Provider value={{ loc, searchAt, outside, busy, error, ready, locate, setManual, setFromChat, freshen, peekGps, touch }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider
+      value={{ loc, searchAt, outside, busy, error, ready, locate, setManual, setFromChat, freshen, peekGps, touch }}
+    >
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export function useLocation(): LocationState {

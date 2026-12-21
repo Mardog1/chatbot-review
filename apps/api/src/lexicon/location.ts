@@ -6,20 +6,107 @@ import { skeleton } from "./normalize.js";
 
 /** Байршлын өгүүлбэрийн тэмдэг үгс. */
 const MARKERS = [
-  "baina", "bn", "bna", "baigaa", "bga", "bgaa", "bainaa",
-  "orchim", "orchimd", "orchmoos", "orchmod", "deer", "der", "hajuu", "hajuud", "hajuugaar", "dotor", "oirolts", "oiroltsoo",
+  "baina",
+  "bn",
+  "bna",
+  "baigaa",
+  "bga",
+  "bgaa",
+  "bainaa",
+  "orchim",
+  "orchimd",
+  "orchmoos",
+  "orchmod",
+  "deer",
+  "der",
+  "hajuu",
+  "hajuud",
+  "hajuugaar",
+  "dotor",
+  "oirolts",
+  "oiroltsoo",
 ];
 /** Байршлын нэрэнд хамаарахгүй үгс (хайлтаас хасна). */
 const STOP = new Set([
   ...MARKERS,
-  "bi", "odoo", "odo", "end", "ni", "n", "yag", "gej", "bol", "shuu", "shde", "sh", "l", "ym", "yum", "ene", "ter", "nadad", "nada",
-  "oir", "oirhon", "oirhn", "hamgiin", "near", "nearby", "gazar", "gazriin", "gazruud", "gazruudiig", "gazruudig", "gazrig", "im", "iim", "ok", "za", "tiim", "ugui",
-  "havid", "havi", "garga", "gargaj", "gargaach", "haruul", "haruulaach",
+  "bi",
+  "odoo",
+  "odo",
+  "end",
+  "ni",
+  "n",
+  "yag",
+  "gej",
+  "bol",
+  "shuu",
+  "shde",
+  "sh",
+  "l",
+  "ym",
+  "yum",
+  "ene",
+  "ter",
+  "nadad",
+  "nada",
+  "oir",
+  "oirhon",
+  "oirhn",
+  "hamgiin",
+  "near",
+  "nearby",
+  "gazar",
+  "gazriin",
+  "gazruud",
+  "gazruudiig",
+  "gazruudig",
+  "gazrig",
+  "im",
+  "iim",
+  "ok",
+  "za",
+  "tiim",
+  "ugui",
+  "havid",
+  "havi",
+  "garga",
+  "gargaj",
+  "gargaach",
+  "haruul",
+  "haruulaach",
 ]);
 /** Асуулт: "Номин хаана байна?" бол байршлаа хэлээгүй, газар хайж байна. */
-const QUESTION = ["haana", "hana", "hayana", "haachih", "ve", "be", "uu", "yu", "yumu", "yumuu", "yum", "yuu", "bolohuu", "boloh"];
+const QUESTION = [
+  "haana",
+  "hana",
+  "hayana",
+  "haachih",
+  "ve",
+  "be",
+  "uu",
+  "yu",
+  "yumu",
+  "yumuu",
+  "yum",
+  "yuu",
+  "bolohuu",
+  "boloh",
+];
 /** Газрын тухай асууж байгаа үйл үг ("Соёмбод гарч байгаа юу", "тэнд ажилладаг уу"): хэрэглэгчийн байршил биш. */
-export const ABOUT_PLACE_VERBS = ["garj", "gardag", "garah", "tavigd", "uzuulj", "uzuuldeg", "ajillaj", "ajilladag", "zarj", "zardag", "bii", "bgaa yu", "baigaa yu"];
+export const ABOUT_PLACE_VERBS = [
+  "garj",
+  "gardag",
+  "garah",
+  "tavigd",
+  "uzuulj",
+  "uzuuldeg",
+  "ajillaj",
+  "ajilladag",
+  "zarj",
+  "zardag",
+  "bii",
+  "bgaa yu",
+  "baigaa yu",
+];
 for (const q of QUESTION) STOP.add(q);
 const FIX_WORDS = ["bairshil", "bairshl", "bairlal", "location", "lokeishn", "lokeshn", "hayag"];
 
@@ -34,7 +121,21 @@ export function placeKey(name: string): string {
 }
 
 /** Ганцаараа газрын нэр болохгүй ерөнхий үгс ("хороолол", "зах"): "97-р хороолол" олдоогүй бол "Хороо" гэдэг газар руу андуурахгүй. */
-const GENERIC_STEMS = ["horoolol", "horoo", "zah", "buudal", "gudamj", "duureg", "hotho", "tuv", "delguur", "zam", "talbai", "baishin", "bair"];
+const GENERIC_STEMS = [
+  "horoolol",
+  "horoo",
+  "zah",
+  "buudal",
+  "gudamj",
+  "duureg",
+  "hotho",
+  "tuv",
+  "delguur",
+  "zam",
+  "talbai",
+  "baishin",
+  "bair",
+];
 const isGeneric = (w: string) => GENERIC_STEMS.some((g) => w.startsWith(g));
 
 const isIntentWord = (w: string) =>
@@ -106,5 +207,8 @@ export function parseLocationPhrase(text: string): LocationPhrase {
  */
 export function isGenericPlaceName(name: string): boolean {
   const ws = ordinals(skeleton(name)).split(" ").filter(Boolean);
-  return ws.length > 0 && ws.every((w) => STOP.has(w) || isIntentWord(w) || isGeneric(w) || w.startsWith("gazr") || w === "gazar");
+  return (
+    ws.length > 0 &&
+    ws.every((w) => STOP.has(w) || isIntentWord(w) || isGeneric(w) || w.startsWith("gazr") || w === "gazar")
+  );
 }

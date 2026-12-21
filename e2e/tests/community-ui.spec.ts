@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { randomUbPoint, seedPlace } from "./helpers";
 
-test("Community: ангилал, \"Газрууд\" tab сонгоод газар руу ороод буцахад сонголт хэвээр үлдэнэ", async ({ page, context }) => {
+test('Community: ангилал, "Газрууд" tab сонгоод газар руу ороод буцахад сонголт хэвээр үлдэнэ', async ({
+  page,
+  context,
+}) => {
   const point = randomUbPoint();
   const name = `E2E Буцах Эмийн сан ${Date.now()}`;
   await seedPlace(page.request, { name, category: "pharmacy", ...point });

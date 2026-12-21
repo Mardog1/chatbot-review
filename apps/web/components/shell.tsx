@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useAuth } from "@/lib/auth";
 import { Logo } from "@/app/ui";
+import { useAuth } from "@/lib/auth";
 import { ThemeToggle } from "@/lib/theme";
 import { ChatIcon, CommunityIcon, UserIcon } from "./icons";
 
@@ -19,13 +19,22 @@ const NAV = [
  * бөөрөнхий цэс, баруун талд үндсэн самбар. Утсанд цэс ☰ товчоор гарна (хуудас өөрөө зурна);
  * дээд толгой ба доод навигаци энэ үед харагдахгүй (цэс дотор байгаа).
  */
-export function Shell({ children, sidebar }: { children: React.ReactNode; header?: boolean; sidebar?: React.ReactNode }) {
+export function Shell({
+  children,
+  sidebar,
+}: {
+  children: React.ReactNode;
+  header?: boolean;
+  sidebar?: React.ReactNode;
+}) {
   const path = usePathname();
   const { me, loading } = useAuth();
   if (sidebar) {
     return (
       <div className="app-bg min-h-dvh md:pl-[264px]">
-        <aside className="app-side fixed bottom-3 left-3 top-3 z-30 hidden w-[240px] overflow-hidden rounded-2xl md:block">{sidebar}</aside>
+        <aside className="app-side fixed bottom-3 left-3 top-3 z-30 hidden w-[240px] overflow-hidden rounded-2xl md:block">
+          {sidebar}
+        </aside>
         <div className="px-3 md:pl-0">{children}</div>
       </div>
     );
@@ -40,12 +49,19 @@ export function Shell({ children, sidebar }: { children: React.ReactNode; header
           <div className="flex items-center gap-2">
             <ThemeToggle />
             {!loading && !me && (
-              <Link href="/login" className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand">
+              <Link
+                href="/login"
+                className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand"
+              >
                 Нэвтрэх
               </Link>
             )}
             {me && (
-              <Link href="/me" className="grid size-10 place-items-center rounded-full bg-brand-gradient font-bold text-white" aria-label="Профайл">
+              <Link
+                href="/me"
+                className="grid size-10 place-items-center rounded-full bg-brand-gradient font-bold text-white"
+                aria-label="Профайл"
+              >
                 {me.displayName.slice(0, 1).toUpperCase()}
               </Link>
             )}
@@ -93,7 +109,10 @@ function AppSidebar({ path }: { path: string }) {
         <Logo />
         <ThemeToggle />
       </div>
-      <Link href="/chat" className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-ink text-sm font-semibold text-white transition hover:bg-brand">
+      <Link
+        href="/chat"
+        className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-ink text-sm font-semibold text-white transition hover:bg-brand"
+      >
         <ChatIcon width={16} height={16} /> Chat-аар асуух
       </Link>
       <nav className="flex flex-col gap-0.5" aria-label="Үндсэн цэс">
@@ -115,17 +134,28 @@ function AppSidebar({ path }: { path: string }) {
       <div className="flex-1" />
       {!loading && !me && (
         <div className="grid gap-2">
-          <Link href="/login" className="rounded-xl border border-zinc-200 py-2 text-center text-sm font-semibold transition hover:border-brand/40">
+          <Link
+            href="/login"
+            className="rounded-xl border border-zinc-200 py-2 text-center text-sm font-semibold transition hover:border-brand/40"
+          >
             Нэвтрэх
           </Link>
-          <Link href="/register" className="rounded-xl bg-[#5eead4] py-2 text-center text-sm font-semibold text-[#053b35] transition hover:brightness-105">
+          <Link
+            href="/register"
+            className="rounded-xl bg-[#5eead4] py-2 text-center text-sm font-semibold text-[#053b35] transition hover:brightness-105"
+          >
             Бүртгүүлэх
           </Link>
         </div>
       )}
       {me && (
-        <Link href="/me" className="flex items-center gap-2.5 rounded-xl border border-zinc-200 p-2 transition hover:border-brand/40">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-gradient text-sm font-bold text-white">{me.displayName.slice(0, 1).toUpperCase()}</span>
+        <Link
+          href="/me"
+          className="flex items-center gap-2.5 rounded-xl border border-zinc-200 p-2 transition hover:border-brand/40"
+        >
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-gradient text-sm font-bold text-white">
+            {me.displayName.slice(0, 1).toUpperCase()}
+          </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-semibold">{me.displayName}</span>
             <span className="block truncate text-[11px] text-zinc-500">Профайл, review-ууд</span>

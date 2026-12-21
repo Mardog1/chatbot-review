@@ -1,32 +1,32 @@
 import { join } from "node:path";
-import Fastify, { type FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
+import Fastify, { type FastifyRequest } from "fastify";
 import { Redis } from "ioredis";
 import { ZodError } from "zod";
 import type { Config } from "./config.js";
 import { createDb, migrate } from "./db.js";
+import { detectSubtype } from "./lexicon/intents.js";
+import { type ProductCategory, productCategory } from "./lexicon/products.js";
 import { createMailer } from "./modules/auth/mailer.js";
 import { authRoutes } from "./modules/auth/routes.js";
 import { AuthError, createAuthService } from "./modules/auth/service.js";
 import { loadKeys, verifyAccessToken } from "./modules/auth/tokens.js";
-import { createAssistant } from "./modules/chat/assistant.js";
-import { createTriage, fakeTriage } from "./modules/chat/triage.js";
-import { chatRoutes } from "./modules/chat/routes.js";
-import type { SearchPlaces, SearchProducts } from "./modules/chat/types.js";
-import { placesRoutes } from "./modules/places/routes.js";
 import { catalogRoutes } from "./modules/catalog/routes.js";
 import { createCatalogService } from "./modules/catalog/service.js";
-import { productCategory, type ProductCategory } from "./lexicon/products.js";
-import { detectSubtype } from "./lexicon/intents.js";
+import { createAssistant } from "./modules/chat/assistant.js";
+import { chatRoutes } from "./modules/chat/routes.js";
+import { createTriage, fakeTriage } from "./modules/chat/triage.js";
+import type { SearchPlaces, SearchProducts } from "./modules/chat/types.js";
 import { createAreasService } from "./modules/places/areas.js";
+import { placesRoutes } from "./modules/places/routes.js";
 import { createPlacesService } from "./modules/places/service.js";
 import { reviewsRoutes } from "./modules/reviews/routes.js";
 import { createReviewsService, ReviewError } from "./modules/reviews/service.js";
+import { createInterestsService } from "./modules/users/interests.js";
 import { usersRoutes } from "./modules/users/routes.js";
 import { createUsersService } from "./modules/users/service.js";
-import { createInterestsService } from "./modules/users/interests.js";
 import type { OnInterest } from "./modules/users/types.js";
 
 declare module "fastify" {
@@ -150,14 +150,26 @@ export async function buildApp(config: Config) {
 
   // Chat модуль газрын санг зөвхөн энэ interface-ээр харна.
   const search: SearchPlaces = async ({ location, category, query: q0, subtype: st0, open24, sort, limit = 5 }) => {
-    let query = q0, subtype = st0;
+    let query = q0,
+      subtype = st0;
     // Claude "supplement", "шүдний" гэх мэт төрлийг query-гаар өгвөл нэрээр биш OSM төрлөөр (kind) хайна.
     if (query && category && !subtype) {
       const st = detectSubtype(query, category);
-      if (st) { subtype = st; query = undefined; }
+      if (st) {
+        subtype = st;
+        query = undefined;
+      }
     }
     const take = sort === "rating" ? 30 : limit + 5;
-    const found = await places.nearby({ ...location, category, query, subtype, open24, radiusM: open24 ? 10_000 : 5000, limit: take });
+    const found = await places.nearby({
+      ...location,
+      category,
+      query,
+      subtype,
+      open24,
+      radiusM: open24 ? 10_000 : 5000,
+      limit: take,
+    });
     // Давхардлыг places.nearby өөрөө хасна.
     const stats = await reviews.stats(found.map((p) => p.id));
     let items = found.map((p) => ({
@@ -173,7 +185,9 @@ export async function buildApp(config: Config) {
       open24Assumed: p.open24Assumed,
     }));
     if (sort === "rating") {
-      items = items.sort((a, b) => (b.rating?.avg ?? 0) - (a.rating?.avg ?? 0) || (a.distanceM ?? 0) - (b.distanceM ?? 0));
+      items = items.sort(
+        (a, b) => (b.rating?.avg ?? 0) - (a.rating?.avg ?? 0) || (a.distanceM ?? 0) - (b.distanceM ?? 0),
+      );
     }
     return items.slice(0, limit);
   };
@@ -198,11 +212,16 @@ export async function buildApp(config: Config) {
     return Promise.all(
       rated.map(async (p) => ({
         ...p,
-        reviews: (await reviews.feed({ placeId: p.id, limit: 3 })).map((r) => ({ rating: r.rating, body: r.body.slice(0, 200) })),
+        reviews: (await reviews.feed({ placeId: p.id, limit: 3 })).map((r) => ({
+          rating: r.rating,
+          body: r.body.slice(0, 200),
+        })),
       })),
     );
   };
-  const assistant = config.ANTHROPIC_API_KEY ? createAssistant({ apiKey: config.ANTHROPIC_API_KEY, model: config.CLAUDE_MODEL }) : null;
+  const assistant = config.ANTHROPIC_API_KEY
+    ? createAssistant({ apiKey: config.ANTHROPIC_API_KEY, model: config.CLAUDE_MODEL })
+    : null;
   if (!assistant) app.log.warn("ANTHROPIC_API_KEY алга: chat зөвхөн Gate + дүрмээр хариулна.");
   // Зөвхөн E2E тестэд: Claude-ийн search_products хэрэгслийн функцийг шууд шалгах.
   if (config.E2E_SEED)
@@ -211,8 +230,26 @@ export async function buildApp(config: Config) {
       return { items: await searchProducts({ query: q.q, category: q.category }) };
     });
   // Яаралтай тусламжийн AI давхар шалгалт; E2E-д Claude-гүй тул тэмдэгт хувилбар.
-  const triage = config.ANTHROPIC_API_KEY ? createTriage({ apiKey: config.ANTHROPIC_API_KEY, model: config.CLAUDE_MODEL, log: (e) => app.log.warn({ triage: e }, "emergency triage failed") }) : config.E2E_SEED ? fakeTriage : null;
-  await app.register(chatRoutes, { redis, search, resolveArea: (spans) => areas.resolve(spans), searchProducts, assistant, triage, perMinute: config.CHAT_PER_MIN, llmPerDay: config.CHAT_LLM_PER_DAY, onInterest });
+  const triage = config.ANTHROPIC_API_KEY
+    ? createTriage({
+        apiKey: config.ANTHROPIC_API_KEY,
+        model: config.CLAUDE_MODEL,
+        log: (e) => app.log.warn({ triage: e }, "emergency triage failed"),
+      })
+    : config.E2E_SEED
+      ? fakeTriage
+      : null;
+  await app.register(chatRoutes, {
+    redis,
+    search,
+    resolveArea: (spans) => areas.resolve(spans),
+    searchProducts,
+    assistant,
+    triage,
+    perMinute: config.CHAT_PER_MIN,
+    llmPerDay: config.CHAT_LLM_PER_DAY,
+    onInterest,
+  });
 
   app.addHook("onClose", async () => {
     await db.end();

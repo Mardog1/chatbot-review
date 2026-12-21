@@ -40,7 +40,9 @@ export function createCatalogService(db: Db) {
         [input.name.trim(), key, input.brand?.trim() || null, input.category, input.createdBy],
       );
       if (ins.rows[0]) return { product: toProduct(ins.rows[0]), created: true };
-      const r = await db.query<Row>("SELECT id, name, brand, category FROM catalog.products WHERE name_key = $1", [key]);
+      const r = await db.query<Row>("SELECT id, name, brand, category FROM catalog.products WHERE name_key = $1", [
+        key,
+      ]);
       return { product: toProduct(r.rows[0]!), created: false };
     },
 
@@ -51,7 +53,10 @@ export function createCatalogService(db: Db) {
 
     async getMany(ids: string[]): Promise<Map<string, Product>> {
       if (!ids.length) return new Map();
-      const r = await db.query<Row>("SELECT id, name, brand, category FROM catalog.products WHERE id = ANY($1::uuid[])", [ids]);
+      const r = await db.query<Row>(
+        "SELECT id, name, brand, category FROM catalog.products WHERE id = ANY($1::uuid[])",
+        [ids],
+      );
       return new Map(r.rows.map((row) => [row.id, toProduct(row)]));
     },
 

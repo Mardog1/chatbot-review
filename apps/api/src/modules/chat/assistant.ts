@@ -43,7 +43,11 @@ const TOOLS: Anthropic.Tool[] = [
       type: "object",
       properties: {
         category: { type: "string", enum: [...PRODUCT_CATEGORIES], description: "Барааны ангилал" },
-        query: { type: "string", description: "Зөвхөн тодорхой барааны нэр эсвэл брэнд (жишээ: Nivea, iPhone). \"нүүрний тос\", \"шампунь\" гэх мэт төрлийн үгийг query-д бүү бич, category-оор хай." },
+        query: {
+          type: "string",
+          description:
+            'Зөвхөн тодорхой барааны нэр эсвэл брэнд (жишээ: Nivea, iPhone). "нүүрний тос", "шампунь" гэх мэт төрлийн үгийг query-д бүү бич, category-оор хай.',
+        },
       },
     },
   },
@@ -57,7 +61,11 @@ const TOOLS: Anthropic.Tool[] = [
       properties: {
         category: { type: "string", enum: [...CATEGORIES], description: "Газрын ангилал" },
         query: { type: "string", description: "Газрын нэрээр хайх бол нэрний хэсэг" },
-        sort: { type: "string", enum: ["distance", "rating"], description: "distance: хамгийн ойр; rating: үнэлгээ өндөр" },
+        sort: {
+          type: "string",
+          enum: ["distance", "rating"],
+          description: "distance: хамгийн ойр; rating: үнэлгээ өндөр",
+        },
         limit: { type: "integer", minimum: 1, maximum: 8 },
       },
     },

@@ -1,17 +1,17 @@
 "use client";
 
-import { StarBot } from "@/components/brand";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { StarBot } from "@/components/brand";
 import { ChatIcon } from "@/components/icons";
-import { PlaceCard } from "@/components/place-card";
 import { LocationChip } from "@/components/location-chip";
+import { PlaceCard } from "@/components/place-card";
 import { PlaceMap } from "@/components/place-map";
 import { ReviewItem } from "@/components/review-item";
 import { Shell } from "@/components/shell";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { accentStyle, CATEGORIES, PRIMARY_CATEGORIES, visibleTiles, type Category } from "@/lib/categories";
+import { accentStyle, CATEGORIES, type Category, PRIMARY_CATEGORIES, visibleTiles } from "@/lib/categories";
 import { useLocation } from "@/lib/location";
 import type { Place, Review } from "@/lib/types";
 
@@ -51,7 +51,10 @@ export default function Community() {
     if (!restored) return;
     const save = () => {
       try {
-        sessionStorage.setItem(VIEW_KEY, JSON.stringify({ tab, category, showAll, view, y: window.scrollY } satisfies SavedView));
+        sessionStorage.setItem(
+          VIEW_KEY,
+          JSON.stringify({ tab, category, showAll, view, y: window.scrollY } satisfies SavedView),
+        );
       } catch {}
     };
     save();
@@ -80,7 +83,10 @@ export default function Community() {
 
   const loadFeed = useCallback(
     async (before?: string) => {
-      const r = await api<{ items: Review[]; next: string | null }>(`/community/feed${before ? `?before=${before}` : ""}`, { token });
+      const r = await api<{ items: Review[]; next: string | null }>(
+        `/community/feed${before ? `?before=${before}` : ""}`,
+        { token },
+      );
       setFeed((f) => (before && f ? [...f, ...r.items] : r.items));
       setNext(r.next);
     },
@@ -115,15 +121,23 @@ export default function Community() {
           ) : (
             <h1 className="text-2xl font-medium tracking-tight">Ойрхон газрыг нэг асуултаар</h1>
           )}
-          <p className="mt-1 text-sm text-zinc-500">Хоол, кофе, зугаа цэнгэл, гоо сайхан. Бусдын бодит review-д тулгуурлан санал болгоно.</p>
+          <p className="mt-1 text-sm text-zinc-500">
+            Хоол, кофе, зугаа цэнгэл, гоо сайхан. Бусдын бодит review-д тулгуурлан санал болгоно.
+          </p>
         </div>
       </section>
       <div className="flex flex-wrap gap-2">
-        <Link href="/chat" className="inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand">
+        <Link
+          href="/chat"
+          className="inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand"
+        >
           <ChatIcon width={16} height={16} /> Chat-аар асуух
         </Link>
         {!loading && !me && (
-          <Link href="/register" className="rounded-xl bg-[#5eead4] px-4 py-2.5 text-sm font-semibold text-[#053b35] transition hover:brightness-105">
+          <Link
+            href="/register"
+            className="rounded-xl bg-[#5eead4] px-4 py-2.5 text-sm font-semibold text-[#053b35] transition hover:brightness-105"
+          >
             Бүртгүүлэх
           </Link>
         )}
@@ -145,9 +159,15 @@ export default function Community() {
                 active ? "border-brand shadow-md shadow-teal-700/20" : "border-transparent hover:-translate-y-0.5"
               }`}
             >
-              {active && <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-brand text-[10px] text-white">✓</span>}
+              {active && (
+                <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-brand text-[10px] text-white">
+                  ✓
+                </span>
+              )}
               <span className="text-2xl">{c.emoji}</span>
-              <span className="line-clamp-2 max-w-full text-center leading-tight sm:text-[11px] sm:tracking-tight">{c.label}</span>
+              <span className="line-clamp-2 max-w-full text-center leading-tight sm:text-[11px] sm:tracking-tight">
+                {c.label}
+              </span>
             </button>
           );
         })}
@@ -159,7 +179,9 @@ export default function Community() {
           className="flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-zinc-200 bg-white px-1 py-3 text-xs font-bold leading-tight text-zinc-600 transition hover:text-brand"
         >
           <span className="text-2xl">{showAll ? "⌃" : "⋯"}</span>
-          <span className="text-center sm:text-[11px] sm:tracking-tight">{showAll ? "Хураах" : `Бусад +${CATEGORIES.length - PRIMARY_CATEGORIES.length}`}</span>
+          <span className="text-center sm:text-[11px] sm:tracking-tight">
+            {showAll ? "Хураах" : `Бусад +${CATEGORIES.length - PRIMARY_CATEGORIES.length}`}
+          </span>
         </button>
       </section>
 
@@ -187,9 +209,14 @@ export default function Community() {
           <>
             {feed === null && <Skeleton />}
             {feed?.length === 0 && <Empty text="Одоогоор review алга. Анхны review-г та үлдээгээрэй!" />}
-            {feed?.map((r) => <ReviewItem key={r.id} review={r} />)}
+            {feed?.map((r) => (
+              <ReviewItem key={r.id} review={r} />
+            ))}
             {next && (
-              <button onClick={() => loadFeed(next)} className="w-full rounded-2xl py-3 text-sm font-bold text-brand hover:bg-white">
+              <button
+                onClick={() => loadFeed(next)}
+                className="w-full rounded-2xl py-3 text-sm font-bold text-brand hover:bg-white"
+              >
                 Цааш үзэх
               </button>
             )}
@@ -218,7 +245,9 @@ export default function Community() {
             {places === null && <Skeleton />}
             {places?.length === 0 && <Empty text="Энэ ангилалд газар алга байна. Газрын мэдээлэл нэмэгдэж байна." />}
             {view === "map" && places && places.length > 0 && <PlaceMap places={places} me={here} height={380} />}
-            {places?.map((p) => <PlaceCard key={p.id} place={p} />)}
+            {places?.map((p) => (
+              <PlaceCard key={p.id} place={p} />
+            ))}
           </>
         )}
       </section>

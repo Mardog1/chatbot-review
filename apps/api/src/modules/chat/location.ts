@@ -8,7 +8,7 @@ import type { ChatEvent, Location, ResolveArea, SearchPlaces } from "./types.js"
 // Таамаглахгүй: олон газар таарвал хэрэглэгчээс асууна.
 
 export const ASK_WHERE =
-  "Та одоо хаана байгаагаа бичээрэй (жишээ нь: \"1-р хороололд байна\", \"Хархорин зах орчим\"), эсвэл доорх товчоор байршлаа заана уу.";
+  'Та одоо хаана байгаагаа бичээрэй (жишээ нь: "1-р хороололд байна", "Хархорин зах орчим"), эсвэл доорх товчоор байршлаа заана уу.';
 const ASK_MARK = "хаана байгаагаа";
 export const CHOICE_PREFIX = "📍 ";
 
@@ -17,7 +17,12 @@ type Msg = { role: "user" | "assistant"; content: string };
 const inUb = (l: Location) => l.lat >= 47.5 && l.lat <= 48.3 && l.lng >= 106.4 && l.lng <= 107.6;
 
 /** Байршил тогтоосны дараа: өмнө асуусан (ангилалтай) асуултад шинэ байршлаар хариулна. */
-async function followUp(question: string | null, location: Location, search: SearchPlaces, emit: (e: ChatEvent) => void) {
+async function followUp(
+  question: string | null,
+  location: Location,
+  search: SearchPlaces,
+  emit: (e: ChatEvent) => void,
+) {
   if (question && (await answerByRules(question, location, search, emit))) return;
   emit({ t: "text", v: "\n\nЮу хайж байна? Жишээ нь: хоол, кофе, шатахуун, эмийн сан." });
 }
@@ -137,4 +142,5 @@ export async function handleLocation(
 }
 
 /** Байршилгүй хайсан үед нэг удаа санал болгох зөвлөгөө. */
-export const TYPE_LOCATION_HINT = "\n\n💡 Хаана байгаагаа бичвэл (жишээ нь \"1-р хороололд байна\") яг тэр орчмоос хайна.";
+export const TYPE_LOCATION_HINT =
+  '\n\n💡 Хаана байгаагаа бичвэл (жишээ нь "1-р хороололд байна") яг тэр орчмоос хайна.';

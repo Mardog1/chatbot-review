@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Logo } from "@/app/ui";
+import { useAuth } from "@/lib/auth";
 import { timeAgo } from "@/lib/categories";
 import type { ArchivedChat } from "@/lib/chat-archive";
 import { ThemeToggle } from "@/lib/theme";
-import { useAuth } from "@/lib/auth";
 import { ChatIcon, CommunityIcon, UserIcon } from "./icons";
 
 type ListProps<M> = { list: ArchivedChat<M>[]; onOpen: (id: string) => void; onDelete: (id: string) => void };
@@ -18,7 +18,11 @@ function HistoryList<M>({ list, onOpen, onDelete }: ListProps<M>) {
   return (
     <ul className="space-y-1" data-testid="chat-history-list">
       {list.map((c) => (
-        <li key={c.id} data-testid="chat-history-item" className="group flex items-center gap-1 rounded-lg pr-1 transition hover:bg-zinc-100">
+        <li
+          key={c.id}
+          data-testid="chat-history-item"
+          className="group flex items-center gap-1 rounded-lg pr-1 transition hover:bg-zinc-100"
+        >
           <button type="button" onClick={() => onOpen(c.id)} className="min-w-0 flex-1 px-2.5 py-1.5 text-left">
             <span className="block truncate text-[13px]">{c.title}</span>
             <span className="text-[11px] text-zinc-500">{timeAgo(new Date(c.savedAt).toISOString())}</span>
@@ -52,21 +56,46 @@ function HistoryList<M>({ list, onOpen, onDelete }: ListProps<M>) {
   );
 }
 
-const RETENTION = "Chat зөвхөн энэ төхөөрөмжид хадгалагдаж, сүүлийн мессежээс 24 цагийн дараа устна. Зөвхөн таны зөвшөөрсөн review хадгалагдана.";
+const RETENTION =
+  "Chat зөвхөн энэ төхөөрөмжид хадгалагдаж, сүүлийн мессежээс 24 цагийн дараа устна. Зөвхөн таны зөвшөөрсөн review хадгалагдана.";
 
 type SidebarProps<M> = ListProps<M> & { onNew: () => void; canNew: boolean };
 
 /** Утас (md-ээс бага): ☰ товчоор зүүн цэс бүтнээрээ хажуугаас гарч ирнэ (лого, цэс, хадгалсан chat-ууд). */
-export function ChatHistoryDrawer<M>({ open, onClose, ...rest }: SidebarProps<M> & { open: boolean; onClose: () => void }) {
+export function ChatHistoryDrawer<M>({
+  open,
+  onClose,
+  ...rest
+}: SidebarProps<M> & { open: boolean; onClose: () => void }) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[70] md:hidden" role="dialog" aria-modal="true" aria-label="Цэс ба өмнөх chat">
-      <button type="button" aria-label="Хаах" onClick={onClose} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-      <aside data-testid="chat-history-drawer" className="app-side animate-fade-up absolute bottom-2 left-2 top-2 w-[82%] max-w-[280px] overflow-hidden rounded-2xl shadow-2xl">
-        <button type="button" onClick={onClose} className="absolute right-2 top-3 z-10 grid size-9 place-items-center rounded-full text-lg text-zinc-500 hover:text-brand" aria-label="Хаах">
+      <button
+        type="button"
+        aria-label="Хаах"
+        onClick={onClose}
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+      />
+      <aside
+        data-testid="chat-history-drawer"
+        className="app-side animate-fade-up absolute bottom-2 left-2 top-2 w-[82%] max-w-[280px] overflow-hidden rounded-2xl shadow-2xl"
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute right-2 top-3 z-10 grid size-9 place-items-center rounded-full text-lg text-zinc-500 hover:text-brand"
+          aria-label="Хаах"
+        >
           ×
         </button>
-        <SidebarBody {...rest} onNew={() => { onClose(); rest.onNew(); }} drawer />
+        <SidebarBody
+          {...rest}
+          onNew={() => {
+            onClose();
+            rest.onNew();
+          }}
+          drawer
+        />
       </aside>
     </div>
   );
@@ -77,7 +106,13 @@ export function ChatSidebar<M>(props: SidebarProps<M>) {
   return <SidebarBody {...props} testId="chat-sidebar" />;
 }
 
-function SidebarBody<M>({ onNew, canNew, testId, drawer, ...rest }: SidebarProps<M> & { testId?: string; drawer?: boolean }) {
+function SidebarBody<M>({
+  onNew,
+  canNew,
+  testId,
+  drawer,
+  ...rest
+}: SidebarProps<M> & { testId?: string; drawer?: boolean }) {
   const { me } = useAuth();
   const nav = [
     { href: "/chat", label: "Chat", Icon: ChatIcon, active: true },
@@ -126,8 +161,13 @@ function SidebarBody<M>({ onNew, canNew, testId, drawer, ...rest }: SidebarProps
         </div>
       )}
       {me && (
-        <Link href="/me" className="flex items-center gap-2.5 rounded-xl border border-zinc-200 p-2 transition hover:border-brand/40">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-gradient text-sm font-bold text-white">{me.displayName.slice(0, 1).toUpperCase()}</span>
+        <Link
+          href="/me"
+          className="flex items-center gap-2.5 rounded-xl border border-zinc-200 p-2 transition hover:border-brand/40"
+        >
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-gradient text-sm font-bold text-white">
+            {me.displayName.slice(0, 1).toUpperCase()}
+          </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-semibold">{me.displayName}</span>
             <span className="block truncate text-[11px] text-zinc-500">Профайл, review-ууд</span>

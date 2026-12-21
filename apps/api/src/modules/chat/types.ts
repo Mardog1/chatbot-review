@@ -49,7 +49,10 @@ export type SearchPlaces = (opts: {
 /** Хэрэглэгчийн бичсэн газрын нэрээс байршил олох interface (places модуль хэрэгжүүлнэ). */
 export type ResolveArea = (
   spans: { key: string; from: number; to: number }[],
-) => Promise<{ hits: { label: string; lat: number; lng: number; district?: boolean }[]; span: { from: number; to: number } } | null>;
+) => Promise<{
+  hits: { label: string; lat: number; lng: number; district?: boolean }[];
+  span: { from: number; to: number };
+} | null>;
 
 export interface ProductSuggestion {
   id: string;
@@ -62,4 +65,8 @@ export interface ProductSuggestion {
 }
 
 /** Бараа хайх interface (catalog + reviews модулийг chat шууд мэдэхгүй). Зөвхөн review-тэй барааг буцаана. */
-export type SearchProducts = (opts: { category?: ProductCategory; query?: string; limit?: number }) => Promise<ProductSuggestion[]>;
+export type SearchProducts = (opts: {
+  category?: ProductCategory;
+  query?: string;
+  limit?: number;
+}) => Promise<ProductSuggestion[]>;

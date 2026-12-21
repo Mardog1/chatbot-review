@@ -41,14 +41,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Access token дуусахаас өмнө шинэчилнэ.
   useEffect(() => {
     if (!token) return;
-    const t = setTimeout(() => {
-      api<Session>("/auth/refresh", { method: "POST" })
-        .then(setSession)
-        .catch(() => {
-          setToken(null);
-          setMe(null);
-        });
-    }, 12 * 60 * 1000);
+    const t = setTimeout(
+      () => {
+        api<Session>("/auth/refresh", { method: "POST" })
+          .then(setSession)
+          .catch(() => {
+            setToken(null);
+            setMe(null);
+          });
+      },
+      12 * 60 * 1000,
+    );
     return () => clearTimeout(t);
   }, [token, setSession]);
 
@@ -56,7 +59,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await api("/auth/logout", { method: "POST" }).catch(() => {});
     // Chat-ын түүх зөвхөн энэ browser-т (localStorage, 24 цаг); гарахад устгана.
     try {
-      for (const st of [sessionStorage, localStorage]) for (const k of Object.keys(st)) if (k.startsWith("chat:") || k === "loc") st.removeItem(k);
+      for (const st of [sessionStorage, localStorage])
+        for (const k of Object.keys(st)) if (k.startsWith("chat:") || k === "loc") st.removeItem(k);
     } catch {}
     setToken(null);
     setMe(null);

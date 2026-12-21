@@ -1,13 +1,16 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { AuthError, type AuthService } from "./service.js";
 import type { KeySet } from "./tokens.js";
 import { signAccessToken } from "./tokens.js";
-import { AuthError, type AuthService } from "./service.js";
 
 export const REFRESH_COOKIE = "rt";
 const COOKIE_PATH = "/api/auth";
 
-const Email = z.email().max(254).transform((e) => e.trim().toLowerCase());
+const Email = z
+  .email()
+  .max(254)
+  .transform((e) => e.trim().toLowerCase());
 const Password = z.string().min(8).max(128);
 const Code = z.string().regex(/^\d{6}$/);
 

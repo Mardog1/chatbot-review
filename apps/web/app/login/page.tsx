@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { api, ApiError, errorText, safeNext } from "@/lib/api";
+import { ApiError, api, errorText, safeNext } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Button, Card, ErrorText, Field, PasswordField } from "../ui";
 
@@ -21,7 +21,9 @@ function Login() {
     setBusy(true);
     setError(null);
     try {
-      await setSession(await api("/auth/login", { method: "POST", body: JSON.stringify({ email, password: f.get("password") }) }));
+      await setSession(
+        await api("/auth/login", { method: "POST", body: JSON.stringify({ email, password: f.get("password") }) }),
+      );
       router.replace(next);
     } catch (err) {
       if (err instanceof ApiError && err.code === "email_not_verified") {

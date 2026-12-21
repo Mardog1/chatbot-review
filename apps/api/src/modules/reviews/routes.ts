@@ -1,9 +1,9 @@
-import type { OnInterest } from "../users/types.js";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { hasProfanity } from "../../lexicon/profanity.js";
 import type { CatalogService } from "../catalog/service.js";
 import type { PlacesService } from "../places/service.js";
+import type { OnInterest } from "../users/types.js";
 import { type Review, type ReviewsService } from "./service.js";
 
 const CreateBody = z.object({
@@ -20,7 +20,10 @@ const FeedQuery = z.object({ before: z.uuid().optional() });
 const Id = z.object({ id: z.uuid() });
 const VoteBody = z.object({ on: z.boolean() });
 
-export async function reviewsRoutes(app: FastifyInstance, opts: { reviews: ReviewsService; places: PlacesService; catalog: CatalogService; onInterest?: OnInterest }) {
+export async function reviewsRoutes(
+  app: FastifyInstance,
+  opts: { reviews: ReviewsService; places: PlacesService; catalog: CatalogService; onInterest?: OnInterest },
+) {
   app.post("/reviews", { preHandler: app.requireAuth }, async (req, reply) => {
     const b = CreateBody.parse(req.body);
     if (hasProfanity(b.body)) return reply.code(400).send({ error: "profanity" });
@@ -44,16 +47,25 @@ export async function reviewsRoutes(app: FastifyInstance, opts: { reviews: Revie
 
   // Review-д газар/барааны товч мэдээлэл нэмнэ.
   const withTargets = async (reviews: Review[]) => {
-    const ids = (t: "place" | "product") => [...new Set(reviews.filter((r) => r.targetType === t).map((r) => r.placeId))];
-    const [places, products] = await Promise.all([opts.places.getMany(ids("place")), opts.catalog.getMany(ids("product"))]);
+    const ids = (t: "place" | "product") => [
+      ...new Set(reviews.filter((r) => r.targetType === t).map((r) => r.placeId)),
+    ];
+    const [places, products] = await Promise.all([
+      opts.places.getMany(ids("place")),
+      opts.catalog.getMany(ids("product")),
+    ]);
     return reviews.map((r) => {
-        if (r.targetType === "product") {
-          const p = products.get(r.placeId);
-          return { ...r, place: null, product: p ? { id: p.id, name: p.name, brand: p.brand, category: p.category } : null };
-        }
-        const p = places.get(r.placeId);
-        return { ...r, place: p ? { id: p.id, name: p.name, category: p.category } : null, product: null };
-      });
+      if (r.targetType === "product") {
+        const p = products.get(r.placeId);
+        return {
+          ...r,
+          place: null,
+          product: p ? { id: p.id, name: p.name, brand: p.brand, category: p.category } : null,
+        };
+      }
+      const p = places.get(r.placeId);
+      return { ...r, place: p ? { id: p.id, name: p.name, category: p.category } : null, product: null };
+    });
   };
 
   // Community урсгал: нэвтрэхгүйгээр үзнэ. Нэвтэрсэн бол "voted" талбар зөв гарна.
@@ -66,7 +78,12 @@ export async function reviewsRoutes(app: FastifyInstance, opts: { reviews: Revie
   // Миний үлдээсэн review-ууд (нэргүй үлдээснийг ч эзэн нь харна; эзэмшигчийн хүсэлт 2026-12-20).
   app.get("/me/reviews", { preHandler: app.requireAuth }, async (req) => {
     const q = FeedQuery.parse(req.query);
-    const reviews = await opts.reviews.feed({ viewer: req.accountId, author: req.accountId, before: q.before, limit: 20 });
+    const reviews = await opts.reviews.feed({
+      viewer: req.accountId,
+      author: req.accountId,
+      before: q.before,
+      limit: 20,
+    });
     return { items: await withTargets(reviews), next: reviews.length === 20 ? reviews[reviews.length - 1]!.id : null };
   });
 

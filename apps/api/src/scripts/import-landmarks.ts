@@ -26,7 +26,9 @@ function sameName(q: string, found: string): boolean {
 
 async function nominatim(q: string): Promise<{ lat: number; lng: number } | null> {
   const url = `${NOMINATIM}?${new URLSearchParams({ q, format: "jsonv2", limit: "1", countrycodes: "mn", viewbox: VIEWBOX, bounded: "1" })}`;
-  const res = await fetch(url, { headers: { "user-agent": "chatbot-review-landmark-import/0.1", "accept-language": "mn" } });
+  const res = await fetch(url, {
+    headers: { "user-agent": "chatbot-review-landmark-import/0.1", "accept-language": "mn" },
+  });
   await sleep(1100);
   if (!res.ok) return null;
   const [hit] = (await res.json()) as { lat: string; lon: string; name?: string; display_name?: string }[];
@@ -39,7 +41,9 @@ async function main() {
   const db = createDb(config.DATABASE_URL);
   await migrate(db, join(import.meta.dirname, "..", "..", "migrations"));
   const areas = createAreasService(db);
-  const osm = await db.query<{ name: string; lat: number; lng: number }>("SELECT name, lat, lng FROM places.areas WHERE source = 'osm'");
+  const osm = await db.query<{ name: string; lat: number; lng: number }>(
+    "SELECT name, lat, lng FROM places.areas WHERE source = 'osm'",
+  );
 
   const missing: string[] = [];
   for (const lm of UB_LANDMARKS) {
@@ -56,7 +60,11 @@ async function main() {
           console.log(`  ${lm.name}: "${q}" нэртэй ${rows.length} газар өөр өөр байршилд, алгасав`);
           continue;
         }
-        at = { lat: near.reduce((s, r) => s + r.lat, 0) / near.length, lng: near.reduce((s, r) => s + r.lng, 0) / near.length, via: `osm:${q}` };
+        at = {
+          lat: near.reduce((s, r) => s + r.lat, 0) / near.length,
+          lng: near.reduce((s, r) => s + r.lng, 0) / near.length,
+          via: `osm:${q}`,
+        };
         break;
       }
     }
@@ -81,7 +89,15 @@ async function main() {
     }
     const slug = lm.name;
     for (const [i, name] of [lm.name, ...lm.aliases].entries()) {
-      await areas.upsert({ source: "curated", sourceId: `${slug}${i ? `#${i}` : ""}`, name, kind: "landmark", lat: at.lat, lng: at.lng, label: lm.name });
+      await areas.upsert({
+        source: "curated",
+        sourceId: `${slug}${i ? `#${i}` : ""}`,
+        name,
+        kind: "landmark",
+        lat: at.lat,
+        lng: at.lng,
+        label: lm.name,
+      });
     }
     console.log(`✓ ${lm.name}  ${at.lat.toFixed(5)},${at.lng.toFixed(5)}  (${at.via})`);
   }
@@ -93,7 +109,8 @@ async function main() {
   );
   const byPoint = new Map<string, string[]>();
   for (const r of saved.rows) byPoint.set(`${r.lat},${r.lng}`, [...(byPoint.get(`${r.lat},${r.lng}`) ?? []), r.label]);
-  for (const [pt, labels] of byPoint) if (labels.length > 1) console.log(`Анхаар: ${labels.join(", ")} нэг цэгт (${pt})`);
+  for (const [pt, labels] of byPoint)
+    if (labels.length > 1) console.log(`Анхаар: ${labels.join(", ")} нэг цэгт (${pt})`);
   await db.end();
 }
 

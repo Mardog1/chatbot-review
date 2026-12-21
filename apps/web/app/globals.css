@@ -12,12 +12,24 @@
   --animate-pop: pop 0.25s ease-out both;
 
   @keyframes fade-up {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: none; }
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
   @keyframes pop {
-    from { opacity: 0; transform: scale(0.96); }
-    to { opacity: 1; transform: none; }
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 }
 
@@ -26,7 +38,10 @@ body {
   font-family: var(--font-sans);
 }
 
-h1, h2, h3, .font-display {
+h1,
+h2,
+h3,
+.font-display {
   font-family: var(--font-display);
   letter-spacing: -0.02em;
 }
@@ -39,8 +54,7 @@ h1, h2, h3, .font-display {
   background:
     radial-gradient(60% 50% at 10% 0%, rgba(20, 184, 166, 0.28), transparent 70%),
     radial-gradient(50% 40% at 100% 10%, rgba(16, 185, 129, 0.22), transparent 70%),
-    radial-gradient(40% 40% at 50% 100%, rgba(251, 191, 36, 0.12), transparent 70%),
-    #f4f8f7;
+    radial-gradient(40% 40% at 50% 100%, rgba(251, 191, 36, 0.12), transparent 70%), #f4f8f7;
 }
 .hero-glow {
   position: relative;
@@ -56,11 +70,17 @@ h1, h2, h3, .font-display {
   pointer-events: none;
 }
 .hero-glow::before {
-  width: 220px; height: 220px; right: -60px; top: -80px;
+  width: 220px;
+  height: 220px;
+  right: -60px;
+  top: -80px;
   background: #5eead4;
 }
 .hero-glow::after {
-  width: 180px; height: 180px; left: -50px; bottom: -90px;
+  width: 180px;
+  height: 180px;
+  left: -50px;
+  bottom: -90px;
   background: #fbbf24;
   opacity: 0.35;
 }
@@ -73,20 +93,35 @@ h1, h2, h3, .font-display {
 .card {
   @apply rounded-2xl border border-[#dbe4e0] bg-white shadow-[0_1px_2px_rgba(11,31,29,0.04),0_4px_14px_-8px_rgba(11,31,29,0.12)];
 }
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
 
 .typing span {
   @apply inline-block size-1.5 rounded-full bg-brand/60;
   animation: blink 1.2s infinite ease-in-out;
 }
-.typing span:nth-child(2) { animation-delay: 0.15s; }
-.typing span:nth-child(3) { animation-delay: 0.3s; }
-@keyframes blink {
-  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
-  40% { opacity: 1; transform: translateY(-3px); }
+.typing span:nth-child(2) {
+  animation-delay: 0.15s;
 }
-
+.typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
 
 /* ── Харанхуй горим ─────────────────────────────────────────────
    <html class="dark"> (lib/theme.tsx). Компонент бүрт dark: класс бичихийн оронд
@@ -106,41 +141,89 @@ h1, h2, h3, .font-display {
   --color-zinc-800: #e4e7e9;
   --color-zinc-900: #f1f3f4;
 }
-.dark body { background-color: #1f2224; color: #e6f0ee; }
+.dark body {
+  background-color: #1f2224;
+  color: #e6f0ee;
+}
 .dark .bg-mesh {
   background:
     radial-gradient(60% 50% at 10% 0%, rgba(20, 184, 166, 0.16), transparent 70%),
     radial-gradient(50% 40% at 100% 10%, rgba(16, 185, 129, 0.12), transparent 70%),
-    radial-gradient(40% 40% at 50% 100%, rgba(251, 191, 36, 0.06), transparent 70%),
-    #1f2224;
+    radial-gradient(40% 40% at 50% 100%, rgba(251, 191, 36, 0.06), transparent 70%), #1f2224;
 }
-.dark .glass { background: rgba(39, 41, 44, 0.96); }
-.dark .card { background-color: #2e3134; border-color: #41464a; }
-.dark .text-ink { color: #e6f0ee; }
-.dark .bg-ink { background-color: #3a4a47; }
+.dark .glass {
+  background: rgba(39, 41, 44, 0.96);
+}
+.dark .card {
+  background-color: #2e3134;
+  border-color: #41464a;
+}
+.dark .text-ink {
+  color: #e6f0ee;
+}
+.dark .bg-ink {
+  background-color: #3a4a47;
+}
 .dark .bg-white,
 .dark .bg-white\/95,
 .dark .bg-white\/90,
 .dark .bg-white\/80,
 .dark .bg-white\/70,
-.dark .bg-white\/60 { background-color: #2b2e31; }
+.dark .bg-white\/60 {
+  background-color: #2b2e31;
+}
 .dark .border-white,
 .dark .border-white\/60,
-.dark .border-white\/70 { border-color: rgba(255, 255, 255, 0.07); }
-.dark .bg-amber-50 { background-color: rgba(251, 191, 36, 0.12); }
-.dark .bg-amber-100 { background-color: rgba(251, 191, 36, 0.2); }
-.dark .border-amber-200 { border-color: rgba(251, 191, 36, 0.3); }
-.dark .text-amber-700, .dark .text-amber-800, .dark .text-amber-900 { color: #fcd34d; }
-.dark .bg-teal-50 { background-color: rgba(20, 184, 166, 0.12); }
-.dark .text-teal-800 { color: #5eead4; }
-.dark .text-brand { color: #2dd4bf; }
-.dark .bg-red-50, .dark .bg-rose-50 { background-color: rgba(239, 68, 68, 0.12); }
-.dark .border-red-100 { border-color: rgba(239, 68, 68, 0.25); }
-.dark .text-red-600, .dark .text-red-700, .dark .text-rose-800 { color: #fca5a5; }
-.dark .bg-indigo-50 { background-color: rgba(99, 102, 241, 0.18); }
-.dark .text-indigo-700 { color: #a5b4fc; }
-.dark .from-teal-50 { --tw-gradient-from: #2b2e31; }
-.dark .to-white { --tw-gradient-to: #2b2e31; }
+.dark .border-white\/70 {
+  border-color: rgba(255, 255, 255, 0.07);
+}
+.dark .bg-amber-50 {
+  background-color: rgba(251, 191, 36, 0.12);
+}
+.dark .bg-amber-100 {
+  background-color: rgba(251, 191, 36, 0.2);
+}
+.dark .border-amber-200 {
+  border-color: rgba(251, 191, 36, 0.3);
+}
+.dark .text-amber-700,
+.dark .text-amber-800,
+.dark .text-amber-900 {
+  color: #fcd34d;
+}
+.dark .bg-teal-50 {
+  background-color: rgba(20, 184, 166, 0.12);
+}
+.dark .text-teal-800 {
+  color: #5eead4;
+}
+.dark .text-brand {
+  color: #2dd4bf;
+}
+.dark .bg-red-50,
+.dark .bg-rose-50 {
+  background-color: rgba(239, 68, 68, 0.12);
+}
+.dark .border-red-100 {
+  border-color: rgba(239, 68, 68, 0.25);
+}
+.dark .text-red-600,
+.dark .text-red-700,
+.dark .text-rose-800 {
+  color: #fca5a5;
+}
+.dark .bg-indigo-50 {
+  background-color: rgba(99, 102, 241, 0.18);
+}
+.dark .text-indigo-700 {
+  color: #a5b4fc;
+}
+.dark .from-teal-50 {
+  --tw-gradient-from: #2b2e31;
+}
+.dark .to-white {
+  --tw-gradient-to: #2b2e31;
+}
 /* Ангиллын өнгө (.cat-tint, --accent нь lib/categories.ts-ийн accent):
    харанхуйд пастел градиент биш, нэг ижил бараан дэвсгэр дээр ангиллын өнгөөр бага зэрэг будаж,
    текстийг цайвар байлгана. Ингэснээр бүх tile нэг хэв маягтай, contrast өндөр. */
@@ -152,43 +235,100 @@ h1, h2, h3, .font-display {
 .dark .cat-tile.cat-tile:not([aria-pressed="true"]) {
   border-color: color-mix(in srgb, var(--accent) 38%, transparent);
 }
-.dark .cat-tile.cat-tile:hover { background-color: color-mix(in srgb, var(--accent) 22%, #2b2e31); }
-.dark .rating-count { color: rgba(252, 211, 77, 0.75); }
+.dark .cat-tile.cat-tile:hover {
+  background-color: color-mix(in srgb, var(--accent) 22%, #2b2e31);
+}
+.dark .rating-count {
+  color: rgba(252, 211, 77, 0.75);
+}
 /* Газрын зураг: OpenFreeMap-ийн цайвар хэв маягийг харанхуй болгоно (marker нь DOM тул өөрчлөгдөхгүй). */
-.dark .maplibregl-canvas { filter: invert(0.92) hue-rotate(180deg) saturate(0.7) brightness(0.95); }
-.dark .maplibregl-ctrl-group { background: #2b2e31; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08); }
-.dark .maplibregl-ctrl-group button + button { border-top-color: rgba(255, 255, 255, 0.08); }
-.dark .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1); }
-.dark .maplibregl-popup-content { background: #2b2e31; color: #e6f0ee; }
-.dark .maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: #2b2e31; }
-.dark .maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: #2b2e31; }
-.dark .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: #2b2e31; }
-.dark .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: #2b2e31; }
-.dark .maplibregl-popup-close-button { color: #e6f0ee; }
+.dark .maplibregl-canvas {
+  filter: invert(0.92) hue-rotate(180deg) saturate(0.7) brightness(0.95);
+}
+.dark .maplibregl-ctrl-group {
+  background: #2b2e31;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.dark .maplibregl-ctrl-group button + button {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+.dark .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+.dark .maplibregl-popup-content {
+  background: #2b2e31;
+  color: #e6f0ee;
+}
+.dark .maplibregl-popup-anchor-top .maplibregl-popup-tip {
+  border-bottom-color: #2b2e31;
+}
+.dark .maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: #2b2e31;
+}
+.dark .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: #2b2e31;
+}
+.dark .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: #2b2e31;
+}
+.dark .maplibregl-popup-close-button {
+  color: #e6f0ee;
+}
 /* Газрын зургийн popup-ийн холбоос (open-map.tsx): inline өнгө биш, энд тодорхойлно. */
-.map-pop-name { font-weight: 700; color: #0b1f1d; }
-.map-pop-link { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; color: #0f766e; }
-.dark .map-pop-name { color: #eef5f3; }
-.dark .map-pop-link { color: #5eead4; }
+.map-pop-name {
+  font-weight: 700;
+  color: #0b1f1d;
+}
+.map-pop-link {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f766e;
+}
+.dark .map-pop-name {
+  color: #eef5f3;
+}
+.dark .map-pop-link {
+  color: #5eead4;
+}
 .dark .maplibregl-ctrl.maplibregl-ctrl-attrib,
-.dark .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact { background-color: rgba(43, 46, 49, 0.9); color: #a3b8b3; }
-.dark .maplibregl-ctrl.maplibregl-ctrl-attrib a { color: #5eead4; }
-.dark .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button { background-color: rgba(255, 255, 255, 0.12); filter: invert(1); }
+.dark .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact {
+  background-color: rgba(43, 46, 49, 0.9);
+  color: #a3b8b3;
+}
+.dark .maplibregl-ctrl.maplibregl-ctrl-attrib a {
+  color: #5eead4;
+}
+.dark .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button {
+  background-color: rgba(255, 255, 255, 0.12);
+  filter: invert(1);
+}
 
 /* ── Chat-ын цэвэрхэн хүрээ (2026-12-20, хэрэглэгчийн жишээ зургийн дагуу) ──
    Саарал хуудас, цагаан зүүн цэс, цайвар үндсэн самбар, цагаан карт. Харанхуйд хар/бараан. */
 /* 2026-12-21 (эзэмшигч: "цагаан горим хэт цагаан"): дэвсгэр, самбарыг зөөлөн ногоовтор саарал болгож,
    цагаан картууд түүн дээр ялгарч харагдана. */
-.app-bg { background-color: #e3eae7; }
-.app-side { background-color: #f8fbfa; }
-.app-panel { background-color: #eef3f1; }
+.app-bg {
+  background-color: #e3eae7;
+}
+.app-side {
+  background-color: #f8fbfa;
+}
+.app-panel {
+  background-color: #eef3f1;
+}
 .app-card {
   background-color: #ffffff;
   border: 1px solid #dbe4e0;
   border-radius: 1rem;
-  box-shadow: 0 1px 2px rgba(11, 31, 29, 0.04), 0 4px 14px -8px rgba(11, 31, 29, 0.12);
+  box-shadow:
+    0 1px 2px rgba(11, 31, 29, 0.04),
+    0 4px 14px -8px rgba(11, 31, 29, 0.12);
 }
-.app-card:hover { border-color: #a9d3ca; }
+.app-card:hover {
+  border-color: #a9d3ca;
+}
 
 /* Ботын хариу: цагаан хайрцаг биш, зөөлөн mint өнгөтэй бөмбөлөг (эзэмшигч: "ботын хүрээний өнгө жоохон онцгүй"). */
 .bot-bubble {
@@ -203,8 +343,12 @@ h1, h2, h3, .font-display {
 }
 
 /* Газрын карт: ангиллын өнгөөр зүүн талын зурвас (chat, жагсаалтад нүдэнд тусна). */
-.place-accent { border-left: 3px solid var(--accent, #14b8a6); }
-.place-accent:hover { box-shadow: 0 6px 18px -10px var(--accent, #14b8a6); }
+.place-accent {
+  border-left: 3px solid var(--accent, #14b8a6);
+}
+.place-accent:hover {
+  box-shadow: 0 6px 18px -10px var(--accent, #14b8a6);
+}
 .app-icon {
   display: grid;
   place-items: center;
@@ -215,15 +359,37 @@ h1, h2, h3, .font-display {
 /* Лого: dark горимд хурц neon teal (#5eead4) улбар шар одтой зөрчилдөж байсан (эзэмшигч 2026-12-21) →
    зөөлөн, бүдэг sage-teal бичиг, од нь зөөлөн гэрэлтэлттэй.
    Эзэмшигчийн дүрэм: dark-д цагаан бичиг + улбар шар од хослуулахгүй (design memory). */
-.logo-word { color: #12302c; }
-.dark .logo-word { color: #9ed3c8; }
-.dark .star-glow { filter: drop-shadow(0 0 6px rgba(245, 163, 11, 0.35)); }
-.dark .app-bg { background-color: #1f2224; }
-.dark .app-side { background-color: #27292c; }
-.dark .app-panel { background-color: #2b2e31; }
-.dark .app-card { background-color: #2e3134; border-color: #41464a; }
-.dark .app-card:hover { border-color: #5a6e6a; }
-.dark .app-icon { background: #2b2e31; border-color: #44494d; }
+.logo-word {
+  color: #12302c;
+}
+.dark .logo-word {
+  color: #9ed3c8;
+}
+.dark .star-glow {
+  filter: drop-shadow(0 0 6px rgba(245, 163, 11, 0.35));
+}
+.dark .app-bg {
+  background-color: #1f2224;
+}
+.dark .app-side {
+  background-color: #27292c;
+}
+.dark .app-panel {
+  background-color: #2b2e31;
+}
+.dark .app-card {
+  background-color: #2e3134;
+  border-color: #41464a;
+}
+.dark .app-card:hover {
+  border-color: #5a6e6a;
+}
+.dark .app-icon {
+  background: #2b2e31;
+  border-color: #44494d;
+}
 
 /* .dark .card нь хүрээний өнгийг дардаг тул ангиллын зурвасыг дахин тавина. */
-.dark .place-accent { border-left-color: var(--accent, #14b8a6); }
+.dark .place-accent {
+  border-left-color: var(--accent, #14b8a6);
+}

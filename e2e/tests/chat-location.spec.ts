@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { areaPoint, seedArea, seedPlace, signUp, uniqueAreaWord } from "./helpers";
 
 const lastBot = (page: Page) => page.getByTestId("bot-msg").last();
@@ -14,11 +14,19 @@ async function seedAreaWithCafe(page: Page, kind = "neighbourhood", suffix = " �
   const point = areaPoint();
   await seedArea(page.request, { name: `${w.cyr}${suffix}`, kind, ...point });
   const cafe = `E2E Кофе ${w.cyr} ${Date.now()}`;
-  await seedPlace(page.request, { name: cafe, category: "cafe", latitude: point.latitude + 0.002, longitude: point.longitude });
+  await seedPlace(page.request, {
+    name: cafe,
+    category: "cafe",
+    latitude: point.latitude + 0.002,
+    longitude: point.longitude,
+  });
   return { w, point, cafe, area: `${w.cyr}${suffix}` };
 }
 
-test("chat-ын түүх газрын хуудас руу ороод буцахад хадгалагдана, буцах товч chat руу очно", async ({ page, context }) => {
+test("chat-ын түүх газрын хуудас руу ороод буцахад хадгалагдана, буцах товч chat руу очно", async ({
+  page,
+  context,
+}) => {
   const point = areaPoint();
   const name = `E2E Түүх Шатахуун ${Date.now()}`;
   await seedPlace(page.request, { name, category: "fuel", ...point });
@@ -49,7 +57,7 @@ test("chat-ын түүх газрын хуудас руу ороод буцах�
   await expect(page.getByRole("heading", { name: /^Сайн байна уу/ })).toBeVisible();
 });
 
-test("chat: \"...хороололд байна\" гэж бичихэд байршил тогтоож, өмнөх асуултыг тэр орчмоос хайна", async ({ page }) => {
+test('chat: "...хороололд байна" гэж бичихэд байршил тогтоож, өмнөх асуултыг тэр орчмоос хайна', async ({ page }) => {
   const { cafe, area } = await seedAreaWithCafe(page);
   await signUp(page.request, "Байршил");
   await page.goto("/chat");
@@ -64,7 +72,7 @@ test("chat: \"...хороололд байна\" гэж бичихэд байр�
   await expect(chip).toContainText(`${area} орчим`);
 });
 
-test("chat: латинаар \"... horoolold kofe\" гэж бичихэд ч байршлыг таньна", async ({ page }) => {
+test('chat: латинаар "... horoolold kofe" гэж бичихэд ч байршлыг таньна', async ({ page }) => {
   const { w, cafe, area } = await seedAreaWithCafe(page);
   await signUp(page.request, "Latin");
   await page.goto("/chat");
@@ -92,7 +100,7 @@ test("chat: ижил нэртэй хоёр газар таарвал таама�
   await expect(page.getByTestId("location-chip")).toHaveAttribute("data-source", "chat");
 });
 
-test("chat: \"байршил буруу байна\" гэвэл хаана байгааг асууж, хариултаас байршил авна", async ({ page }) => {
+test('chat: "байршил буруу байна" гэвэл хаана байгааг асууж, хариултаас байршил авна', async ({ page }) => {
   const { area, cafe } = await seedAreaWithCafe(page);
   await signUp(page.request, "Буруу");
   await page.goto("/chat");
@@ -100,7 +108,9 @@ test("chat: \"байршил буруу байна\" гэвэл хаана ба�
   await send(page, "Кофе шоп");
   await send(page, "Байршил буруу байна");
   await expect(lastBot(page)).toContainText("хаана байгаагаа");
-  await expect(lastBot(page).getByTestId("location-ask").getByRole("button", { name: "🗺️ Зураг дээр сонгох" })).toBeVisible();
+  await expect(
+    lastBot(page).getByTestId("location-ask").getByRole("button", { name: "🗺️ Зураг дээр сонгох" }),
+  ).toBeVisible();
 
   await send(page, area);
   await expect(lastBot(page)).toContainText(`${area} орчмоос хайя`);
@@ -127,7 +137,10 @@ test("chat нээгдэхэд: GPS нарийн бол дахин асуухгү
   await expect(page.getByTestId("location-confirm")).toHaveCount(0);
 });
 
-test("chat нээгдэхэд: GPS ойролцоо (>1.5 км) бол \"Та ... орчим байна уу?\" гэж асууж, Тийм гэвэл дахин асуухгүй", async ({ page, context }) => {
+test('chat нээгдэхэд: GPS ойролцоо (>1.5 км) бол "Та ... орчим байна уу?" гэж асууж, Тийм гэвэл дахин асуухгүй', async ({
+  page,
+  context,
+}) => {
   const w = uniqueAreaWord();
   const point = areaPoint();
   const area = `${w.cyr} хороолол`;
@@ -185,7 +198,7 @@ test.describe("газрын нэр таних", () => {
     await signUp(page.request, "Нэр");
   });
 
-  test("\"Улсын ...\" нэрийг товчоор, \"...гийн хажууд\" гэж бичсэн ч таньна", async ({ page }) => {
+  test('"Улсын ..." нэрийг товчоор, "...гийн хажууд" гэж бичсэн ч таньна', async ({ page }) => {
     const w = uniqueAreaWord();
     await seedArea(page.request, { name: `Улсын ${w.cyr}`, kind: "theatre", ...areaPoint() });
     await page.goto("/chat");
@@ -197,7 +210,13 @@ test.describe("газрын нэр таних", () => {
     const w = uniqueAreaWord();
     await seedArea(page.request, { name: `${w.cyr} /тунель/`, kind: "bus_stop", latitude: 47.92, longitude: 106.83 });
     await seedArea(page.request, { name: `${w.cyr}-1`, kind: "bus_stop", latitude: 47.88, longitude: 107.05 });
-    await seedArea(page.request, { name: w.cyr, kind: "curated", label: `${w.cyr} хороолол`, latitude: 47.925, longitude: 106.94 });
+    await seedArea(page.request, {
+      name: w.cyr,
+      kind: "curated",
+      label: `${w.cyr} хороолол`,
+      latitude: 47.925,
+      longitude: 106.94,
+    });
     await page.goto("/chat");
     await send(page, `${w.cyr}д байна`);
     await expect(lastBot(page)).toContainText(`${w.cyr} хороолол орчмоос хайя`);
@@ -222,7 +241,7 @@ test.describe("газрын нэр таних", () => {
   });
 });
 
-test("\"97-р хороолол\" олдохгүй бол \"Хороо\" гэх мэт ерөнхий нэртэй газар руу андуурахгүй", async ({ page }) => {
+test('"97-р хороолол" олдохгүй бол "Хороо" гэх мэт ерөнхий нэртэй газар руу андуурахгүй', async ({ page }) => {
   await seedArea(page.request, { name: "Хороо", kind: "bus_stop", ...areaPoint() });
   await signUp(page.request, "Хороо");
   await page.goto("/chat");
@@ -314,7 +333,9 @@ test.describe("хөдөлж буй хэрэглэгч", () => {
 });
 
 test.describe("chat-ын жишээ, санал", () => {
-  test("бичихэд санал солигдож (кирилл, латин), арилгахад анхны жишээ буцаж, дарахад нэг удаа илгээнэ", async ({ page }) => {
+  test("бичихэд санал солигдож (кирилл, латин), арилгахад анхны жишээ буцаж, дарахад нэг удаа илгээнэ", async ({
+    page,
+  }) => {
     await signUp(page.request, "Санал");
     await page.goto("/chat");
     await expect(page.getByTestId("suggestion")).toHaveCount(6);
@@ -340,7 +361,7 @@ test.describe("chat-ын жишээ, санал", () => {
   });
 });
 
-test("chat-ын үргэлжлэл: \"X-д гарч байгаа юу\" байршил биш, хуучин асуултаар хариулахгүй", async ({ page, context }) => {
+test('chat-ын үргэлжлэл: "X-д гарч байгаа юу" байршил биш, хуучин асуултаар хариулахгүй', async ({ page, context }) => {
   const w = uniqueAreaWord();
   const point = areaPoint();
   await seedArea(page.request, { name: w.cyr, kind: "neighbourhood", ...point });
@@ -363,7 +384,16 @@ test("байршлаа засахад өмнөх хайлтыг (24 цагийн
   const n = Date.now();
   await seedArea(page.request, { name: `${w.cyr} зах`, kind: "marketplace", ...point });
   const ph = `E2E Шөнийн эм ${n}`;
-  await page.request.post("/api/dev/places", { data: { sourceId: `ph-${n}`, name: ph, category: "pharmacy", openingHours: "24/7", lat: point.latitude + 0.002, lng: point.longitude } });
+  await page.request.post("/api/dev/places", {
+    data: {
+      sourceId: `ph-${n}`,
+      name: ph,
+      category: "pharmacy",
+      openingHours: "24/7",
+      lat: point.latitude + 0.002,
+      lng: point.longitude,
+    },
+  });
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation(areaPoint());
   await signUp(page.request, "Дахин");
@@ -377,20 +407,33 @@ test("байршлаа засахад өмнөх хайлтыг (24 цагийн
   // Дахин байршлаа хэлэхэд ч (өмнөх нь байршлын мэдэгдэл) сүүлийн хайлтаа санана.
   await send(page, `Би ${w.cyr} зах орчим байна`);
   await expect(lastBot(page)).not.toContainText("Юу хайж байна");
-  await expect(lastBot(page).getByTestId("place-card").first()).toContainText(ph);  // Ангилалгүй "Шөнө ажилладаг газар" ч мөн адил.
+  await expect(lastBot(page).getByTestId("place-card").first()).toContainText(ph); // Ангилалгүй "Шөнө ажилладаг газар" ч мөн адил.
   await send(page, "Шөнө ажилладаг газар");
   await send(page, `Би ${w.cyr} зах орчим байна`);
   await expect(lastBot(page)).not.toContainText("Юу хайж байна");
   await expect(lastBot(page).getByTestId("place-card").first()).toContainText(ph);
 });
 
-test('"ойр хавьд байгаа зоогийн газрууд" нь хайлт: "Зоогийн газрууд" нэртэй газрыг байршил гэж андуурахгүй', async ({ page, context }) => {
+test('"ойр хавьд байгаа зоогийн газрууд" нь хайлт: "Зоогийн газрууд" нэртэй газрыг байршил гэж андуурахгүй', async ({
+  page,
+  context,
+}) => {
   const point = areaPoint();
   const n = Date.now();
   // Нэр нь ерөнхий үг л газар (Overture-д бий) байршлын тэмдэг болохгүй (INCIDENTS 2026-12-20).
-  await seedPlace(page.request, { name: "Зоогийн газрууд", category: "food", latitude: point.latitude + 0.0005, longitude: point.longitude });
+  await seedPlace(page.request, {
+    name: "Зоогийн газрууд",
+    category: "food",
+    latitude: point.latitude + 0.0005,
+    longitude: point.longitude,
+  });
   const food = `E2E Зоог ${n}`;
-  await seedPlace(page.request, { name: food, category: "food", latitude: point.latitude + 0.001, longitude: point.longitude });
+  await seedPlace(page.request, {
+    name: food,
+    category: "food",
+    latitude: point.latitude + 0.001,
+    longitude: point.longitude,
+  });
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation(point);
   await signUp(page.request, "Зоог");
