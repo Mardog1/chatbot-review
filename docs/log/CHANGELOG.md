@@ -16,6 +16,13 @@
 
 ---
 
+### 2026-12-21 — Өөрийн review-г засах; review-ийн од тод
+
+- Хэн: Claude Code. Branch `claude/project-thread-huwo5p`, PR #1.
+- `GET /places/:id`, `GET /products/:id` нь нэвтэрсэн хэрэглэгчийн `myReview`-г буцаана. Review бичсэн бол хуудсан дээр хоосон од биш "Таны review" (од, сэтгэгдэл, ✏️ Засах) гарна; засахад хуучин утга бөглөгдөнө, "Хадгалах" нь одоо байгаа `ON CONFLICT (place_id, account_id)` upsert-ээр шинэчилнэ (давхар review үүсэхгүй).
+- Сонгоогүй од `bg-zinc-50 text-zinc-300` хэт бүдэг байсан (ялангуяа dark) → хүрээтэй, `text-zinc-400`.
+- Яагаад: эзэмшигч 2026-12-21 "review хийсэн бол засах боломжтой, дахин comment бичихээс зайлсхийх"; PC шалгалтаар од бүдэг. E2E 84/84.
+
 ### 2026-12-21 — Chat-ын эхний дэлгэц: сонирхол ба жишээ картууд нэг сүлжээнд
 
 - Хэн: Claude Code. Branch `claude/project-thread-huwo5p`, PR #1.

@@ -17,7 +17,7 @@ export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
   const { me, token, loading } = useAuth();
   const router = useRouter();
-  const [data, setData] = useState<{ product: Product; reviews: Review[] } | null>(null);
+  const [data, setData] = useState<{ product: Product; reviews: Review[]; myReview?: Review | null } | null>(null);
   const [missing, setMissing] = useState(false);
   const [fromChat, setFromChat] = useState(false);
   useEffect(() => {
@@ -25,7 +25,7 @@ export default function ProductPage() {
   }, []);
 
   const load = useCallback(() => {
-    api<{ product: Product; reviews: Review[] }>(`/products/${id}`, { token })
+    api<{ product: Product; reviews: Review[]; myReview?: Review | null }>(`/products/${id}`, { token })
       .then(setData)
       .catch(() => setMissing(true));
   }, [id, token]);
@@ -59,7 +59,7 @@ export default function ProductPage() {
           </section>
           <h2 className="mt-6 text-lg font-semibold">Review ({data.reviews.length})</h2>
           <div className="mt-3 space-y-3">
-            <ReviewSheet inline product={data.product} onDone={load} onNeedLogin={() => router.push(`/login?next=/products/${id}`)} />
+            <ReviewSheet inline existing={data.myReview ?? null} product={data.product} onDone={load} onNeedLogin={() => router.push(`/login?next=/products/${id}`)} />
             {data.reviews.length === 0 && <p className="p-2 text-center text-sm text-zinc-500">Одоохондоо review алга. Анхных нь болоорой!</p>}
             {data.reviews.map((r) => (
               <ReviewItem key={r.id} review={r} showPlace={false} />

@@ -35,7 +35,8 @@ export async function catalogRoutes(app: FastifyInstance, opts: { catalog: Catal
     if (!product) return reply.code(404).send({ error: "not_found" });
     const [withRating] = await withStats([product]);
     const reviews = await opts.reviews.feed({ placeId: id, viewer: req.accountId, limit: 20 });
-    return { product: withRating, reviews };
+    const myReview = req.accountId ? ((await opts.reviews.feed({ placeId: id, viewer: req.accountId, author: req.accountId, limit: 1 }))[0] ?? null) : null;
+    return { product: withRating, reviews, myReview };
   });
 
   // Ижил нэртэй (кирилл/латин, том/жижиг ялгахгүй) бараа байвал түүнийг буцаана.

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { api, errorText } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { accentStyle, categoryMeta, PRODUCT_CATEGORIES, productMeta, type ProductCategory } from "@/lib/categories";
-import type { Product } from "@/lib/types";
+import type { Product, Review } from "@/lib/types";
 import { MaskIcon, StarIcon } from "./icons";
 
 interface Props {
@@ -23,10 +23,12 @@ interface Props {
   inline?: boolean;
   /** Нэвтрээгүй хэрэглэгч од дарахад (inline). */
   onNeedLogin?: () => void;
+  /** Хэрэглэгчийн өмнө бичсэн review (inline): шинээр бичүүлэхгүй, засах боломж өгнө (эзэмшигч 2026-12-21). */
+  existing?: Review | null;
 }
 
 /** Review үлдээх доод цонх: од, сэтгэгдэл, нэргүй сонголт, хадгалах зөвшөөрөл. Газар эсвэл бараа. */
-export function ReviewSheet({ place, product, newProduct, onClose, onDone, inline, onNeedLogin }: Props) {
+export function ReviewSheet({ place, product, newProduct, onClose, onDone, inline, onNeedLogin, existing }: Props) {
   const { token } = useAuth();
   const [rating, setRating] = useState(0);
   const [body, setBody] = useState("");
@@ -38,18 +40,30 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone, inlin
   const [pBrand, setPBrand] = useState("");
   const [pCat, setPCat] = useState<ProductCategory>(newProduct?.category ?? "other");
   const [matches, setMatches] = useState<Product[]>([]);
-  const [thanks, setThanks] = useState(false);
+  const [thanks, setThanks] = useState<null | "new" | "edit">(null);
+  const [editing, setEditing] = useState(false);
   const reset = () => {
     setRating(0);
     setBody("");
     setAnonymous(false);
     setConsent(false);
     setError(null);
+    setEditing(false);
+  };
+  const startEdit = () => {
+    if (!existing) return;
+    setRating(existing.rating);
+    setBody(existing.body);
+    setAnonymous(existing.anonymous);
+    // Хадгалах зөвшөөрлийг анх бичихдээ өгсөн; засахад дахин тэмдэглэнэ (API consent_log-д бичнэ).
+    setConsent(true);
+    setThanks(null);
+    setEditing(true);
   };
   const close = () => (inline ? reset() : onClose?.());
   const rate = (i: number) => {
     if (inline && !token) return onNeedLogin?.();
-    setThanks(false);
+    setThanks(null);
     setRating(i);
   };
   // Inline: од сонгоогүй үед зөвхөн одны мөр харагдана.
@@ -88,8 +102,9 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone, inlin
       await api("/reviews", { method: "POST", token, body: JSON.stringify({ ...target, rating, body, anonymous, consent }) });
       onDone?.();
       if (inline) {
+        const was = existing ? "edit" : "new";
         reset();
-        setThanks(true);
+        setThanks(was);
       } else onClose?.();
     } catch (err) {
       setError(errorText(err));
@@ -98,6 +113,26 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone, inlin
     }
   }
 
+  // Өмнө review бичсэн бол хоосон од биш, өөрийн review-г засах товчтой харуулна.
+  if (inline && existing && !editing) {
+    return (
+      <div data-testid="my-review" className="card p-5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold">{thanks === "edit" ? "Review тань шинэчлэгдлээ" : thanks === "new" ? "Баярлалаа! Review тань нийтлэгдлээ" : "Таны review"}</p>
+          <button type="button" data-testid="review-edit" onClick={startEdit} className="rounded-full border border-zinc-200 px-3.5 py-1.5 text-sm font-semibold text-zinc-700 transition hover:border-brand hover:text-brand">
+            ✏️ Засах
+          </button>
+        </div>
+        <div className="mt-2 flex gap-0.5 text-amber-400" aria-label={`${existing.rating} од`}>
+          {[1, 2, 3, 4, 5].map((i) => (
+            <StarIcon key={i} filled={i <= existing.rating} width={18} height={18} className={i <= existing.rating ? "" : "text-zinc-400"} />
+          ))}
+        </div>
+        {existing.body && <p className="mt-2 whitespace-pre-line text-sm text-zinc-600">{existing.body}</p>}
+        <p className="mt-2 text-xs text-zinc-500">{existing.anonymous ? "Нэргүйгээр нийтэлсэн" : "Нэртэйгээ нийтэлсэн"}</p>
+      </div>
+    );
+  }
   const form = (
       <form
         role={inline ? "form" : "dialog"}
@@ -112,7 +147,7 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone, inlin
         }
       >
         {inline ? (
-          <p className="text-center text-sm font-semibold">{thanks ? "Баярлалаа! Review тань нийтлэгдлээ." : place ? "Та энд очиж байсан уу? Од дарж үнэлээрэй" : "Хэрэглэж үзсэн үү? Од дарж үнэлээрэй"}</p>
+          <p className="text-center text-sm font-semibold">{editing ? "Review-гээ засах" : place ? "Та энд очиж байсан уу? Од дарж үнэлээрэй" : "Хэрэглэж үзсэн үү? Од дарж үнэлээрэй"}</p>
         ) : (
         <>
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-zinc-200 sm:hidden" />
@@ -195,7 +230,7 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone, inlin
               aria-checked={rating === i}
               aria-label={`${i} од`}
               onClick={() => rate(i)}
-              className={`grid size-12 place-items-center rounded-2xl transition ${i <= rating ? "bg-amber-50 text-amber-400 scale-105" : "bg-zinc-50 text-zinc-300 hover:text-amber-300"}`}
+              className={`grid size-12 place-items-center rounded-2xl border transition ${i <= rating ? "scale-105 border-amber-200 bg-amber-50 text-amber-400" : "border-zinc-200 bg-white text-zinc-400 hover:border-amber-200 hover:text-amber-400"}`}
             >
               <StarIcon filled={i <= rating} width={28} height={28} />
             </button>
@@ -250,7 +285,7 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone, inlin
             disabled={busy || !rating || !consent || (Boolean(newProduct) && pName.trim().length < 2)}
             className="flex-1 rounded-xl bg-ink px-4 py-3 font-semibold text-white transition hover:bg-brand disabled:opacity-40"
           >
-            {busy ? "Нийтэлж байна…" : "Нийтлэх"}
+            {busy ? "Хадгалж байна…" : editing ? "Хадгалах" : "Нийтлэх"}
           </button>
         </div>
         </div>

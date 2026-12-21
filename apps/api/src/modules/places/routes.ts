@@ -67,7 +67,9 @@ export async function placesRoutes(
     // Газрын мэдээлэл аль нээлттэй эх сурвалжаас ирснийг лицензийн дагуу дурдана (decision 0013).
     const sources = [...new Set((await opts.places.sources(id)).map((s) => s.source))];
     const saved = req.accountId ? await opts.places.isSaved(req.accountId, id) : false;
-    return { place: { ...withRating, sources, saved }, reviews };
+    // Өөрийн review (жагсаалтын эхний 20-д ороогүй байж болно): хуудсан дээр засах боломж өгнө (эзэмшигч 2026-12-21).
+    const myReview = req.accountId ? ((await opts.reviews.feed({ placeId: id, viewer: req.accountId, author: req.accountId, limit: 1 }))[0] ?? null) : null;
+    return { place: { ...withRating, sources, saved }, reviews, myReview };
   });
 
   // Газар хадгалах / хадгалснаа болих (эзэмшигчийн хүсэлт 2026-12-20).

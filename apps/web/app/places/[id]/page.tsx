@@ -20,7 +20,7 @@ export default function PlacePage() {
   const { id } = useParams<{ id: string }>();
   const { me, token, loading } = useAuth();
   const router = useRouter();
-  const [data, setData] = useState<{ place: Place; reviews: Review[] } | null>(null);
+  const [data, setData] = useState<{ place: Place; reviews: Review[]; myReview?: Review | null } | null>(null);
   const [missing, setMissing] = useState(false);
   // Chat-аас ирсэн бол chat руу, профайлаас (хадгалсан, миний review) бол профайл руу буцна.
   const [from, setFrom] = useState<string | null>(null);
@@ -44,7 +44,7 @@ export default function PlacePage() {
   };
 
   const load = useCallback(() => {
-    api<{ place: Place; reviews: Review[] }>(`/places/${id}`, { token })
+    api<{ place: Place; reviews: Review[]; myReview?: Review | null }>(`/places/${id}`, { token })
       .then(setData)
       .catch(() => setMissing(true));
   }, [id, token]);
@@ -111,6 +111,7 @@ export default function PlacePage() {
           <div className="mt-3 space-y-3">
             <ReviewSheet
               inline
+              existing={data.myReview ?? null}
               place={data.place}
               onDone={load}
               onNeedLogin={() => router.push(`/login?next=/places/${id}${fromChat ? "%3Ffrom%3Dchat" : ""}`)}
