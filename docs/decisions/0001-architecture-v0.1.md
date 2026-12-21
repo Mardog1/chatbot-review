@@ -6,11 +6,13 @@
 - Дэлгэрэнгүй баримт: [Review chatbot платформын microservice архитектур (v0.1)](https://claude.ai/artifact/BBXgkcEGHBA13yaVf6bmtG)
 
 ## Нөхцөл байдал
+
 Монголчуудад зориулсан Reddit шиг community платформ: газруудын мэдээлэл, review-г амар, хурдан
 авах. Review-г chat-аар хялбар цуглуулна. Нэвтрэлт, token, real time chat заавал.
 Ирээдүйд томрох тул технологийг хатуу уяхгүй, deploy ба update хялбар байх ёстой.
 
 ## Шийдвэр
+
 - Service-үүд: API Gateway, Auth, User, Chat (WebSocket), Review, Place/Category, Ingestion.
   Notification дараагийн шатанд. Review service нь upvote, сэтгэгдэл, feed-ийг хариуцаж, ачаалал
   өсвөл Community/Feed service болж сална. Feed-ийг Redis-д cache хийнэ.
@@ -34,11 +36,13 @@
 - Бүх service Docker container, docker compose-оор local, CI-д E2E test (Playwright) заавал.
 
 ## Авч үзсэн хувилбарууд
+
 - Monolith: эхлэхэд хурдан ч эзэмшигч microservice-ийг шаардсан.
 - Service бүрт тусдаа DB instance: эхний үед зардал, ажиллуулалт өндөр. Schema-аар тусгаарлаад
   дараа нь салгана.
 - Kafka: эхний ачаалалд хэт хүнд.
 
 ## Үр дагавар
+
 Эхний шатанд 7 service-ийг нэг жижиг баг ажиллуулна. Ачаалал өсөхөд schema-г тусдаа instance
 руу, NATS-ыг Kafka руу кодын логик өөрчлөхгүй шилжүүлнэ.

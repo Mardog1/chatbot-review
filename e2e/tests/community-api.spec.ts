@@ -20,7 +20,9 @@ test("review: нэвтрэлт, зөвшөөрөл, хараал, газар ш�
   const bad = await request.post("/api/reviews", { headers: auth, data: { ...ok, body: "ene novsh gazar" } });
   expect(bad.status()).toBe(400);
   expect((await bad.json()).error).toBe("profanity");
-  expect((await request.post("/api/reviews", { headers: auth, data: { ...ok, placeId: crypto.randomUUID() } })).status()).toBe(404);
+  expect(
+    (await request.post("/api/reviews", { headers: auth, data: { ...ok, placeId: crypto.randomUUID() } })).status(),
+  ).toBe(404);
 
   const created = await request.post("/api/reviews", { headers: auth, data: ok });
   expect(created.status()).toBe(201);
@@ -42,7 +44,9 @@ test("review: нэвтрэлт, зөвшөөрөл, хараал, газар ш�
 });
 
 test("chat API: нэвтрэлт шаардана, Gate нь NDJSON-оор хариулна", async ({ request }) => {
-  expect((await request.post("/api/chat", { data: { messages: [{ role: "user", content: "hi" }] } })).status()).toBe(401);
+  expect((await request.post("/api/chat", { data: { messages: [{ role: "user", content: "hi" }] } })).status()).toBe(
+    401,
+  );
   const { token } = await signUp(request, "Чат");
   const res = await request.post("/api/chat", {
     headers: { authorization: `Bearer ${token}` },
@@ -50,7 +54,10 @@ test("chat API: нэвтрэлт шаардана, Gate нь NDJSON-оор ха�
   });
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toContain("application/x-ndjson");
-  const events = (await res.text()).trim().split("\n").map((l) => JSON.parse(l));
+  const events = (await res.text())
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l));
   expect(events[0]).toEqual({ t: "meta", source: "gate", reason: "thanks" });
   expect(events.at(-1)).toEqual({ t: "done" });
 

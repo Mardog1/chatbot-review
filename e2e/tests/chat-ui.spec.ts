@@ -30,7 +30,11 @@ test("chat Gate: мэндчилгээ, хараал, утгагүй текстэ
   await expect(page.getByTestId("user-msg")).toHaveCount(3);
 });
 
-test("chat: ойрхон шатахуун → санал → нэргүй review → community-д нэвтрэлгүй харагдана", async ({ page, context, browser }) => {
+test("chat: ойрхон шатахуун → санал → нэргүй review → community-д нэвтрэлгүй харагдана", async ({
+  page,
+  context,
+  browser,
+}) => {
   const point = randomUbPoint();
   const name = `E2E Шатахуун ${Date.now()}`;
   await seedPlace(page.request, { name, category: "fuel", ...point });
@@ -116,7 +120,12 @@ test("community: нэвтэрсэн хэрэглэгч upvote хийж, буца
 test("chat: шинэ хариу бичих талбарын ард нуугдахгүй (утасны дэлгэц)", async ({ page, context }) => {
   const point = randomUbPoint();
   for (let i = 0; i < 4; i++)
-    await seedPlace(page.request, { name: `E2E Дэлгэц Кофе ${i} ${Date.now()}`, category: "cafe", latitude: point.latitude + 0.0005 * i, longitude: point.longitude });
+    await seedPlace(page.request, {
+      name: `E2E Дэлгэц Кофе ${i} ${Date.now()}`,
+      category: "cafe",
+      latitude: point.latitude + 0.0005 * i,
+      longitude: point.longitude,
+    });
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation(point);
   await signUp(page.request, "Дэлгэц");
@@ -150,10 +159,15 @@ test("харанхуй горим: товчоор асааж, дахин ача�
   await expect(page.locator("html")).not.toHaveClass(/dark/);
 });
 
-test("chat: дээш гүйлгэхэд \"доош очих\" товч гарч, дарахад хамгийн доош очно", async ({ page, context }) => {
+test('chat: дээш гүйлгэхэд "доош очих" товч гарч, дарахад хамгийн доош очно', async ({ page, context }) => {
   const point = randomUbPoint();
   for (let i = 0; i < 4; i++)
-    await seedPlace(page.request, { name: `E2E Доош ${i} ${Date.now()}`, category: "cafe", latitude: point.latitude + 0.0005 * i, longitude: point.longitude });
+    await seedPlace(page.request, {
+      name: `E2E Доош ${i} ${Date.now()}`,
+      category: "cafe",
+      latitude: point.latitude + 0.0005 * i,
+      longitude: point.longitude,
+    });
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation(point);
   await signUp(page.request, "Доош");
@@ -165,7 +179,14 @@ test("chat: дээш гүйлгэхэд \"доош очих\" товч гарч,
   await expect(page.getByTestId("scroll-bottom")).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByTestId("scroll-bottom").click();
-  await expect.poll(() => page.evaluate(() => { const el = document.scrollingElement!; return el.scrollHeight - el.scrollTop - el.clientHeight; })).toBeLessThan(5);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const el = document.scrollingElement!;
+        return el.scrollHeight - el.scrollTop - el.clientHeight;
+      }),
+    )
+    .toBeLessThan(5);
   await expect(page.getByTestId("scroll-bottom")).toHaveCount(0);
 });
 
@@ -185,7 +206,13 @@ test("харанхуй горим: ангиллын tile-ууд бараан, т
         return (0.2126 * r! + 0.7152 * g! + 0.0722 * b!) / 255;
       };
       const label = el.querySelector("span:last-child") as HTMLElement;
-      return { text: label.textContent, bg: lum(cs.backgroundColor), fg: lum(cs.color), cut: label.scrollWidth > label.clientWidth + 1 || label.scrollHeight > label.clientHeight + 1, image: cs.backgroundImage };
+      return {
+        text: label.textContent,
+        bg: lum(cs.backgroundColor),
+        fg: lum(cs.color),
+        cut: label.scrollWidth > label.clientWidth + 1 || label.scrollHeight > label.clientHeight + 1,
+        image: cs.backgroundImage,
+      };
     }),
   );
   for (const t of info) {
@@ -196,7 +223,10 @@ test("харанхуй горим: ангиллын tile-ууд бараан, т
   }
 });
 
-test("шинэ chat: устгах уу хадгалах уу гэж асууж, хадгалсныг \"Өмнөх chat\"-аас буцааж нээнэ, устгана", async ({ page, context }) => {
+test('шинэ chat: устгах уу хадгалах уу гэж асууж, хадгалсныг "Өмнөх chat"-аас буцааж нээнэ, устгана', async ({
+  page,
+  context,
+}) => {
   const point = randomUbPoint();
   await seedPlace(page.request, { name: `E2E Түүх кофе ${Date.now()}`, category: "cafe", ...point });
   await context.grantPermissions(["geolocation"]);
@@ -280,7 +310,9 @@ test("компьютер: зүүн цэс (Шинэ chat, сүүлийн chat-у
   await send(page, "Ойрхон кофе шоп");
   await expect(lastBot(page).getByTestId("place-card").first()).toBeVisible();
   await expect(page.getByTestId("chat-header")).toContainText("Ойрхон кофе шоп");
-  await lastBot(page).getByRole("button", { name: /Зураг дээр харах/ }).click();
+  await lastBot(page)
+    .getByRole("button", { name: /Зураг дээр харах/ })
+    .click();
   await expect(lastBot(page).locator("[data-testid=place-map], [data-testid=map-fallback]").first()).toBeVisible();
   await side.getByTestId("new-chat-side").click();
   await page.getByTestId("new-chat-keep").click();
@@ -291,37 +323,46 @@ test("компьютер: зүүн цэс (Шинэ chat, сүүлийн chat-у
 
 /** /api/chat-ын хариуг хэсэг хэсгээр (Claude шиг) өгнө: `hold` бол эхний хэсгийн дараа зогсоно (хэрэглэгч хуудаснаас гарна). */
 async function chunkedChat(page: import("@playwright/test").Page, parts: string[], opts: { hold?: boolean } = {}) {
-  await page.addInitScript(({ parts, hold }) => {
-    const orig = window.fetch.bind(window);
-    window.fetch = (input, init) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      if (!url.endsWith("/api/chat")) return orig(input, init);
-      // Хуудас дахин ачаалахад ч зөвхөн анхны хүсэлт тасарна.
-      const first = !sessionStorage.getItem("e2e-chat-held");
-      sessionStorage.setItem("e2e-chat-held", "1");
-      const enc = new TextEncoder();
-      const signal = init?.signal;
-      const body = new ReadableStream({
-        async start(c) {
-          c.enqueue(enc.encode(JSON.stringify({ t: "meta", source: "llm" }) + "\n"));
-          for (let i = 0; i < parts.length; i++) {
-            await new Promise((r) => setTimeout(r, 150));
-            if (signal?.aborted) return c.error(new DOMException("aborted", "AbortError"));
-            c.enqueue(enc.encode(JSON.stringify({ t: "text", v: parts[i] }) + "\n"));
-            if (hold && first && i === 0) {
-              await new Promise((_, rej) => signal?.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError"))));
+  await page.addInitScript(
+    ({ parts, hold }) => {
+      const orig = window.fetch.bind(window);
+      window.fetch = (input, init) => {
+        const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        if (!url.endsWith("/api/chat")) return orig(input, init);
+        // Хуудас дахин ачаалахад ч зөвхөн анхны хүсэлт тасарна.
+        const first = !sessionStorage.getItem("e2e-chat-held");
+        sessionStorage.setItem("e2e-chat-held", "1");
+        const enc = new TextEncoder();
+        const signal = init?.signal;
+        const body = new ReadableStream({
+          async start(c) {
+            c.enqueue(enc.encode(`${JSON.stringify({ t: "meta", source: "llm" })}\n`));
+            for (let i = 0; i < parts.length; i++) {
+              await new Promise((r) => setTimeout(r, 150));
+              if (signal?.aborted) return c.error(new DOMException("aborted", "AbortError"));
+              c.enqueue(enc.encode(`${JSON.stringify({ t: "text", v: parts[i] })}\n`));
+              if (hold && first && i === 0) {
+                await new Promise((_, rej) =>
+                  signal?.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError"))),
+                );
+              }
             }
-          }
-          c.enqueue(enc.encode(JSON.stringify({ t: "done" }) + "\n"));
-          c.close();
-        },
-      });
-      return Promise.resolve(new Response(body, { status: 200, headers: { "content-type": "application/x-ndjson" } }));
-    };
-  }, { parts, hold: !!opts.hold });
+            c.enqueue(enc.encode(`${JSON.stringify({ t: "done" })}\n`));
+            c.close();
+          },
+        });
+        return Promise.resolve(
+          new Response(body, { status: 200, headers: { "content-type": "application/x-ndjson" } }),
+        );
+      };
+    },
+    { parts, hold: !!opts.hold },
+  );
 }
 
-test("Claude-ийн хэсэг хэсгээр ирсэн хариу бүтнээрээ хадгалагдаж, өөр хуудас руу ороод буцахад таслагдахгүй", async ({ page }) => {
+test("Claude-ийн хэсэг хэсгээр ирсэн хариу бүтнээрээ хадгалагдаж, өөр хуудас руу ороод буцахад таслагдахгүй", async ({
+  page,
+}) => {
   const parts = ["Хуурай арьсанд ", "чийгшүүлэх тос ", "тохиромжтой. ", "Бусдын review-аас харахад сайн."];
   await chunkedChat(page, parts);
   await signUp(page.request, "Хэсэг");
@@ -333,7 +374,7 @@ test("Claude-ийн хэсэг хэсгээр ирсэн хариу бүтнээ
   await expect(lastBot(page)).toContainText(parts.join("").trim());
 });
 
-test("хариу бичигдэж байхад гарвал асуулт үлдэж, \"Дахин асуух\" товчоор дахин асууна", async ({ page }) => {
+test('хариу бичигдэж байхад гарвал асуулт үлдэж, "Дахин асуух" товчоор дахин асууна', async ({ page }) => {
   const parts = ["Эхний хэсэг. ", "Дараагийн хэсэг."];
   await chunkedChat(page, parts, { hold: true });
   await signUp(page.request, "Тасрах");
@@ -359,7 +400,7 @@ test("утас: ☰ цэснээс Community руу очиж, chat-ын эхлэ
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("хадгалсан chat сэдвээрээ нэрлэгдэнэ: \"Үгүй\", байршлын хариуг гарчиг болгохгүй", async ({ page }) => {
+test('хадгалсан chat сэдвээрээ нэрлэгдэнэ: "Үгүй", байршлын хариуг гарчиг болгохгүй', async ({ page }) => {
   await signUp(page.request, "Гарчиг");
   await page.goto("/chat");
   await send(page, "Үгүй");

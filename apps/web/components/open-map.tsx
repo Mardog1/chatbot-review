@@ -31,6 +31,7 @@ export function OpenMap({
   const mapRef = useRef<import("maplibre-gl").Map | null>(null);
   const key = places.map((p) => p.id).join(",") + (me ? `|${me.lat},${me.lng}` : "");
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: зургийг зөвхөн газрууд/байршил (key) өөрчлөгдөхөд дахин үүсгэнэ; places массив render бүрт шинэ байдаг
   useEffect(() => {
     if (!ref.current) return;
     let map: import("maplibre-gl").Map | null = null;
@@ -51,10 +52,13 @@ export function OpenMap({
       mapRef.current = map;
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
-      const pts = [...places.map((p) => [p.lng, p.lat] as [number, number]), ...(me ? [[me.lng, me.lat] as [number, number]] : [])];
+      const pts = [
+        ...places.map((p) => [p.lng, p.lat] as [number, number]),
+        ...(me ? [[me.lng, me.lat] as [number, number]] : []),
+      ];
       if (pts.length > 1) {
         const b = new maplibregl.LngLatBounds(pts[0], pts[0]);
-        pts.forEach((p) => b.extend(p));
+        for (const p of pts) b.extend(p);
         map.fitBounds(b, { padding: 48, maxZoom: 16, animate: false });
       }
 
@@ -72,7 +76,8 @@ export function OpenMap({
         });
       } else if (me) {
         const el = document.createElement("div");
-        el.className = "size-4 rounded-full border-[3px] border-white bg-sky-500 shadow-[0_0_0_6px_rgba(14,165,233,0.25)]";
+        el.className =
+          "size-4 rounded-full border-[3px] border-white bg-sky-500 shadow-[0_0_0_6px_rgba(14,165,233,0.25)]";
         el.title = "Таны байршил";
         new maplibregl.Marker({ element: el }).setLngLat([me.lng, me.lat]).addTo(map);
       }
@@ -81,7 +86,8 @@ export function OpenMap({
         el.type = "button";
         el.dataset.testid = "map-marker";
         el.setAttribute("aria-label", p.name);
-        el.className = "grid size-10 place-items-center rounded-2xl border-2 border-white bg-white text-xl shadow-lg shadow-teal-900/20 cursor-pointer";
+        el.className =
+          "grid size-10 place-items-center rounded-2xl border-2 border-white bg-white text-xl shadow-lg shadow-teal-900/20 cursor-pointer";
         el.textContent = categoryMeta(p.category).emoji;
         const popup = new maplibregl.Popup({ offset: 24, closeButton: false }).setHTML(
           `<a href="/places/${esc(p.id)}${esc(linkSuffix)}" class="map-pop-name">${esc(p.name)}</a>` +
@@ -94,17 +100,17 @@ export function OpenMap({
       cancelled = true;
       map?.remove();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onPick ? "pick" : key, zoom]);
 
   // Сонгох горимд гаднаас байршил солигдвол (жишээ нь "Хотын төв") тэмдгийг шилжүүлнэ.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: me объект render бүрт шинэ тул координатаар нь харьцуулна
   useEffect(() => {
     if (!onPick || !me || !pinRef.current) return;
     const cur = pinRef.current.getLngLat();
     if (Math.abs(cur.lat - me.lat) < 1e-7 && Math.abs(cur.lng - me.lng) < 1e-7) return;
     pinRef.current.setLngLat([me.lng, me.lat]);
     mapRef.current?.easeTo({ center: [me.lng, me.lat] });
-  }, [onPick, me?.lat, me?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [onPick, me?.lat, me?.lng]);
 
   return <div ref={ref} style={{ height }} className="w-full" />;
 }

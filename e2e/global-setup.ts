@@ -5,6 +5,7 @@ import { request } from "@playwright/test";
 export default async function globalSetup() {
   const ctx = await request.newContext({ baseURL: process.env.BASE_URL ?? "http://localhost:8081" });
   const res = await ctx.post("/api/dev/reset-test-places");
-  if (!res.ok()) throw new Error(`E2E reset failed: ${res.status()} (E2E_SEED=true stack ажиллаж байгаа эсэхийг шалгана уу)`);
+  if (!res.ok())
+    throw new Error(`E2E reset failed: ${res.status()} (E2E_SEED=true stack ажиллаж байгаа эсэхийг шалгана уу)`);
   await ctx.dispose();
 }

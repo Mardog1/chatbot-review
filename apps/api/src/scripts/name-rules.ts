@@ -28,6 +28,6 @@ export function leisureKind(name: string): string | null {
 }
 
 /** PC, esport тоглоомын газар (зугаа цэнгэл биш). */
-export const PC_GAME_NAME = /pc|esport|e-sport|gaming|internet|интернет|computer game|pc game/i;
+export const PC_GAME_NAME = /\bpc\b|esport|e-sport|gaming|internet|интернет|computer game|pc game/i;
 
 export const BEAUTY_NAME = /үсчин|маникюр|педикюр|салон|гоо сайхны салон|hair|nail|salon|barber/i;

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { CSRF, signUp } from "./helpers";
 
 const lastBot = (page: Page) => page.getByTestId("bot-msg").last();
@@ -7,20 +7,37 @@ async function send(page: Page, text: string) {
   await page.getByRole("button", { name: "Илгээх" }).click();
 }
 
-test("бараа API: нэрээр давхардуулахгүй (кирилл/латин, том/жижиг), хараалыг татгалзана, review үлдээнэ", async ({ request }) => {
+test("бараа API: нэрээр давхардуулахгүй (кирилл/латин, том/жижиг), хараалыг татгалзана, review үлдээнэ", async ({
+  request,
+}) => {
   const { token } = await signUp(request, "Бараа");
   const auth = { authorization: `Bearer ${token}`, ...CSRF };
   const n = Date.now();
-  const a = await request.post("/api/products", { headers: auth, data: { name: `Тестхуухос ${n}`, brand: "E2E", category: "skincare" } });
+  const a = await request.post("/api/products", {
+    headers: auth,
+    data: { name: `Тестхуухос ${n}`, brand: "E2E", category: "skincare" },
+  });
   expect(a.status()).toBe(201);
-  const b = await request.post("/api/products", { headers: auth, data: { name: `testhuuhos ${n}`, category: "other" } });
+  const b = await request.post("/api/products", {
+    headers: auth,
+    data: { name: `testhuuhos ${n}`, category: "other" },
+  });
   expect(b.status()).toBe(200);
   expect((await b.json()).id).toBe((await a.json()).id);
   expect((await request.post("/api/products", { headers: auth, data: { name: "novsh tos" } })).status()).toBe(400);
   const id = (await a.json()).id as string;
   // placeId, productId хоёуланг нь эсвэл аль нь ч өгөхгүй бол 400
-  expect((await request.post("/api/reviews", { headers: auth, data: { rating: 5, consent: true } })).status()).toBe(400);
-  expect((await request.post("/api/reviews", { headers: auth, data: { productId: id, rating: 4, body: "Сайн", consent: true } })).status()).toBe(201);
+  expect((await request.post("/api/reviews", { headers: auth, data: { rating: 5, consent: true } })).status()).toBe(
+    400,
+  );
+  expect(
+    (
+      await request.post("/api/reviews", {
+        headers: auth,
+        data: { productId: id, rating: 4, body: "Сайн", consent: true },
+      })
+    ).status(),
+  ).toBe(201);
   const page = await request.get(`/api/products/${id}`);
   const data = await page.json();
   expect(data.product.rating).toEqual({ avg: 4, count: 1 });
@@ -41,7 +58,9 @@ test("chat: байршил асуусны дараа ч барааны асуу�
   await expect(page.getByTestId("place-card")).toHaveCount(0);
 });
 
-test("chat: бараанд review үлдээх заавар → review → дараа нь хэрэглэгчдийн үнэлгээгээр санал болгож, Community-д харагдана", async ({ page }) => {
+test("chat: бараанд review үлдээх заавар → review → дараа нь хэрэглэгчдийн үнэлгээгээр санал болгож, Community-д харагдана", async ({
+  page,
+}) => {
   await signUp(page.request, "Тос");
   await page.goto("/chat");
   await send(page, "Барааны review яаж хийх вэ?");
@@ -83,23 +102,32 @@ test("chat: барааны санал хоосон үед review зохиохг�
   await expect(lastBot(page).getByRole("button", { name: "⭐ Бараанд review үлдээх" })).toBeVisible();
 });
 
-test("search_products хэрэгсэл: \"нүүрний тос\" гэх мэт төрлийн үгээр хайхад ангиллаар олно", async ({ request }) => {
+test('search_products хэрэгсэл: "нүүрний тос" гэх мэт төрлийн үгээр хайхад ангиллаар олно', async ({ request }) => {
   const { token } = await signUp(request, "Хайлт");
   const auth = { authorization: `Bearer ${token}`, ...CSRF };
   const name = `Туршилтын чийгшүүлэх ${Date.now()}`;
-  const p = await request.post("/api/products", { headers: auth, data: { name, brand: "TestBrand", category: "skincare" } });
+  const p = await request.post("/api/products", {
+    headers: auth,
+    data: { name, brand: "TestBrand", category: "skincare" },
+  });
   const id = (await p.json()).id as string;
-  await request.post("/api/reviews", { headers: auth, data: { productId: id, rating: 5, body: "Хуурай арьсанд маш сайн шингэдэг", consent: true } });
+  await request.post("/api/reviews", {
+    headers: auth,
+    data: { productId: id, rating: 5, body: "Хуурай арьсанд маш сайн шингэдэг", consent: true },
+  });
   for (const q of ["нүүрний тос", "nuurnii tos"]) {
     const r = await (await request.get(`/api/dev/search-products?q=${encodeURIComponent(q)}`)).json();
-    expect(r.items.map((x: { id: string }) => x.id), q).toContain(id);
+    expect(
+      r.items.map((x: { id: string }) => x.id),
+      q,
+    ).toContain(id);
   }
   // Нэр/брэндээр хайлт хэвээр ажиллана
   const byBrand = await (await request.get("/api/dev/search-products?q=TestBrand")).json();
   expect(byBrand.items.map((x: { id: string }) => x.id)).toContain(id);
 });
 
-test("chat: \"Бензин хаанаас авах вэ\" бол газрын асуулт, бэлэн дүрмээр, барааны товчгүй", async ({ page }) => {
+test('chat: "Бензин хаанаас авах вэ" бол газрын асуулт, бэлэн дүрмээр, барааны товчгүй', async ({ page }) => {
   await signUp(page.request, "Бензин");
   await page.goto("/chat");
   for (const q of ["Бензин хаанаас авах вэ", "Эм хаанаас авах вэ"]) {
@@ -118,7 +146,12 @@ test("барааны review цонх жижиг утасны дэлгэцэнд 
   const dialog = page.getByRole("dialog", { name: "Review үлдээх" });
   await expect(dialog.getByLabel("Барааны нэр")).toBeVisible();
   // fade-up хөдөлгөөн дуусахыг хүлээнэ
-  await expect.poll(async () => { const b = (await dialog.boundingBox())!; return b.y >= 0 && b.y + b.height <= 641; }).toBe(true);
+  await expect
+    .poll(async () => {
+      const b = (await dialog.boundingBox())!;
+      return b.y >= 0 && b.y + b.height <= 641;
+    })
+    .toBe(true);
   await dialog.getByRole("button", { name: "Нийтлэх" }).scrollIntoViewIfNeeded();
   await expect(dialog.getByRole("button", { name: "Нийтлэх" })).toBeInViewport();
 });

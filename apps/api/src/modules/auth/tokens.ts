@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { exportJWK, generateKeyPair, importJWK, importPKCS8, jwtVerify, SignJWT, type CryptoKey, type JWK } from "jose";
+import { type CryptoKey, exportJWK, generateKeyPair, importJWK, importPKCS8, type JWK, jwtVerify, SignJWT } from "jose";
 
 export interface KeySet {
   privateKey: CryptoKey;
@@ -11,7 +11,7 @@ export interface KeySet {
 export async function loadKeys(pem: string | undefined): Promise<{ keys: KeySet; generated: boolean }> {
   let privateKey: CryptoKey;
   let generated = false;
-  if (pem && pem.trim()) {
+  if (pem?.trim()) {
     privateKey = (await importPKCS8(pem.replace(/\\n/g, "\n"), "RS256", { extractable: true })) as CryptoKey;
   } else {
     const pair = await generateKeyPair("RS256", { extractable: true });
@@ -27,7 +27,12 @@ export async function loadKeys(pem: string | undefined): Promise<{ keys: KeySet;
   return { keys: { privateKey, publicKey, kid, jwk }, generated };
 }
 
-export async function signAccessToken(keys: KeySet, issuer: string, accountId: string, ttlSec: number): Promise<string> {
+export async function signAccessToken(
+  keys: KeySet,
+  issuer: string,
+  accountId: string,
+  ttlSec: number,
+): Promise<string> {
   return new SignJWT({})
     .setProtectedHeader({ alg: "RS256", kid: keys.kid })
     .setIssuer(issuer)

@@ -9,7 +9,11 @@ test("community: байршилгүй үед хотын төвөөс зайга�
   await expect(chip).toContainText("Хотын төвөөс тооцож байна");
 });
 
-test("community: 'Миний ойролцоо' дарахад байршил авч, хамгийн ойрыг эхэнд гаргана", async ({ page, context, request }) => {
+test("community: 'Миний ойролцоо' дарахад байршил авч, хамгийн ойрыг эхэнд гаргана", async ({
+  page,
+  context,
+  request,
+}) => {
   const point = randomUbPoint();
   const name = `E2E Near ${Date.now()}`;
   await seedPlace(request, { name, category: "shop", ...point });
@@ -31,7 +35,9 @@ test("community: байршлын зөвшөөрөлгүй бол шалтгаа
   await page.getByRole("tab", { name: "Газрууд" }).click();
   await page.getByRole("button", { name: "📍 Миний ойролцоо" }).click();
   // Headless browser зөвшөөрлийг татгалзсан гэж хариулна (хариугүй үлдвэл 12 секундийн watchdog).
-  await expect(page.getByTestId("location-chip").getByRole("alert")).toContainText(/зураг дээрээс сонгоно уу/i, { timeout: 15_000 });
+  await expect(page.getByTestId("location-chip").getByRole("alert")).toContainText(/зураг дээрээс сонгоно уу/i, {
+    timeout: 15_000,
+  });
 
   await page.getByRole("button", { name: "🗺️ Зураг дээр сонгох" }).click();
   const dialog = page.getByRole("dialog", { name: "Байршил сонгох" });

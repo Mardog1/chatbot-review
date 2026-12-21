@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { PRODUCT_CATEGORIES } from "../../lexicon/products.js";
 import { CATEGORIES } from "../places/service.js";
-import type { ChatEvent, Location, SearchPlaces, SearchProducts, Suggestion } from "./types.js";
+import type { ChatEvent, ChatMessage, Location, SearchPlaces, SearchProducts, Suggestion } from "./types.js";
 
 // Claude-ээр хариулах хэсэг. Gate болон дүрмээр шийдэгдээгүй асуулт л энд ирнэ.
 const SYSTEM = `Чи "Ойрхон" платформын туслах. Улаанбаатар хотын хэрэглэгчдэд ойрхон газар (хоол, кофе, шатахуун, гоо сайхан, кино театр, дэлгүүр, эмийн сан, фитнесс, баар, эмнэлэг, авто, банк, үйлчилгээ), бараа, киноны талаар богино, найрсаг зөвлөгөө өгнө.
@@ -43,7 +43,11 @@ const TOOLS: Anthropic.Tool[] = [
       type: "object",
       properties: {
         category: { type: "string", enum: [...PRODUCT_CATEGORIES], description: "Барааны ангилал" },
-        query: { type: "string", description: "Зөвхөн тодорхой барааны нэр эсвэл брэнд (жишээ: Nivea, iPhone). \"нүүрний тос\", \"шампунь\" гэх мэт төрлийн үгийг query-д бүү бич, category-оор хай." },
+        query: {
+          type: "string",
+          description:
+            'Зөвхөн тодорхой барааны нэр эсвэл брэнд (жишээ: Nivea, iPhone). "нүүрний тос", "шампунь" гэх мэт төрлийн үгийг query-д бүү бич, category-оор хай.',
+        },
       },
     },
   },
@@ -57,7 +61,11 @@ const TOOLS: Anthropic.Tool[] = [
       properties: {
         category: { type: "string", enum: [...CATEGORIES], description: "Газрын ангилал" },
         query: { type: "string", description: "Газрын нэрээр хайх бол нэрний хэсэг" },
-        sort: { type: "string", enum: ["distance", "rating"], description: "distance: хамгийн ойр; rating: үнэлгээ өндөр" },
+        sort: {
+          type: "string",
+          enum: ["distance", "rating"],
+          description: "distance: хамгийн ойр; rating: үнэлгээ өндөр",
+        },
         limit: { type: "integer", minimum: 1, maximum: 8 },
       },
     },
@@ -73,7 +81,7 @@ export function createAssistant(opts: AssistantOpts) {
   const client = new Anthropic({ apiKey: opts.apiKey, maxRetries: 1, timeout: 30_000 });
 
   return async function respond(
-    history: { role: "user" | "assistant"; content: string }[],
+    history: ChatMessage[],
     location: Location,
     tools: { search: SearchPlaces; searchProducts: SearchProducts },
     emit: (e: ChatEvent) => void,

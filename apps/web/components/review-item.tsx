@@ -25,7 +25,11 @@ export function ReviewItem({ review, showPlace = true }: { review: Review; showP
     setVoted(on);
     setScore((s) => s + (on ? 1 : -1));
     try {
-      const r = await api<{ score: number; voted: boolean }>(`/reviews/${review.id}/vote`, { method: "POST", token, body: JSON.stringify({ on }) });
+      const r = await api<{ score: number; voted: boolean }>(`/reviews/${review.id}/vote`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ on }),
+      });
       setScore(r.score);
       setVoted(r.voted);
     } catch {
@@ -38,11 +42,14 @@ export function ReviewItem({ review, showPlace = true }: { review: Review; showP
   return (
     <article data-testid="review" className="card animate-fade-up flex gap-3 p-4">
       <button
+        type="button"
         onClick={vote}
         aria-pressed={voted}
         aria-label="Upvote"
         className={`flex h-fit shrink-0 flex-col items-center rounded-2xl px-2.5 py-2 text-xs font-extrabold transition ${
-          voted ? "bg-brand-gradient text-white shadow-md shadow-teal-700/30" : "bg-zinc-50 text-zinc-500 hover:bg-teal-50 hover:text-brand"
+          voted
+            ? "bg-brand-gradient text-white shadow-md shadow-teal-700/30"
+            : "bg-zinc-50 text-zinc-500 hover:bg-teal-50 hover:text-brand"
         }`}
       >
         <ArrowUpIcon width={18} height={18} />
@@ -63,7 +70,10 @@ export function ReviewItem({ review, showPlace = true }: { review: Review; showP
           <span className="shrink-0 text-xs text-zinc-400">· {timeAgo(review.createdAt)}</span>
         </div>
         {showPlace && review.place && meta && (
-          <Link href={`/places/${review.place.id}`} className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-zinc-50 px-2.5 py-1 text-xs font-bold text-zinc-700 hover:bg-teal-50 hover:text-brand">
+          <Link
+            href={`/places/${review.place.id}`}
+            className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full bg-zinc-50 px-2.5 py-1 text-xs font-bold text-zinc-700 hover:bg-teal-50 hover:text-brand"
+          >
             <span>{meta.emoji}</span>
             <span className="truncate">{review.place.name}</span>
           </Link>
@@ -84,7 +94,11 @@ export function ReviewItem({ review, showPlace = true }: { review: Review; showP
         <div className="mt-2">
           <Stars value={review.rating} />
         </div>
-        {review.body && <p className="mt-1.5 whitespace-pre-line break-words text-[15px] leading-relaxed text-zinc-700">{review.body}</p>}
+        {review.body && (
+          <p className="mt-1.5 whitespace-pre-line break-words text-[15px] leading-relaxed text-zinc-700">
+            {review.body}
+          </p>
+        )}
       </div>
     </article>
   );

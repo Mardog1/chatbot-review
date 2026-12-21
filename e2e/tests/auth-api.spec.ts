@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { type APIRequestContext, expect, test } from "@playwright/test";
 import { CSRF, readOtp, uniqueEmail } from "./helpers";
 
 async function verifiedUser(request: APIRequestContext) {
@@ -55,7 +55,9 @@ test("refresh rotation: хуучин refresh token дахин ашиглавал
   await plain.dispose();
 });
 
-test("refresh тасарсан (хуудас дахин ачаалсан): саяхан солигдсон token-оор дахин refresh хийж болно, хэрэглэгч гарахгүй", async ({ playwright }) => {
+test("refresh тасарсан (хуудас дахин ачаалсан): саяхан солигдсон token-оор дахин refresh хийж болно, хэрэглэгч гарахгүй", async ({
+  playwright,
+}) => {
   const ctx = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL });
   const { rt } = await verifiedUser(ctx);
   const plain = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL });
@@ -130,4 +132,25 @@ test("security header-үүд", async ({ request }) => {
   expect(web.headers()["x-powered-by"]).toBeUndefined();
   const api = await request.get("/api/healthz");
   expect(api.headers()["x-content-type-options"]).toBe("nosniff");
+});
+
+test("хоёр, гурван tab зэрэг refresh хийхэд хэн нь ч гарахгүй", async ({ playwright }) => {
+  const ctx = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL });
+  const { rt } = await verifiedUser(ctx);
+  const plain = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL });
+  const refresh = () => plain.post("/api/auth/refresh", { headers: { ...CSRF, cookie: `rt=${rt}` } });
+  const tabs = await Promise.all([refresh(), refresh(), refresh()]);
+  expect(tabs.map((r) => r.status())).toEqual([200, 200, 200]);
+});
+
+test("OTP: зэрэг илгээсэн олон таамаг 5 удаагийн хязгаарыг давахгүй", async ({ request }) => {
+  const email = uniqueEmail("otp-race");
+  await request.post("/api/auth/register", { data: { email, password: "supersecret1" } });
+  const code = await readOtp(request, email);
+  const wrong = code === "000000" ? "111111" : "000000";
+  const guesses = await Promise.all(
+    Array.from({ length: 20 }, () => request.post("/api/auth/verify", { data: { email, code: wrong } })),
+  );
+  expect(guesses.filter((r) => r.status() === 400)).toHaveLength(5);
+  expect(guesses.filter((r) => r.status() === 429)).toHaveLength(15);
 });

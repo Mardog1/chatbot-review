@@ -5,8 +5,14 @@
   "scripts": {
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "pnpm -r --if-present test:unit",
     "up": "docker compose up --build -d --wait",
     "down": "docker compose down",
     "e2e": "pnpm --filter e2e test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11"
   }
 }

@@ -58,7 +58,7 @@ function Verify() {
           {busy ? "Шалгаж байна…" : "Баталгаажуулах"}
         </Button>
       </form>
-      <button onClick={resend} className="mt-4 w-full text-sm font-medium text-brand">
+      <button type="button" onClick={resend} className="mt-4 w-full text-sm font-medium text-brand">
         Код дахин авах
       </button>
     </Card>

@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ThemeToggle } from "@/lib/theme";
 import { useId, useState } from "react";
-import { EyeIcon, EyeOffIcon } from "@/components/icons";
 import { StarBot, Wordmark } from "@/components/brand";
+import { EyeIcon, EyeOffIcon } from "@/components/icons";
+import { ThemeToggle } from "@/lib/theme";
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
@@ -88,7 +88,10 @@ export function Button({ className, ...props }: React.ButtonHTMLAttributes<HTMLB
 export function ErrorText({ children }: { children?: string | null }) {
   if (!children) return null;
   return (
-    <p role="alert" className="animate-fade-up mb-4 rounded-2xl border border-red-100 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+    <p
+      role="alert"
+      className="animate-fade-up mb-4 rounded-2xl border border-red-100 bg-red-50 px-4 py-2.5 text-sm text-red-700"
+    >
       {children}
     </p>
   );

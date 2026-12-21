@@ -13,22 +13,52 @@ test("Overture бичлэг ойрхон, ижил нэртэй газартай
 
   // 40 м зайтай, латинаар бичсэн ижил нэр → нэгтгэнэ.
   const same = await page.request.post("/api/dev/places-merge", {
-    data: { source: "test-overture", sourceId: `ov-${n}`, name: `Khan Bank E2E${n}`, category: "bank", lat: p.latitude + 0.00036, lng: p.longitude, phone: "7511 1917", website: "https://www.khanbank.com/" },
+    data: {
+      source: "test-overture",
+      sourceId: `ov-${n}`,
+      name: `Khan Bank E2E${n}`,
+      category: "bank",
+      lat: p.latitude + 0.00036,
+      lng: p.longitude,
+      phone: "7511 1917",
+      website: "https://www.khanbank.com/",
+    },
   });
   expect(await same.json()).toEqual({ id: osmId, merged: true, isNew: true });
   // Дахин import хийхэд өмнөх холбоосоо ашиглана (давхар газар үүсэхгүй).
   const again = await page.request.post("/api/dev/places-merge", {
-    data: { source: "test-overture", sourceId: `ov-${n}`, name: `Khan Bank E2E${n}`, category: "bank", lat: p.latitude + 0.00036, lng: p.longitude },
+    data: {
+      source: "test-overture",
+      sourceId: `ov-${n}`,
+      name: `Khan Bank E2E${n}`,
+      category: "bank",
+      lat: p.latitude + 0.00036,
+      lng: p.longitude,
+    },
   });
   expect(await again.json()).toEqual({ id: osmId, merged: true, isNew: false });
 
   // Ойрхон ч өөр нэртэй, эсвэл ижил нэртэй ч хол → тусдаа шинэ газар.
   const other = await page.request.post("/api/dev/places-merge", {
-    data: { source: "test-overture", sourceId: `ov2-${n}`, name: `Голомт банк E2E${n}`, category: "bank", lat: p.latitude + 0.0003, lng: p.longitude },
+    data: {
+      source: "test-overture",
+      sourceId: `ov2-${n}`,
+      name: `Голомт банк E2E${n}`,
+      category: "bank",
+      lat: p.latitude + 0.0003,
+      lng: p.longitude,
+    },
   });
   expect((await other.json()).merged).toBe(false);
   const far = await page.request.post("/api/dev/places-merge", {
-    data: { source: "test-overture", sourceId: `ov3-${n}`, name: `Khan Bank E2E${n}`, category: "bank", lat: p.latitude + 0.01, lng: p.longitude },
+    data: {
+      source: "test-overture",
+      sourceId: `ov3-${n}`,
+      name: `Khan Bank E2E${n}`,
+      category: "bank",
+      lat: p.latitude + 0.01,
+      lng: p.longitude,
+    },
   });
   const farBody = await far.json();
   expect(farBody.merged).toBe(false);
@@ -36,11 +66,25 @@ test("Overture бичлэг ойрхон, ижил нэртэй газартай
 
   // Нэр төстэй ч өөр төрлийн газар (түц ба кино театр) нэгтгэгдэхгүй: PC шалгалтад буруу нийлсэн (INCIDENTS 2026-12-19).
   const cinema = await page.request.post("/api/dev/places", {
-    data: { sourceId: `cin-${n}`, name: `Тэнгис${n} кино театр`, category: "cinema", lat: p.latitude - 0.005, lng: p.longitude },
+    data: {
+      sourceId: `cin-${n}`,
+      name: `Тэнгис${n} кино театр`,
+      category: "cinema",
+      lat: p.latitude - 0.005,
+      lng: p.longitude,
+    },
   });
   const cinemaId = (await cinema.json()).id as string;
   const kiosk = await page.request.post("/api/dev/places-merge", {
-    data: { source: "test-overture", sourceId: `ov4-${n}`, name: `Тэнгис${n} түц`, category: "shop", lat: p.latitude - 0.0044, lng: p.longitude, phone: "9999 0000" },
+    data: {
+      source: "test-overture",
+      sourceId: `ov4-${n}`,
+      name: `Тэнгис${n} түц`,
+      category: "shop",
+      lat: p.latitude - 0.0044,
+      lng: p.longitude,
+      phone: "9999 0000",
+    },
   });
   const kioskBody = await kiosk.json();
   expect(kioskBody.merged).toBe(false);

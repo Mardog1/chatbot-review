@@ -1,8 +1,8 @@
 import type { Db } from "../../db.js";
+import { CATEGORIES, type Category } from "../../lexicon/intents.js";
 import { distanceM, MERGE_RADIUS_M, sameName, shouldMerge } from "./merge.js";
 
-export const CATEGORIES = ["food", "cafe", "fuel", "beauty", "cinema", "shop", "pharmacy", "gym", "bar", "health", "auto", "bank", "service", "game", "karaoke", "leisure"] as const;
-export type Category = (typeof CATEGORIES)[number];
+export { CATEGORIES, type Category };
 
 export interface Place {
   id: string;
@@ -86,7 +86,13 @@ const dedupe = (list: Place[]) =>
     (p, i) =>
       !list
         .slice(0, i)
-        .some((q) => q.category === p.category && Math.abs(q.lat - p.lat) < 0.0018 && Math.abs(q.lng - p.lng) < 0.0027 && (q.name.trim().toLowerCase() === p.name.trim().toLowerCase() || sameName(q.name, p.name))),
+        .some(
+          (q) =>
+            q.category === p.category &&
+            Math.abs(q.lat - p.lat) < 0.0018 &&
+            Math.abs(q.lng - p.lng) < 0.0027 &&
+            (q.name.trim().toLowerCase() === p.name.trim().toLowerCase() || sameName(q.name, p.name)),
+        ),
   );
 
 /** 24 цаг ажилладаг сүлжээ (UB-д GS25, CU дэлгүүрүүд ихэвчлэн 24 цаг; OSM-д цаг бичигдээгүй байдаг). */
@@ -152,11 +158,25 @@ export function createPlacesService(db: Db) {
                address = coalesce(EXCLUDED.address, places.places.address), attribution = EXCLUDED.attribution, kind = EXCLUDED.kind,
                opening_hours = coalesce(EXCLUDED.opening_hours, places.places.opening_hours), updated_at = now()
          RETURNING id`,
-        [p.source, p.sourceId, p.name, p.category, p.lat, p.lng, p.address ?? null, p.attribution ?? null, p.kind ?? null, p.openingHours ?? null],
+        [
+          p.source,
+          p.sourceId,
+          p.name,
+          p.category,
+          p.lat,
+          p.lng,
+          p.address ?? null,
+          p.attribution ?? null,
+          p.kind ?? null,
+          p.openingHours ?? null,
+        ],
       );
       const id = r.rows[0]!.id;
       if (p.phone || p.website) {
-        await db.query("UPDATE places.places SET phone = coalesce($2, phone), website = coalesce($3, website) WHERE id = $1", [id, p.phone ?? null, p.website ?? null]);
+        await db.query(
+          "UPDATE places.places SET phone = coalesce($2, phone), website = coalesce($3, website) WHERE id = $1",
+          [id, p.phone ?? null, p.website ?? null],
+        );
       }
       await recordSource(id, p);
       return id;
@@ -182,7 +202,14 @@ export function createPlacesService(db: Db) {
       if (own) {
         const cleanup = opts.cleanup ?? "off";
         const target = cleanup === "off" ? null : await findTarget(p);
-        if (!target || !(await (opts.canRemove ?? (async () => false))(own))) return { id: await svc.upsert(p), merged: false, isNew: false };
+        if (!target || !(await (opts.canRemove ?? (async () => false))(own)))
+          return { id: await svc.upsert(p), merged: false, isNew: false };
+        // Хадгалсан хэрэглэгчдийг үлдэх газар руу шилжүүлнэ (үгүй бол ON DELETE CASCADE-аар чимээгүй алга болно).
+        await db.query(
+          `INSERT INTO places.saved (account_id, place_id, created_at)
+           SELECT account_id, $2, created_at FROM places.saved WHERE place_id = $1 ON CONFLICT DO NOTHING`,
+          [own, target],
+        );
         await db.query("DELETE FROM places.places WHERE id = $1", [own]);
         await fill(target, p);
         return { id: target, merged: true, isNew: false, relinked: true };
@@ -197,7 +224,12 @@ export function createPlacesService(db: Db) {
      * Сүүлийн import-д орохгүй болсон (шүүлт чангарсан, Overture-оос хасагдсан) энэ эх сурвалжийн өөрийн газрууд.
      * apply=false бол зөвхөн жагсаана. Review-тэй газрыг устгахгүй (canRemove).
      */
-    async pruneStale(source: string, seenBefore: Date, canRemove: (placeId: string) => Promise<boolean>, apply: boolean): Promise<{ count: number; sample: string[] }> {
+    async pruneStale(
+      source: string,
+      seenBefore: Date,
+      canRemove: (placeId: string) => Promise<boolean>,
+      apply: boolean,
+    ): Promise<{ count: number; sample: string[] }> {
       const r = await db.query<{ id: string; name: string }>(
         `SELECT p.id, p.name FROM places.places p JOIN places.place_sources s ON s.place_id = p.id AND s.source = p.source AND s.source_id = p.source_id
          WHERE p.source = $1 AND s.seen_at < $2
@@ -208,7 +240,8 @@ export function createPlacesService(db: Db) {
       );
       const removable: { id: string; name: string }[] = [];
       for (const row of r.rows) if (await canRemove(row.id)) removable.push(row);
-      if (apply && removable.length) await db.query("DELETE FROM places.places WHERE id = ANY($1::uuid[])", [removable.map((x) => x.id)]);
+      if (apply && removable.length)
+        await db.query("DELETE FROM places.places WHERE id = ANY($1::uuid[])", [removable.map((x) => x.id)]);
       return { count: removable.length, sample: removable.map((x) => x.name) };
     },
 
@@ -221,19 +254,28 @@ export function createPlacesService(db: Db) {
       return r.rows.map((x) => ({ source: x.source, sourceId: x.source_id }));
     },
 
-
     async get(id: string): Promise<Place | null> {
-      const r = await db.query<Row>("SELECT id, name, category, lat, lng, address, attribution, opening_hours, phone, website FROM places.places WHERE id = $1", [id]);
+      const r = await db.query<Row>(
+        "SELECT id, name, category, lat, lng, address, attribution, opening_hours, phone, website FROM places.places WHERE id = $1",
+        [id],
+      );
       return r.rows[0] ? toPlace(r.rows[0]) : null;
     },
 
     /** Хэрэглэгчийн хадгалсан газрууд (places.saved, зөвхөн эзэндээ). */
     async isSaved(accountId: string, placeId: string): Promise<boolean> {
-      const r = await db.query("SELECT 1 FROM places.saved WHERE account_id = $1 AND place_id = $2", [accountId, placeId]);
+      const r = await db.query("SELECT 1 FROM places.saved WHERE account_id = $1 AND place_id = $2", [
+        accountId,
+        placeId,
+      ]);
       return !!r.rowCount;
     },
     async setSaved(accountId: string, placeId: string, on: boolean): Promise<void> {
-      if (on) await db.query("INSERT INTO places.saved (account_id, place_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", [accountId, placeId]);
+      if (on)
+        await db.query("INSERT INTO places.saved (account_id, place_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", [
+          accountId,
+          placeId,
+        ]);
       else await db.query("DELETE FROM places.saved WHERE account_id = $1 AND place_id = $2", [accountId, placeId]);
     },
     async savedList(accountId: string, limit = 100): Promise<Place[]> {
@@ -256,13 +298,31 @@ export function createPlacesService(db: Db) {
     },
 
     /** Байршлын ойролцоох газрууд (радиус метр), зайгаар эрэмбэлнэ. */
-    async nearby(opts: { lat: number; lng: number; category?: Category; query?: string; subtype?: { kinds: string[]; names: string[] }; open24?: boolean; radiusM?: number; limit?: number }): Promise<Place[]> {
+    async nearby(opts: {
+      lat: number;
+      lng: number;
+      category?: Category;
+      query?: string;
+      subtype?: { kinds: string[]; names: string[] };
+      open24?: boolean;
+      radiusM?: number;
+      limit?: number;
+    }): Promise<Place[]> {
       const radius = opts.radiusM ?? 5000;
       const limit = Math.min(opts.limit ?? 10, 50);
       // Bounding box-оор эхэлж шүүгээд дараа нь яг зайг тооцно.
       const dLat = radius / 111_320;
       const dLng = radius / (111_320 * Math.cos((opts.lat * Math.PI) / 180));
-      const params: unknown[] = [opts.lat, opts.lng, opts.lat - dLat, opts.lat + dLat, opts.lng - dLng, opts.lng + dLng, radius, limit + 10];
+      const params: unknown[] = [
+        opts.lat,
+        opts.lng,
+        opts.lat - dLat,
+        opts.lat + dLat,
+        opts.lng - dLng,
+        opts.lng + dLng,
+        radius,
+        limit + 10,
+      ];
       let where = "lat BETWEEN $3 AND $4 AND lng BETWEEN $5 AND $6";
       if (opts.category) {
         params.push(opts.category);
@@ -299,7 +359,9 @@ export function createPlacesService(db: Db) {
       }
       if (opts.after) {
         params.push(opts.after);
-        conds.push(`(lower(name), id::text) > (SELECT lower(name), id::text FROM places.places WHERE id::text = $${params.length})`);
+        conds.push(
+          `(lower(name), id::text) > (SELECT lower(name), id::text FROM places.places WHERE id::text = $${params.length})`,
+        );
       }
       const r = await db.query<Row>(
         `SELECT id, name, category, lat, lng, address, attribution, opening_hours FROM places.places

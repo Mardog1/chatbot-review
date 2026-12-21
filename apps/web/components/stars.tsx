@@ -2,9 +2,15 @@ import { StarIcon } from "./icons";
 
 export function Stars({ value, size = 16 }: { value: number; size?: number }) {
   return (
-    <span className="inline-flex items-center text-amber-400" aria-label={`${value} од`}>
+    <span className="inline-flex items-center text-amber-400" role="img" aria-label={`${value} од`}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <StarIcon key={i} filled={i <= Math.round(value)} width={size} height={size} className={i <= Math.round(value) ? "" : "text-zinc-300"} />
+        <StarIcon
+          key={i}
+          filled={i <= Math.round(value)}
+          width={size}
+          height={size}
+          className={i <= Math.round(value) ? "" : "text-zinc-300"}
+        />
       ))}
     </span>
   );

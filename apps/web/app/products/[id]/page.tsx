@@ -15,7 +15,7 @@ import type { Product, Review } from "@/lib/types";
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
-  const { me, token, loading } = useAuth();
+  const { token, loading } = useAuth();
   const router = useRouter();
   const [data, setData] = useState<{ product: Product; reviews: Review[]; myReview?: Review | null } | null>(null);
   const [missing, setMissing] = useState(false);
@@ -37,7 +37,11 @@ export default function ProductPage() {
   const meta = data ? productMeta(data.product.category) : null;
   return (
     <Shell>
-      <Link href={fromChat ? "/chat" : "/"} data-testid="back-link" className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-zinc-500 hover:text-brand">
+      <Link
+        href={fromChat ? "/chat" : "/"}
+        data-testid="back-link"
+        className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-zinc-500 hover:text-brand"
+      >
         <BackIcon width={16} height={16} /> {fromChat ? "Chat руу буцах" : "Community"}
       </Link>
       {missing && <p className="card mt-4 p-6 text-center text-zinc-500">Бараа олдсонгүй.</p>}
@@ -59,12 +63,22 @@ export default function ProductPage() {
           </section>
           <h2 className="mt-6 text-lg font-semibold">Review ({data.reviews.length})</h2>
           <div className="mt-3 space-y-3">
-            <ReviewSheet inline existing={data.myReview ?? null} product={data.product} onDone={load} onNeedLogin={() => router.push(`/login?next=/products/${id}`)} />
-            {data.reviews.length === 0 && <p className="p-2 text-center text-sm text-zinc-500">Одоохондоо review алга. Анхных нь болоорой!</p>}
+            <ReviewSheet
+              inline
+              existing={data.myReview ?? null}
+              product={data.product}
+              onDone={load}
+              onNeedLogin={() => router.push(`/login?next=/products/${id}`)}
+            />
+            {data.reviews.length === 0 && (
+              <p className="p-2 text-center text-sm text-zinc-500">Одоохондоо review алга. Анхных нь болоорой!</p>
+            )}
             {/* Өөрийн review дээд талд "Таны review" хэсэгт байгаа тул жагсаалтад давхар харуулахгүй. */}
-            {data.reviews.filter((r) => !r.mine).map((r) => (
-              <ReviewItem key={r.id} review={r} showPlace={false} />
-            ))}
+            {data.reviews
+              .filter((r) => !r.mine)
+              .map((r) => (
+                <ReviewItem key={r.id} review={r} showPlace={false} />
+              ))}
           </div>
         </>
       )}

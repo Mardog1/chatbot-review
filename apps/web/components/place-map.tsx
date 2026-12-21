@@ -1,6 +1,6 @@
 "use client";
 
-import { AdvancedMarker, APIProvider, InfoWindow, Map } from "@vis.gl/react-google-maps";
+import { AdvancedMarker, APIProvider, Map as GoogleMap, InfoWindow } from "@vis.gl/react-google-maps";
 import Link from "next/link";
 import { useState } from "react";
 import { categoryMeta } from "@/lib/categories";
@@ -45,7 +45,11 @@ export function PlaceMap({ places, me, height = 260, zoom = 15, from }: Props) {
   }
   if (!cfg.mapsKey) {
     return (
-      <div data-testid="map-fallback" className="card flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-teal-50 to-white p-6 text-center" style={{ minHeight: Math.min(height, 180) }}>
+      <div
+        data-testid="map-fallback"
+        className="card flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-teal-50 to-white p-6 text-center"
+        style={{ minHeight: Math.min(height, 180) }}
+      >
         <span className="text-3xl">🗺️</span>
         <p className="text-sm text-zinc-500">Газрын зураг идэвхжээгүй байна (Google Maps түлхүүр тохируулаагүй).</p>
         {first && places.length === 1 && <MapLinks lat={first.lat} lng={first.lng} />}
@@ -68,7 +72,7 @@ export function PlaceMap({ places, me, height = 260, zoom = 15, from }: Props) {
     <div data-testid="place-map" data-provider="google" className="card overflow-hidden p-0">
       <APIProvider apiKey={cfg.mapsKey} language="mn" region="MN">
         <div style={{ height }}>
-          <Map
+          <GoogleMap
             mapId={cfg.mapsMapId}
             defaultCenter={first ? { lat: first.lat, lng: first.lng } : (me ?? { lat: 47.9186, lng: 106.9177 })}
             defaultZoom={zoom}
@@ -84,7 +88,12 @@ export function PlaceMap({ places, me, height = 260, zoom = 15, from }: Props) {
               </AdvancedMarker>
             )}
             {places.map((p) => (
-              <AdvancedMarker key={p.id} position={{ lat: p.lat, lng: p.lng }} title={p.name} onClick={() => setOpen(p.id)}>
+              <AdvancedMarker
+                key={p.id}
+                position={{ lat: p.lat, lng: p.lng }}
+                title={p.name}
+                onClick={() => setOpen(p.id)}
+              >
                 <span className="grid size-10 place-items-center rounded-2xl border-2 border-white bg-white text-xl shadow-lg shadow-teal-900/20">
                   {categoryMeta(p.category).emoji}
                 </span>
@@ -95,22 +104,34 @@ export function PlaceMap({ places, me, height = 260, zoom = 15, from }: Props) {
                 const p = places.find((x) => x.id === open);
                 if (!p) return null;
                 return (
-                  <InfoWindow position={{ lat: p.lat, lng: p.lng }} pixelOffset={[0, -44]} onCloseClick={() => setOpen(null)} headerDisabled>
+                  <InfoWindow
+                    position={{ lat: p.lat, lng: p.lng }}
+                    pixelOffset={[0, -44]}
+                    onCloseClick={() => setOpen(null)}
+                    headerDisabled
+                  >
                     <div className="max-w-[200px] p-1">
                       <Link href={`/places/${p.id}${suffix}`} className="font-bold text-ink hover:text-brand">
                         {p.name}
                       </Link>
-                      <a href={`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`} target="_blank" rel="noreferrer" className="mt-1 block text-xs font-bold text-brand">
+                      <a
+                        href={`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-1 block text-xs font-bold text-brand"
+                      >
                         Чиглэл →
                       </a>
                     </div>
                   </InfoWindow>
                 );
               })()}
-          </Map>
+          </GoogleMap>
         </div>
       </APIProvider>
-      <p className="px-3 py-1.5 text-[10px] text-zinc-400">Газрын мэдээлэл © OpenStreetMap contributors (ODbL), © Overture Maps Foundation</p>
+      <p className="px-3 py-1.5 text-[10px] text-zinc-400">
+        Газрын мэдээлэл © OpenStreetMap contributors (ODbL), © Overture Maps Foundation
+      </p>
     </div>
   );
 }
