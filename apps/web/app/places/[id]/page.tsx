@@ -22,7 +22,6 @@ export default function PlacePage() {
   const router = useRouter();
   const [data, setData] = useState<{ place: Place; reviews: Review[] } | null>(null);
   const [missing, setMissing] = useState(false);
-  const [sheet, setSheet] = useState(false);
   // Chat-аас ирсэн бол chat руу, профайлаас (хадгалсан, миний review) бол профайл руу буцна.
   const [from, setFrom] = useState<string | null>(null);
   useEffect(() => {
@@ -97,18 +96,12 @@ export default function PlacePage() {
             </div>
             <div className="flex gap-2 px-5 pb-5">
               <button
-                onClick={() => (me ? setSheet(true) : router.push(`/login?next=/places/${id}${fromChat ? "%3Ffrom%3Dchat" : ""}`))}
-                className="flex-1 rounded-xl bg-ink py-3 font-semibold text-white transition hover:bg-brand"
-              >
-                Review үлдээх
-              </button>
-              <button
                 type="button"
                 data-testid="save-place"
                 onClick={toggleSave}
                 disabled={saving}
                 aria-pressed={!!data.place.saved}
-                className={`rounded-2xl border px-4 py-3.5 text-sm font-bold transition disabled:opacity-50 ${data.place.saved ? "border-brand bg-teal-50 text-brand" : "border-zinc-200 bg-white text-zinc-700 hover:text-brand"}`}
+                className={`flex-1 rounded-2xl border px-4 py-3 text-sm font-bold transition disabled:opacity-50 ${data.place.saved ? "border-brand bg-teal-50 text-brand" : "border-zinc-200 bg-white text-zinc-700 hover:text-brand"}`}
               >
                 {data.place.saved ? "🔖 Хадгалсан" : "🔖 Хадгалах"}
               </button>
@@ -116,7 +109,13 @@ export default function PlacePage() {
           </section>
           <h2 className="mt-6 text-lg font-semibold">Review ({data.reviews.length})</h2>
           <div className="mt-3 space-y-3">
-            {data.reviews.length === 0 && <p className="card p-6 text-center text-sm text-zinc-500">Анхны review-г та үлдээгээрэй!</p>}
+            <ReviewSheet
+              inline
+              place={data.place}
+              onDone={load}
+              onNeedLogin={() => router.push(`/login?next=/places/${id}${fromChat ? "%3Ffrom%3Dchat" : ""}`)}
+            />
+            {data.reviews.length === 0 && <p className="p-2 text-center text-sm text-zinc-500">Одоохондоо review алга. Анхных нь болоорой!</p>}
             {data.reviews.map((r) => (
               <ReviewItem key={r.id} review={r} showPlace={false} />
             ))}
@@ -133,7 +132,6 @@ export default function PlacePage() {
                 ))
               : data.place.attribution}
           </p>
-          {sheet && <ReviewSheet place={data.place} onClose={() => setSheet(false)} onDone={load} />}
         </>
       )}
     </Shell>

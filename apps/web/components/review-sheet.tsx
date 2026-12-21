@@ -14,12 +14,19 @@ interface Props {
   product?: { id: string; name: string; category: string };
   /** Шинэ (эсвэл нэрээр олох) бараанд review: нэр, брэнд, ангиллыг хэрэглэгч бичнэ. */
   newProduct?: { category?: ProductCategory | null };
-  onClose: () => void;
+  onClose?: () => void;
   onDone?: () => void;
+  /**
+   * Хуудсан дээр шууд (цонхгүй) харуулна: эхлээд зөвхөн од, од сонгосны дараа бусад талбар нээгдэнэ
+   * (эзэмшигч 2026-12-21: "Review үлдээх" товч дарж байж бичих нь UX-ийн хувьд муу).
+   */
+  inline?: boolean;
+  /** Нэвтрээгүй хэрэглэгч од дарахад (inline). */
+  onNeedLogin?: () => void;
 }
 
 /** Review үлдээх доод цонх: од, сэтгэгдэл, нэргүй сонголт, хадгалах зөвшөөрөл. Газар эсвэл бараа. */
-export function ReviewSheet({ place, product, newProduct, onClose, onDone }: Props) {
+export function ReviewSheet({ place, product, newProduct, onClose, onDone, inline, onNeedLogin }: Props) {
   const { token } = useAuth();
   const [rating, setRating] = useState(0);
   const [body, setBody] = useState("");
@@ -31,6 +38,22 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone }: Pro
   const [pBrand, setPBrand] = useState("");
   const [pCat, setPCat] = useState<ProductCategory>(newProduct?.category ?? "other");
   const [matches, setMatches] = useState<Product[]>([]);
+  const [thanks, setThanks] = useState(false);
+  const reset = () => {
+    setRating(0);
+    setBody("");
+    setAnonymous(false);
+    setConsent(false);
+    setError(null);
+  };
+  const close = () => (inline ? reset() : onClose?.());
+  const rate = (i: number) => {
+    if (inline && !token) return onNeedLogin?.();
+    setThanks(false);
+    setRating(i);
+  };
+  // Inline: од сонгоогүй үед зөвхөн одны мөр харагдана.
+  const open = !inline || rating > 0;
   const isProduct = Boolean(product || newProduct);
   const meta = place ? categoryMeta(place.category) : productMeta(product?.category ?? pCat);
   const title = place?.name ?? product?.name ?? (pName.trim() || "Бараа");
@@ -64,7 +87,10 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone }: Pro
       }
       await api("/reviews", { method: "POST", token, body: JSON.stringify({ ...target, rating, body, anonymous, consent }) });
       onDone?.();
-      onClose();
+      if (inline) {
+        reset();
+        setThanks(true);
+      } else onClose?.();
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -72,15 +98,23 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone }: Pro
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 backdrop-blur-sm sm:items-center" onClick={onClose}>
+  const form = (
       <form
-        role="dialog"
-        aria-label="Review үлдээх"
+        role={inline ? "form" : "dialog"}
+        aria-label={inline ? "Review бичих" : "Review үлдээх"}
+        data-testid={inline ? "review-inline" : undefined}
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
-        className="animate-fade-up max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-6 shadow-2xl sm:rounded-2xl"
+        className={
+          inline
+            ? "card p-5"
+            : "animate-fade-up max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-6 shadow-2xl sm:rounded-2xl"
+        }
       >
+        {inline ? (
+          <p className="text-center text-sm font-semibold">{thanks ? "Баярлалаа! Review тань нийтлэгдлээ." : place ? "Та энд очиж байсан уу? Од дарж үнэлээрэй" : "Хэрэглэж үзсэн үү? Од дарж үнэлээрэй"}</p>
+        ) : (
+        <>
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-zinc-200 sm:hidden" />
         <div className="flex items-center gap-3">
           <span className={`grid size-12 place-items-center rounded-2xl bg-gradient-to-br text-2xl cat-tint ${meta.tint}`} style={accentStyle(meta)}>{meta.emoji}</span>
@@ -89,6 +123,8 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone }: Pro
             <h2 className="text-lg font-semibold leading-tight">{title}</h2>
           </div>
         </div>
+        </>
+        )}
 
         {newProduct && (
           <div className="mt-4 space-y-3">
@@ -150,7 +186,7 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone }: Pro
           </div>
         )}
 
-        <div className="mt-5 flex justify-center gap-1.5" role="radiogroup" aria-label="Үнэлгээ">
+        <div className={`${inline ? "mt-3" : "mt-5"} flex justify-center gap-1.5`} role="radiogroup" aria-label="Үнэлгээ">
           {[1, 2, 3, 4, 5].map((i) => (
             <button
               key={i}
@@ -158,7 +194,7 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone }: Pro
               role="radio"
               aria-checked={rating === i}
               aria-label={`${i} од`}
-              onClick={() => setRating(i)}
+              onClick={() => rate(i)}
               className={`grid size-12 place-items-center rounded-2xl transition ${i <= rating ? "bg-amber-50 text-amber-400 scale-105" : "bg-zinc-50 text-zinc-300 hover:text-amber-300"}`}
             >
               <StarIcon filled={i <= rating} width={28} height={28} />
@@ -166,6 +202,8 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone }: Pro
           ))}
         </div>
 
+        {open && (
+        <div className={inline ? "animate-fade-up" : undefined}>
         <label className="mt-5 block">
           <span className="mb-1.5 block text-sm font-semibold text-zinc-700">Сэтгэгдэл (заавал биш)</span>
           <textarea
@@ -204,7 +242,7 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone }: Pro
         )}
 
         <div className="mt-5 flex gap-2">
-          <button type="button" onClick={onClose} className="rounded-2xl px-5 py-3.5 font-bold text-zinc-600 hover:bg-zinc-100">
+          <button type="button" onClick={close} className="rounded-2xl px-5 py-3.5 font-bold text-zinc-600 hover:bg-zinc-100">
             Болих
           </button>
           <button
@@ -215,7 +253,14 @@ export function ReviewSheet({ place, product, newProduct, onClose, onDone }: Pro
             {busy ? "Нийтэлж байна…" : "Нийтлэх"}
           </button>
         </div>
+        </div>
+        )}
       </form>
+  );
+  if (inline) return form;
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 backdrop-blur-sm sm:items-center" onClick={onClose}>
+      {form}
     </div>
   );
 }

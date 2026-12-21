@@ -279,16 +279,21 @@ export default function ChatPage() {
       localStorage.setItem(askedKey, JSON.stringify({ lat: current.lat, lng: current.lng }));
       return;
     }
+    // GPS-ээр нарийн тодорхойлогдсон бол дахин асуухгүй (эзэмшигч 2026-12-21: "location-оо заагаад chat руу ороход дахин асууж байна").
+    // Байршил дээд талын товчид харагдаж, тэндээс сольж болно. Зөвхөн ойролцоо (>1.5 км) үед лавлана.
+    if ((current.accuracyM ?? 0) <= 1500) {
+      localStorage.setItem(askedKey, JSON.stringify({ lat: current.lat, lng: current.lng }));
+      return;
+    }
     let cancelled = false;
     fetch(`/api/places/where?lat=${current.lat}&lng=${current.lng}`)
       .then((r) => (r.ok ? r.json() : { area: null }))
       .catch(() => ({ area: null }))
       .then((d: { area: { name: string } | null }) => {
         if (cancelled) return;
-        const rough = (current.accuracyM ?? 0) > 1500;
         const label = d.area?.name ?? "тодорхойлсон байршил";
         const q = d.area ? `Та ${d.area.name} орчим байна уу?` : "Таны байршлыг тодорхойллоо. Зөв үү?";
-        say(rough ? `${q} (Байршил ойролцоо тодорхойлогдсон тул шалгая.)` : q, [{ kind: "confirm", label }]);
+        say(`${q} (Байршил ойролцоо тодорхойлогдсон тул шалгая.)`, [{ kind: "confirm", label }]);
       });
     return () => {
       cancelled = true;
