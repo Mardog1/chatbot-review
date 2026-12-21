@@ -29,7 +29,7 @@ test("санал: бичсэн утгаар гарна, \"хаана\" мэт е
   const bot = page.getByTestId("bot-msg").last();
   await expect(bot).toContainText("103 руу шууд залгаарай");
   await expect(bot.getByTestId("emergency-call")).toHaveAttribute("href", "tel:103");
-  await expect(bot).toContainText("Яаралтай тусламжтай ойрхон эмнэлэг");
+  await expect(bot).toContainText("Ойрхон томоохон эмнэлэг");
   await expect(bot.getByTestId("place-card").filter({ hasText: hospital })).toHaveCount(1);
   await expect(bot.getByTestId("place-card").filter({ hasText: dentist })).toHaveCount(0);
   await expect(bot.getByTestId("place-card").filter({ hasText: beauty })).toHaveCount(0);
@@ -49,10 +49,11 @@ test("цусны шинжилгээ бол яаралтай гэж үзэхгү�
 
 // PC дээрх шалгалт (2026-12-21): олон хувилгаант үг танигдахгүй, "яаралтай" дангаараа буруу таарч байсан.
 const MEDICAL = ["цус алдаж байна", "хордчихлоо", "ухаан алдчихлаа", "хүн ухаан алдаад уначихлаа", "амьсгалж чадахгүй байна", "машин мөргөчихлөө", "гар хугарчихлаа", "хөлөө хугалчихлаа", "цээж хатгаад байна", "татаж унаад байна", "103", "түргэн дуудах", "turgen duudah", "цусны даралт ихэссэн ухаан алдах гээд байна",
-  "аав минь унаад босохгүй байна", "хүүхэд халуураад татаад байна", "хүүхэд юм залгичихлаа", "амьсгаа авч чадахгүй байна", "цус тогтохгүй байна", "эм хэтрүүлээд уучихлаа", "цахилгаанд цохиулчихлаа", "нохойд хазуулчихлаа", "төрөх гээд байна", "huuhed amisgalahgui bna", "tolgoigoo hagalchihlaa", "хүн живж байна"];
-const FIRE = ["гал гарчихлаа", "гэр шатаж байна"];
-const CRISIS = ["би амиа хорлохыг хүсэж байна", "үхмээр байна", "өөрийгөө алмаар байна"];
-const NO = ["гэмтлийн эмнэлэг хаана", "утас засвар яаралтай", "яаралтай мөнгө солих", "103-р сургууль хаана", "осолгүй жолоодлогын курс", "амьсгалын дасгал", "цусны даралт хэмжих", "гар утас хугарсан засвар", "хордлого тайлах цай", "гал тогоо", "живх хаанаас авах"];
+  "аав минь унаад босохгүй байна", "хүүхэд халуураад татаад байна", "хүүхэд юм залгичихлаа", "амьсгаа авч чадахгүй байна", "цус тогтохгүй байна", "эм хэтрүүлээд уучихлаа", "цахилгаанд цохиулчихлаа", "нохойд хазуулчихлаа", "төрөх гээд байна", "huuhed amisgalahgui bna", "tolgoigoo hagalchihlaa", "хүн живж байна",
+  "аав тархинд цус харвачихлаа", "нуруу руу хутгалуулчихлаа", "угаартчихлаа", "гар тасарчихлаа", "hun uhchihluu tuslaarai", "manai huuhed usand unachihlaa", "эмээ амьсгалахаа больчихлоо"];
+const FIRE = ["гал гарчихлаа", "гэр шатаж байна", "манай байр шатаад байна"];
+const CRISIS = ["би амиа хорлохыг хүсэж байна", "үхмээр байна", "өөрийгөө алмаар байна", "амьдрахаас залхаж байна", "үхсэн нь дээр"];
+const NO = ["гэмтлийн эмнэлэг хаана", "утас засвар яаралтай", "яаралтай мөнгө солих", "103-р сургууль хаана", "осолгүй жолоодлогын курс", "амьсгалын дасгал", "цусны даралт хэмжих", "гар утас хугарсан засвар", "хордлого тайлах цай", "гал тогоо", "живх хаанаас авах", "интернэт тасарчихлаа", "хоол шатаад байна"];
 test("яаралтай тусламж: олон хувилгаант үгийг танина, төрлөөр нь (түргэн, гал, сэтгэл зүй) ялгана, хамаагүйд гаргахгүй", async ({ request }) => {
   const { token } = await signUp(request, "Хүснэгт");
   const reason = async (content: string) => {
@@ -80,4 +81,29 @@ test("сэтгэл зүйн хямрал: газрын жагсаалт биш, 
   await expect(bot.getByTestId("emergency-call").first()).toHaveAttribute("href", "tel:18002000");
   await expect(bot.getByTestId("emergency-call").nth(1)).toHaveAttribute("href", "tel:103");
   await expect(bot.getByTestId("place-card")).toHaveCount(0);
+  // Хадгалсан chat-ын гарчигт хямралын текстийг давтахгүй
+  await page.getByTestId("new-chat").click();
+  await page.getByTestId("new-chat-keep").click();
+  await page.getByTestId("chat-history-open").click();
+  const item = page.getByTestId("chat-history-drawer").getByTestId("chat-history-item").first();
+  await expect(item).toContainText("Яаралтай тусламж");
+  await expect(item).not.toContainText("амиа");
+});
+
+// Үгийн жагсаалтад таараагүй мессежийг AI давхар шалгана. E2E-д Claude байхгүй тул E2E_SEED-ийн тэмдэгт хувилбараар урсгалыг шалгана.
+test("AI давхар шалгалт: жагсаалтад үгүй ч AI яаралтай гэвэл 103 / хямралын хариу, gate хаахгүй", async ({ request }) => {
+  const { token } = await signUp(request, "Триаж");
+  const chat = async (content: string) =>
+    (await request.post("/api/chat", {
+      headers: { authorization: `Bearer ${token}` },
+      data: { messages: [{ role: "user", content }], location: { lat: 47.9186, lng: 106.9177 } },
+    })).text();
+  const med = await chat("энэ жагсаалтад байхгүй өгүүлбэр [[triage:medical]]");
+  expect(med).toContain('"reason":"emergency"');
+  expect(med).toContain('"number":"103"');
+  const crisis = await chat("[[triage:crisis]]");
+  expect(crisis).toContain('"reason":"emergency_crisis"');
+  expect(crisis).toContain('"number":"1800-2000"');
+  expect(crisis).not.toContain('"t":"places"');
+  expect(await chat("ойрхон кофе шоп")).not.toContain("emergency");
 });

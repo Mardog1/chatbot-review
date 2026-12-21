@@ -21,13 +21,19 @@ export const EMERGENCY_RULES: Rule[] = [
   { kind: "crisis", stem: ["uhmeer", "uhmeer"] },
   { kind: "crisis", stem: ["uhehiig", "uhehees"], with: ["hus", "bod"] },
   { kind: "crisis", stem: ["ooriigoo", "uuriiguu"], with: ["=al", "almaar", "alah", "horl", "gemtee"] },
-  { kind: "crisis", stem: ["amidrah", "amdrah"], with: ["huselgui", "husehgui", "utgagui", "duragui"] },
+  { kind: "crisis", stem: ["amidrah", "amdrah"], with: ["huselgui", "husehgui", "utgagui", "duragui", "zalh", "utga", "hereggui"] },
+  { kind: "crisis", stem: ["uhsen"], with: ["=deer", "dee"] },
   { kind: "crisis", stem: ["suicide"] },
 
   { kind: "fire", stem: ["=gal"], with: ["garch", "garsan", "garaad", "avaa", "avlaa", "tulj", "shataj"] },
-  { kind: "fire", stem: ["shataj", "shatch"], with: ["=ger", "geriin", "bair", "mashin", "oroo"], unless: ["hool", "tsai", "=nar"] },
+  { kind: "fire", stem: ["shataj", "shatch", "shataad"], with: ["=ger", "geriin", "bair", "mashin", "oroo"], unless: ["hool", "tsai", "=nar"] },
 
-  { kind: "medical", stem: ["tsus"], with: ["ald", "gar", "zogs", "togt", "tsuts", "ursa", "ursch"] },
+  { kind: "medical", stem: ["tsus"], with: ["ald", "gar", "zogs", "togt", "tsuts", "ursa", "ursch", "harv", "gooj"] },
+  { kind: "medical", stem: ["hutgaluul", "hutgalagd", "ugaart", "tasarch", "tasarsan"], unless: ["utas", "internet", "tsahilgaan", "holboo", "gerel"] },
+  { kind: "medical", stem: ["uhchih", "uhchl", "uhsen baina"], with: ["hun", "tusla", "aav", "eej", "huuhed", "emee", "ovoo"] },
+  { kind: "medical", stem: ["usand", "tsonhoor", "davhraas"], with: ["unach", "unasan", "unaad", "jivj"] },
+  { kind: "medical", stem: ["amsgalahaa", "amisgalahaa"], with: ["boli", "bolch", "zogs"] },
+  { kind: "medical", stem: ["hooloi"], with: ["havd", "boogd"] },
   { kind: "medical", stem: ["uhaan"], with: ["ald", "bal", "orohg"] },
   { kind: "medical", stem: ["uhaangui"] },
   { kind: "medical", stem: ["unaad", "unasan", "unachih", "unachl"], with: ["bosohg", "boshg", "hodolg", "medeegui", "uhaan", "tolgoi"] },
@@ -89,7 +95,7 @@ export const FIRE_NUMBER = "101";
 export const CRISIS_NUMBER = "1800-2000";
 
 /** Яаралтай үед "ойрхон эмнэлэг"-ээс хасах: шүд, гоо сайхан, нүд, арьс, сувилал, өрхийн эмнэлэг, буруу ангилсан ресторан г.м. */
-export const NOT_ER_PLACE = /шүд|dent|стомат|гоо сайх|beauty|cosmet|косметик|лазер|laser|spa|спа|арьс|skin|массаж|massage|нүүр|salon|салон|aesthetic|эстетик|plastic|пластик|hair|үс |нүд|eye|optic|оптик|сувилал|sanator|рашаан|apitherap|зөгий|ресторан|restaurant|кафе|cafe|korean|өэмт|өрхийн|family|аптек|pharm|эмийн сан|лаборатор|оношил|diagnos|сэргээн засах|rehab/i;
+export const NOT_ER_PLACE = /шүд|dent|стомат|гоо сайх|beauty|cosmet|косметик|лазер|laser|spa|спа|арьс|skin|массаж|massage|нүүр|salon|салон|aesthetic|эстетик|plastic|пластик|hair|үс |нүд|eye|optic|оптик|сувилал|sanator|рашаан|apitherap|зөгий|ресторан|restaurant|кафе|cafe|korean|өэмт|өрхийн|family|аптек|pharm|эмийн сан|лаборатор|оношил|diagnos|сэргээн засах|rehab|хавдр|сэтгэц|уламжлалт|эрэгтэй|эмэгтэйчүүд|women|men's/i;
 
 /**
  * Яаралтай тусламж (24 цаг) үзүүлдэг томоохон эмнэлгийн нэрийн хэсэг. Эхлээд эднээс хамгийн ойрыг харуулна.
@@ -97,5 +103,6 @@ export const NOT_ER_PLACE = /шүд|dent|стомат|гоо сайх|beauty|cos
  */
 export const ER_HOSPITAL_NAMES = [
   "нэгдүгээр төв", "хоёрдугаар төв", "гуравдугаар төв", "шастин", "гэмтэл согог", "эх хүүхдийн", "хүүхдийн эрүүл мэнд",
-  "нэгдсэн эмнэлэг", "интермед", "intermed", "гранд мед", "grand med", "сонгдо", "songdo", "яаралтай тусламж",
+  "нэгдсэн эмнэлэг", "интермед", "intermed", "гранд мед", "grand med", "grandmed", "сонгдо", "songdo", "яаралтай тусламж",
+  "цэргийн төв", "төмөр замын төв", "монгол-япон", "монгол япон",
 ];

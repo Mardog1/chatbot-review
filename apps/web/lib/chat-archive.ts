@@ -1,4 +1,5 @@
 import { CHAT_TTL_MS } from "@/lib/limits";
+import { emergencyKind } from "@/lib/emergency";
 
 // Хадгалсан (өмнөх) chat-ууд: серверт биш, зөвхөн энэ browser-ийн localStorage-д (decision 0007, 0011).
 // Идэвхтэй chat шиг 24 цагийн дүрэмтэй: сүүлийн мессежээс хойш CHAT_TTL_MS өнгөрвөл устана.
@@ -44,6 +45,8 @@ const QUESTION = /(хаана|хаа|аль|ямар|юу)/i;
 const FILLER = /^(би |надад |сайн байна уу[,!.]?\s*)/i;
 export function chatTitle(msgs: { role: string; text: string }[]): string {
   const users = msgs.filter((m) => m.role === "user").map((m) => m.text.trim()).filter(Boolean);
+  // Яаралтай/хямралын яриаг гарчигт давтахгүй (AI-аар танигдсан бол ботын хариугаар мэднэ).
+  if (users.some((t) => emergencyKind(t)) || msgs.some((m) => m.role !== "user" && /руу шууд залга|ганцаараа биш/.test(m.text))) return "Яаралтай тусламж";
   const topic = users.find((t) => !SKIP.test(t) && !t.startsWith("📍") && (QUESTION.test(t) || !LOCATION_ONLY.test(t)) && t.length >= 3);
   if (!topic) return "Байршил тохируулсан";
   let t = topic.replace(FILLER, "").replace(/[?？!.]+$/, "").trim();
