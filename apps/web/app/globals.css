@@ -212,10 +212,11 @@ h1, h2, h3, .font-display {
   border-radius: 0.6rem;
   background: #ffffff;
 }
-/* Лого: dark горимд teal бичиг улбар шар одтой зөрчилдөж байсан (эзэмшигч 2026-12-21) →
-   дулаан цайвар бичиг, од нь зөөлөн гэрэлтэлттэй. */
+/* Лого: dark горимд хурц neon teal (#5eead4) улбар шар одтой зөрчилдөж байсан (эзэмшигч 2026-12-21) →
+   зөөлөн, бүдэг sage-teal бичиг, од нь зөөлөн гэрэлтэлттэй.
+   Эзэмшигчийн дүрэм: dark-д цагаан бичиг + улбар шар од хослуулахгүй (design memory). */
 .logo-word { color: #12302c; }
-.dark .logo-word { color: #f6ecd6; }
+.dark .logo-word { color: #9ed3c8; }
 .dark .star-glow { filter: drop-shadow(0 0 6px rgba(245, 163, 11, 0.35)); }
 .dark .app-bg { background-color: #1f2224; }
 .dark .app-side { background-color: #27292c; }
