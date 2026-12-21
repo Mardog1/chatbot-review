@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
-import type { Db } from "../../db.js";
+import { type Db, type Queryable, withTransaction } from "../../db.js";
 import { HttpError } from "../../errors.js";
 import type { Mailer } from "./mailer.js";
 import { newRefreshToken, sha256 } from "./tokens.js";
@@ -56,14 +56,69 @@ export function createAuthService(deps: AuthDeps) {
     await mailer.sendOtp(email, code);
   }
 
-  async function issueSession(accountId: string, userAgent: string | undefined, familyId: string = randomUUID()) {
+  async function issueSession(
+    accountId: string,
+    userAgent: string | undefined,
+    familyId: string = randomUUID(),
+    tx: Queryable = db,
+  ) {
     const token = newRefreshToken();
-    const row = await db.query<{ id: string }>(
+    const row = await tx.query<{ id: string }>(
       `INSERT INTO auth.refresh_tokens (account_id, family_id, token_hash, expires_at, user_agent)
        VALUES ($1, $2, $3, now() + make_interval(days => $4), $5) RETURNING id`,
       [accountId, familyId, sha256(token), refreshTtlDays, userAgent?.slice(0, 200) ?? null],
     );
     return { refreshToken: token, refreshId: row.rows[0]!.id };
+  }
+
+  async function rotateRefreshToken(tx: Queryable, token: string, userAgent: string | undefined) {
+    const res = await tx.query<{
+      id: string;
+      account_id: string;
+      family_id: string;
+      revoked_at: Date | null;
+      expired: boolean;
+      replaced_by: string | null;
+      grace: boolean;
+    }>(
+      `SELECT id, account_id, family_id, revoked_at, replaced_by, expires_at < now() AS expired,
+              (replaced_by IS NOT NULL AND revoked_at > now() - make_interval(secs => $2)) AS grace
+       FROM auth.refresh_tokens WHERE token_hash = $1 FOR UPDATE`,
+      [sha256(token), REUSE_GRACE_S],
+    );
+    const row = res.rows[0];
+    if (!row) return new AuthError(401, "invalid_refresh");
+    /** `tokenId` хүчинтэй хэвээр бол хүчингүй болгож шинэ session гаргана. */
+    const replace = async (tokenId: string) => {
+      const active = await tx.query(
+        "SELECT 1 FROM auth.refresh_tokens WHERE id = $1 AND revoked_at IS NULL FOR UPDATE",
+        [tokenId],
+      );
+      if (!active.rowCount) return null;
+      const next = await issueSession(row.account_id, userAgent, row.family_id, tx);
+      await tx.query("UPDATE auth.refresh_tokens SET revoked_at = now(), replaced_by = $2 WHERE id = $1", [
+        tokenId,
+        next.refreshId,
+      ]);
+      return { accountId: row.account_id, ...next };
+    };
+
+    if (!row.revoked_at) return row.expired ? new AuthError(401, "refresh_expired") : (await replace(row.id))!;
+
+    if (row.grace && row.replaced_by && !row.expired) {
+      // Тасарсан хүсэлтийн дараах дахин оролдлого, эсвэл зэрэг нээлттэй өөр tab: орлуулсан token хараахан
+      // ашиглагдаагүй бол түүнийг солино. Аль хэдийн ашиглагдсан бол энэ нь хулгай: доор гэр бүлийг хаана.
+      const session = await replace(row.replaced_by);
+      if (session) {
+        // Дахин тасарвал ч хуучин cookie ажиллахын тулд шинэ token руу заана.
+        await tx.query("UPDATE auth.refresh_tokens SET replaced_by = $2 WHERE id = $1", [row.id, session.refreshId]);
+        return session;
+      }
+    }
+    await tx.query("UPDATE auth.refresh_tokens SET revoked_at = now() WHERE family_id = $1 AND revoked_at IS NULL", [
+      row.family_id,
+    ]);
+    return new AuthError(401, "refresh_reused");
   }
 
   return {
@@ -113,19 +168,21 @@ export function createAuthService(deps: AuthDeps) {
       const found = acc.rows[0];
       if (!found) throw new AuthError(400, "invalid_code");
       if (found.email_verified_at) throw new AuthError(409, "already_verified");
-      const otp = await db.query<{ id: string; code_hash: string; attempts: number; expired: boolean }>(
-        `SELECT id, code_hash, attempts, expires_at < now() AS expired FROM auth.otp_codes
+      const otp = await db.query<{ id: string; code_hash: string; expired: boolean }>(
+        `SELECT id, code_hash, expires_at < now() AS expired FROM auth.otp_codes
          WHERE account_id = $1 AND purpose = 'verify_email' AND consumed_at IS NULL
          ORDER BY created_at DESC LIMIT 1`,
         [found.id],
       );
       const row = otp.rows[0];
       if (!row || row.expired) throw new AuthError(400, "code_expired");
-      if (row.attempts >= OTP_MAX_ATTEMPTS) throw new AuthError(429, "too_many_attempts");
-      if (row.code_hash !== otpHash(otpPepper, found.id, code)) {
-        await db.query("UPDATE auth.otp_codes SET attempts = attempts + 1 WHERE id = $1", [row.id]);
-        throw new AuthError(400, "invalid_code");
-      }
+      // Оролдлогыг шалгахаас ӨМНӨ нэг statement-ээр тоолно: зэрэг илгээсэн олон таамаг хязгаарыг давахгүй.
+      const attempt = await db.query(
+        "UPDATE auth.otp_codes SET attempts = attempts + 1 WHERE id = $1 AND attempts < $2 AND consumed_at IS NULL",
+        [row.id, OTP_MAX_ATTEMPTS],
+      );
+      if (!attempt.rowCount) throw new AuthError(429, "too_many_attempts");
+      if (row.code_hash !== otpHash(otpPepper, found.id, code)) throw new AuthError(400, "invalid_code");
       await db.query("UPDATE auth.otp_codes SET consumed_at = now() WHERE id = $1", [row.id]);
       await db.query("UPDATE auth.accounts SET email_verified_at = now() WHERE id = $1", [found.id]);
       return { accountId: found.id, ...(await issueSession(found.id, userAgent)) };
@@ -150,56 +207,12 @@ export function createAuthService(deps: AuthDeps) {
      * browser refresh-ийн хариуг (шинэ cookie) хүлээж авалгүй тасалдаг тул хуучин cookie дахин ирдэг (INCIDENTS 2026-12-20).
      */
     async refresh(token: string, userAgent?: string) {
-      const res = await db.query<{
-        id: string;
-        account_id: string;
-        family_id: string;
-        revoked_at: Date | null;
-        expired: boolean;
-        replaced_by: string | null;
-        grace: boolean;
-      }>(
-        `SELECT id, account_id, family_id, revoked_at, replaced_by, expires_at < now() AS expired,
-                (replaced_by IS NOT NULL AND revoked_at > now() - make_interval(secs => $2)) AS grace
-         FROM auth.refresh_tokens WHERE token_hash = $1`,
-        [sha256(token), REUSE_GRACE_S],
-      );
-      const row = res.rows[0];
-      if (!row) throw new AuthError(401, "invalid_refresh");
-      if (row.revoked_at && row.grace && !row.expired && row.replaced_by) {
-        // Тасарсан хүсэлтийн дараах дахин оролдлого: орлуулсан token хэзээ ч ашиглагдаагүй (browser-т хүрээгүй) бол
-        // түүнийг хүчингүй болгоод шинэ token өгнө. Орлуулсан token аль хэдийн ашиглагдсан бол энэ нь хулгай: доор гэр бүлийг хаана.
-        const next = await issueSession(row.account_id, userAgent, row.family_id);
-        const upd = await db.query(
-          "UPDATE auth.refresh_tokens SET revoked_at = now(), replaced_by = $2 WHERE id = $1 AND revoked_at IS NULL",
-          [row.replaced_by, next.refreshId],
-        );
-        if (upd.rowCount) {
-          // Дахин тасарвал ч хуучин cookie ажиллахын тулд шинэ token руу заана.
-          await db.query("UPDATE auth.refresh_tokens SET replaced_by = $2 WHERE id = $1", [row.id, next.refreshId]);
-          return { accountId: row.account_id, ...next };
-        }
-        await db.query("UPDATE auth.refresh_tokens SET revoked_at = now() WHERE id = $1", [next.refreshId]);
-      }
-      if (row.revoked_at) {
-        await db.query(
-          "UPDATE auth.refresh_tokens SET revoked_at = now() WHERE family_id = $1 AND revoked_at IS NULL",
-          [row.family_id],
-        );
-        throw new AuthError(401, "refresh_reused");
-      }
-      if (row.expired) throw new AuthError(401, "refresh_expired");
-      const next = await issueSession(row.account_id, userAgent, row.family_id);
-      // Зэрэг ирсэн хоёр хүсэлтийн зөвхөн нэг нь амжилттай солино.
-      const upd = await db.query(
-        "UPDATE auth.refresh_tokens SET revoked_at = now(), replaced_by = $2 WHERE id = $1 AND revoked_at IS NULL",
-        [row.id, next.refreshId],
-      );
-      if (upd.rowCount === 0) {
-        await db.query("UPDATE auth.refresh_tokens SET revoked_at = now() WHERE id = $1", [next.refreshId]);
-        throw new AuthError(401, "refresh_reused");
-      }
-      return { accountId: row.account_id, ...next };
+      // Transaction ба мөрийн түгжээ (FOR UPDATE): хоёр tab зэрэг шинэчлэхэд хоёр дахь нь эхнийх дуустал хүлээж,
+      // "саяхан солигдсон" замаар орно (өмнө нь 401 авч, cookie устаж хэрэглэгч гардаг байсан, INCIDENTS 2026-12-22).
+      // Гэр бүлийг хаах нь хадгалагдах ёстой тул алдааг transaction дотроос шидэхгүй, буцаана.
+      const result = await withTransaction(db, (tx) => rotateRefreshToken(tx, token, userAgent));
+      if (result instanceof AuthError) throw result;
+      return result;
     },
 
     async logout(token: string) {

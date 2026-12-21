@@ -10,6 +10,7 @@ import { createAreasService } from "../modules/places/areas.js";
 import { type Category, createPlacesService } from "../modules/places/service.js";
 import { createReviewsService } from "../modules/reviews/service.js";
 import { BEAUTY_NAME, isKaraokeName, LEISURE_NAME, leisureKind, PC_GAME_NAME } from "./name-rules.js";
+import { httpUrl } from "./overture-rules.js";
 
 const OVERPASS = process.env.OVERPASS_URL ?? "https://overpass-api.de/api/interpreter";
 // Улаанбаатарын ойролцоох хүрээ (south, west, north, east).
@@ -263,7 +264,7 @@ async function main() {
       kind: kindOf(t),
       openingHours: t.opening_hours ?? null,
       phone: t.phone ?? t["contact:phone"] ?? null,
-      website: t.website ?? t["contact:website"] ?? null,
+      website: httpUrl(t.website ?? t["contact:website"]),
     });
     saved++;
     byCat[cat] = (byCat[cat] ?? 0) + 1;

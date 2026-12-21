@@ -204,6 +204,12 @@ export function createPlacesService(db: Db) {
         const target = cleanup === "off" ? null : await findTarget(p);
         if (!target || !(await (opts.canRemove ?? (async () => false))(own)))
           return { id: await svc.upsert(p), merged: false, isNew: false };
+        // Хадгалсан хэрэглэгчдийг үлдэх газар руу шилжүүлнэ (үгүй бол ON DELETE CASCADE-аар чимээгүй алга болно).
+        await db.query(
+          `INSERT INTO places.saved (account_id, place_id, created_at)
+           SELECT account_id, $2, created_at FROM places.saved WHERE place_id = $1 ON CONFLICT DO NOTHING`,
+          [own, target],
+        );
         await db.query("DELETE FROM places.places WHERE id = $1", [own]);
         await fill(target, p);
         return { id: target, merged: true, isNew: false, relinked: true };

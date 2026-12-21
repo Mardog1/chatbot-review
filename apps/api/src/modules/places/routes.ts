@@ -5,6 +5,7 @@ import type { OnInterest } from "../users/types.js";
 import type { AreasService } from "./areas.js";
 import { CATEGORIES, type PlacesService } from "./service.js";
 
+const PAGE_SIZE = 20;
 const ListQuery = z.object({
   category: z.enum(CATEGORIES).optional(),
   after: z.uuid().optional(),
@@ -45,12 +46,14 @@ export async function placesRoutes(
   // Нээлттэй (нэвтрэхгүйгээр). CDN/browser 60 секунд cache хийж болно.
   app.get("/places", async (req, reply) => {
     const q = ListQuery.parse(req.query);
-    const list =
-      q.lat != null && q.lng != null
-        ? await opts.places.nearby({ lat: q.lat, lng: q.lng, category: q.category, radiusM: 10_000, limit: 20 })
-        : await opts.places.list({ category: q.category, after: q.after, limit: 20 });
+    // Зайгаар эрэмбэлсэн жагсаалтад cursor байхгүй: `after` нь зөвхөн нэрийн дарааллаар ажиллана.
+    const byDistance = q.lat != null && q.lng != null;
+    const list = byDistance
+      ? await opts.places.nearby({ lat: q.lat!, lng: q.lng!, category: q.category, radiusM: 10_000, limit: PAGE_SIZE })
+      : await opts.places.list({ category: q.category, after: q.after, limit: PAGE_SIZE });
     reply.header("cache-control", "public, max-age=60");
-    return { items: await opts.reviews.withRatings(list), next: list.length === 20 ? list[list.length - 1]!.id : null };
+    const next = !byDistance && list.length === PAGE_SIZE ? list[list.length - 1]!.id : null;
+    return { items: await opts.reviews.withRatings(list), next };
   });
 
   // Байршлын ойролцоох танигдах нэр ("1-р хороолол"): chat-д "Та ... орчим байна уу?" гэж асуухад.
