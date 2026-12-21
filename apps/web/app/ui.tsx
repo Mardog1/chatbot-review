@@ -9,7 +9,7 @@ import { StarBot, Wordmark } from "@/components/brand";
 export function Logo({ light = false }: { light?: boolean }) {
   return (
     <Link href="/" className="flex items-center gap-2" aria-label="Ойрхон" data-testid="logo">
-      <StarBot className="size-10 shrink-0" />
+      <StarBot className="star-glow size-10 shrink-0" />
       <Wordmark className={`h-6 w-auto ${light ? "text-white" : "logo-word"}`} />
     </Link>
   );
@@ -25,7 +25,7 @@ export function Card({ title, subtitle, children }: { title: string; subtitle?: 
           <ThemeToggle />
         </div>
         <div className="app-side animate-pop rounded-2xl p-6 shadow-[0_8px_28px_-16px_rgba(11,31,29,0.25)] sm:p-8">
-          <StarBot className="mb-4 block size-11" />
+          <StarBot className="star-glow mb-4 block size-11" />
           <h1 className="text-2xl font-medium tracking-tight">{title}</h1>
           {subtitle && <p className="mt-1 text-sm text-zinc-500">{subtitle}</p>}
           <div className="mt-6">{children}</div>
