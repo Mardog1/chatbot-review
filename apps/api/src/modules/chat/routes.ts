@@ -4,7 +4,7 @@ import type { FastifyInstance } from "fastify";
 import type { Redis } from "ioredis";
 import { z } from "zod";
 import { words } from "../../lexicon/normalize.js";
-import { EMERGENCY_NUMBER, isEmergency, NOT_ER_PLACE } from "../../lexicon/emergency.js";
+import { CRISIS_NUMBER, EMERGENCY_NUMBER, ER_HOSPITAL_NAMES, FIRE_NUMBER, emergencyKind, isEmergency, NOT_ER_PLACE } from "../../lexicon/emergency.js";
 import type { Assistant } from "./assistant.js";
 import { gate, MAX_MESSAGE_CHARS } from "./gate.js";
 import { handleLocation, TYPE_LOCATION_HINT } from "./location.js";
@@ -86,18 +86,36 @@ export async function chatRoutes(app: FastifyInstance, opts: Opts) {
           if (e.t === "meta") source = e.source;
           emit(e);
         };
-        // Яаралтай тусламж: Claude, бусад дүрмээс өмнө. Эхлээд 103, дараа нь ойрхон эмнэлэг (эзэмшигч 2026-12-21).
-        if (isEmergency(last.content)) {
+        // Яаралтай тусламж: Claude, бусад дүрмээс өмнө (эзэмшигч 2026-12-21). Төрлөөр нь өөр хариу.
+        const urgent = emergencyKind(last.content);
+        if (urgent) {
           source = "rules";
-          emit({ t: "meta", source: "rules", reason: "emergency" });
+          emit({ t: "meta", source: "rules", reason: urgent === "medical" ? "emergency" : `emergency_${urgent}` });
+          if (urgent === "crisis") {
+            // Амиа хорлох бодол: газрын жагсаалт биш, тайван дэмжих хариу ба мэргэжлийн утас.
+            emit({ t: "text", v: `Танд одоо их хэцүү байгаа юм шиг байна, та ганцаараа биш. Сэтгэл зүйчтэй ярих бол ${CRISIS_NUMBER} утас 24 цаг, үнэгүй ажилладаг. Яг одоо өөртөө хор хүргэх аюултай байвал ${EMERGENCY_NUMBER} руу залгаарай. Итгэдэг хүндээ хэлж, хажуудаа байлгаарай.` });
+            emit({ t: "emergency", number: CRISIS_NUMBER });
+            emit({ t: "emergency", number: EMERGENCY_NUMBER });
+            return;
+          }
+          if (urgent === "fire") {
+            emit({ t: "text", v: `🔥 Гал гарсан бол ${FIRE_NUMBER} руу шууд залгаж, бүх хүнийг гаргаад өөрөө аюулгүй газар гараарай. Хүн гэмтсэн бол ${EMERGENCY_NUMBER} руу залгана уу.` });
+            emit({ t: "emergency", number: FIRE_NUMBER });
+            emit({ t: "emergency", number: EMERGENCY_NUMBER });
+            return;
+          }
           emit({ t: "text", v: `🚑 Яаралтай тусламж хэрэгтэй бол ${EMERGENCY_NUMBER} руу шууд залгаарай (түргэн тусламж, үнэгүй). Амь насанд аюултай бол хүлээлгүй залгана уу.` });
           emit({ t: "emergency", number: EMERGENCY_NUMBER });
-          // Шүд, гоо сайхны "эмнэлэг"-ийг хасна; эхлээд hospital/clinic төрлөөс, олдохгүй бол бүх эмнэлгээс.
+          // Эхлээд яаралтай тусламжийн тасагтай томоохон эмнэлэг (нэрээр), олдохгүй бол шүд, гоо сайхан, нүд г.м.-ийг хассан эмнэлэг.
           const er = (xs: Awaited<ReturnType<typeof opts.search>>) => xs.filter((p) => !NOT_ER_PLACE.test(p.name)).slice(0, 3);
-          let items = er(await opts.search({ location, category: "health", subtype: { kinds: ["hospital", "clinic", "doctors"], names: ["эмнэлэг", "hospital"] }, sort: "distance", limit: 15 }));
-          if (!items.length) items = er(await opts.search({ location, category: "health", sort: "distance", limit: 15 }));
+          let items = er(await opts.search({ location, category: "health", subtype: { kinds: [], names: ER_HOSPITAL_NAMES }, sort: "distance", limit: 15 }));
+          let label = "Яаралтай тусламжтай ойрхон эмнэлэг:";
+          if (!items.length) {
+            items = er(await opts.search({ location, category: "health", subtype: { kinds: ["hospital"], names: ["эмнэлэг", "hospital"] }, sort: "distance", limit: 20 }));
+            label = `Ойрхон эмнэлэг (яаралтай тусламж үзүүлдэг эсэхийг ${EMERGENCY_NUMBER}-аас лавлаарай):`;
+          }
           if (items.length) {
-            emit({ t: "text", v: "Хамгийн ойрхон эмнэлэг:" });
+            emit({ t: "text", v: label });
             emit({ t: "places", items });
           }
           return;

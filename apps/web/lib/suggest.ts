@@ -20,7 +20,7 @@ export function skeleton(input: string): string {
     .trim();
 }
 
-import { isEmergency } from "./emergency";
+import { emergencyKind } from "./emergency";
 
 type Cat = "food" | "cafe" | "fuel" | "beauty" | "cinema" | "shop" | "pharmacy" | "gym" | "bar" | "health" | "auto" | "bank" | "service" | "game" | "karaoke" | "leisure" | "place" | "product";
 interface Sug {
@@ -117,15 +117,26 @@ const STOP = new Set(["bi", "ta", "bid", "haana", "hana", "haa", "bain", "baina"
 /** Яаралтай тусламж (api `lexicon/emergency.ts`-тэй ижил санаа): эхлээд 103, дараа нь эмнэлэг. */
 /** Яаралтай тусламж (цус алдах, ухаан алдах, осол ...): api-тай ижил дүрэм, `lib/emergency.ts`. */
 export function isUrgent(input: string): boolean {
-  return isEmergency(input);
+  return emergencyKind(input) !== null;
 }
 export const URGENT_CHIPS = ["🚑 103 руу залгах", "🏥 Яаралтай эмнэлэг", "💊 Ойрхон эмийн сан"];
+const FIRE_CHIPS = ["🔥 101 руу залгах", "🚑 103 руу залгах"];
+const CRISIS_CHIPS = ["📞 1800-2000 руу залгах", "🚑 103 руу залгах"];
+export function urgentChips(input: string): string[] {
+  const k = emergencyKind(input);
+  return k === "crisis" ? CRISIS_CHIPS : k === "fire" ? FIRE_CHIPS : k ? URGENT_CHIPS : [];
+}
+/** "🚑 103 руу залгах" гэх мэт залгах товч бол утасны дугаар. */
+export function chipCall(chip: string): string | null {
+  const m = /^(?:🚑|🔥|📞) ([\d-]+) руу залгах$/u.exec(chip);
+  return m ? m[1].replace(/-/g, "") : null;
+}
 
 /** Бичиж байх үед: бичсэн үгэнд таарах саналууд (кирилл, латин). Бүх утгатай үгийг тооцно, зөвхөн сүүлийнхийг биш. */
 export function completeChips(input: string, h = new Date().getHours()): string[] {
   const s = skeleton(input);
   if (s.length < 2) return [];
-  if (isUrgent(input)) return URGENT_CHIPS;
+  if (isUrgent(input)) return urgentChips(input);
   const content = s.split(" ").filter((w) => w.length >= 2 && !STOP.has(w));
   if (!content.length) return [];
   const scored = POOL.map((sug) => {
@@ -166,7 +177,7 @@ const LABEL: Record<Exclude<Cat, "place">, string> = {
 /** Хариултын дараа: сүүлийн асуултын ангиллаар дараагийн алхам. */
 export function followUpChips(lastUserText: string | null, tick: number): string[] {
   // Яаралтай асуултын дараа хоол, гоо сайхны санал гаргахгүй.
-  if (lastUserText && isUrgent(lastUserText)) return URGENT_CHIPS;
+  if (lastUserText && isUrgent(lastUserText)) return urgentChips(lastUserText);
   const cat = lastUserText ? catOf(lastUserText) : null;
   if (cat === "product") return ["🧴 Гоо сайхны бараа санал болго", "⭐ Бараанд review үлдээх", "❓ Барааны review яаж хийх вэ?", ...defaultChips(tick).slice(2, 3)];
   if (!cat || cat === "place") return defaultChips(tick).slice(0, 3).concat("📍 Байршил буруу байна");

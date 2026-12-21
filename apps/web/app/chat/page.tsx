@@ -15,7 +15,7 @@ import { Shell } from "@/components/shell";
 import { useAuth } from "@/lib/auth";
 import { CHAT_TTL_MS, distanceM, MOVED_M, RECONFIRM_MS } from "@/lib/limits";
 import { useLocation, type Loc } from "@/lib/location";
-import { chipText, completeChips, followUpChips, placeholder } from "@/lib/suggest";
+import { chipCall, chipText, completeChips, followUpChips, placeholder } from "@/lib/suggest";
 import type { ProductCategory } from "@/lib/categories";
 import type { Place, Product } from "@/lib/types";
 import { api } from "@/lib/api";
@@ -544,6 +544,16 @@ export default function ChatPage() {
           <p className="truncate font-display text-[15px] font-semibold md:text-base">{started ? chatTitle(msgs) : "Ойрхон бот"}</p>
           <p className="hidden truncate text-xs text-zinc-500 sm:block">Бусдын review-д тулгуурлан ойрхон газар, бараа санал болгоно</p>
         </div>
+        {/* Яаралтай тусламж үргэлж харагдана (эзэмшигч 2026-12-21): үгийн жагсаалт бүх өгүүлбэрийг танихгүй. */}
+        <a
+          href="tel:103"
+          data-testid="call-103"
+          aria-label="Яаралтай тусламж 103 руу залгах"
+          title="Яаралтай тусламж 103"
+          className="flex h-9 shrink-0 items-center gap-1 rounded-full border border-red-200 px-3 text-xs font-bold text-red-600 transition hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/40"
+        >
+          🚑 103
+        </a>
         <button
           type="button"
           data-testid="new-chat"
@@ -670,7 +680,7 @@ export default function ChatPage() {
                   ) : part.kind === "emergency" ? (
                     <div key={i} className="pl-10">
                       <a
-                        href={`tel:${part.number}`}
+                        href={`tel:${part.number.replace(/-/g, "")}`}
                         data-testid="emergency-call"
                         className="inline-flex items-center gap-2 rounded-full bg-red-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-red-700"
                       >
@@ -759,7 +769,7 @@ export default function ChatPage() {
                 key={c}
                 type="button"
                 data-testid="suggestion"
-                onClick={() => (c.startsWith("🚑") ? (window.location.href = "tel:103") : send(chipText(c)))}
+                onClick={() => { const tel = chipCall(c); if (tel) window.location.href = `tel:${tel}`; else send(chipText(c)); }}
                 className="app-card shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:text-brand"
               >
                 {c}
