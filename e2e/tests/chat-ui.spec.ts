@@ -356,3 +356,17 @@ test("утас: ☰ цэснээс Community руу очиж, chat-ын эхлэ
   await page.getByTestId("chat-history-drawer").getByRole("link", { name: "Community" }).click();
   await expect(page).toHaveURL(/\/$/);
 });
+
+test("хадгалсан chat сэдвээрээ нэрлэгдэнэ: \"Үгүй\", байршлын хариуг гарчиг болгохгүй", async ({ page }) => {
+  await signUp(page.request, "Гарчиг");
+  await page.goto("/chat");
+  await send(page, "Үгүй");
+  await expect(page.getByTestId("user-msg")).toHaveCount(1);
+  await send(page, "Шөнийн дэлгүүр");
+  await expect(page.getByTestId("user-msg")).toHaveCount(2);
+  await expect(page.getByTestId("chat-header")).toContainText("Шөнийн дэлгүүр");
+  await page.getByTestId("new-chat").click();
+  await page.getByTestId("new-chat-keep").click();
+  await page.getByTestId("chat-history-open").click();
+  await expect(page.getByTestId("chat-history-drawer").getByTestId("chat-history-item")).toHaveText([/Шөнийн дэлгүүр/]);
+});

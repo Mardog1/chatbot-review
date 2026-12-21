@@ -18,7 +18,8 @@ export function loadArchive<M>(storeKey: string): ArchivedChat<M>[] {
     const all = JSON.parse(localStorage.getItem(key(storeKey)) ?? "[]") as ArchivedChat<M>[];
     const fresh = all.filter((c) => Date.now() - c.savedAt <= CHAT_TTL_MS);
     if (fresh.length !== all.length) saveArchive(storeKey, fresh);
-    return fresh;
+    // Хуучин дүрмээр хадгалсан гарчгийг ("Үгүй") шинэ дүрмээр дахин гаргана.
+    return fresh.map((c) => ({ ...c, title: chatTitle(c.msgs as { role: string; text: string }[]) }));
   } catch {
     return [];
   }
@@ -31,10 +32,23 @@ export function saveArchive<M>(storeKey: string, list: ArchivedChat<M>[]) {
   } catch {}
 }
 
-/** Chat-ын гарчиг: хэрэглэгчийн эхний мессеж. */
+/**
+ * Chat-ын гарчиг: ярианы сэдэв (эзэмшигч 2026-12-21: "Үгүй" гэсэн гарчигтай chat гарч байсан).
+ * Байршлын хариу ("Тийм", "Үгүй", "📍 ...", "...д байна", "байршил буруу") болон богино хариуг алгасаж,
+ * хэрэглэгчийн эхний жинхэнэ асуултыг товчилж авна. Олдохгүй бол "Байршил тохируулсан".
+ */
+const SKIP = /^(тийм|үгүй|за|ok|ок|болно|үгүй ээ|тийм ээ|yes|no)[.!]*$/i;
+// JS-ийн \b кирилл үсэгт ажилладаггүй тул зайгаар хязгаарлана. "хаана байна" нь асуулт, байршил биш.
+const LOCATION_ONLY = /(байршил|(^|\s)(байна|байгаа|орчим|ойролцоо)\.?$|хороолол[д]?\.?$)/i;
+const QUESTION = /(хаана|хаа|аль|ямар|юу)/i;
+const FILLER = /^(би |надад |сайн байна уу[,!.]?\s*)/i;
 export function chatTitle(msgs: { role: string; text: string }[]): string {
-  const first = msgs.find((m) => m.role === "user")?.text.trim() ?? "Chat";
-  return first.length > 40 ? `${first.slice(0, 39)}…` : first;
+  const users = msgs.filter((m) => m.role === "user").map((m) => m.text.trim()).filter(Boolean);
+  const topic = users.find((t) => !SKIP.test(t) && !t.startsWith("📍") && (QUESTION.test(t) || !LOCATION_ONLY.test(t)) && t.length >= 3);
+  if (!topic) return "Байршил тохируулсан";
+  let t = topic.replace(FILLER, "").replace(/[?？!.]+$/, "").trim();
+  t = t.charAt(0).toUpperCase() + t.slice(1);
+  return t.length > 40 ? `${t.slice(0, 39)}…` : t;
 }
 
 /** Хуучин chat-ыг жагсаалтын эхэнд нэмнэ (хамгийн шинэ нь дээр). */
