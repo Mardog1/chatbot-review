@@ -1,13 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { Logo } from "@/app/ui";
-import { useAuth } from "@/lib/auth";
 import { timeAgo } from "@/lib/categories";
 import type { ArchivedChat } from "@/lib/chat-archive";
 import { ThemeToggle } from "@/lib/theme";
-import { ChatIcon, CommunityIcon, UserIcon } from "./icons";
+import { ProfileCard, SideNav } from "./nav";
 
 type ListProps<M> = { list: ArchivedChat<M>[]; onOpen: (id: string) => void; onDelete: (id: string) => void };
 
@@ -113,12 +111,6 @@ function SidebarBody<M>({
   drawer,
   ...rest
 }: SidebarProps<M> & { testId?: string; drawer?: boolean }) {
-  const { me } = useAuth();
-  const nav = [
-    { href: "/chat", label: "Chat", Icon: ChatIcon, active: true },
-    { href: "/", label: "Community", Icon: CommunityIcon, active: false },
-    { href: "/me", label: "Профайл", Icon: UserIcon, active: false },
-  ];
   return (
     <div data-testid={testId} className="flex h-full flex-col gap-4 p-3">
       <div className="flex items-center justify-between px-2 pt-1">
@@ -134,19 +126,7 @@ function SidebarBody<M>({
       >
         <span className="text-base leading-none">+</span> Шинэ chat
       </button>
-      <nav className="flex flex-col gap-0.5" aria-label="Үндсэн цэс">
-        {nav.map(({ href, label, Icon, active }) => (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition ${active ? "bg-zinc-100 font-semibold text-ink" : "text-zinc-600 hover:bg-zinc-100"}`}
-          >
-            <Icon width={17} height={17} />
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <SideNav chatFirst />
       <div className="flex min-h-0 flex-1 flex-col gap-1">
         <h2 className="px-2.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Сүүлийн chat-ууд</h2>
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -160,21 +140,7 @@ function SidebarBody<M>({
           <ThemeToggle />
         </div>
       )}
-      {me && (
-        <Link
-          href="/me"
-          className="flex items-center gap-2.5 rounded-xl border border-zinc-200 p-2 transition hover:border-brand/40"
-        >
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-gradient text-sm font-bold text-white">
-            {me.displayName.slice(0, 1).toUpperCase()}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-semibold">{me.displayName}</span>
-            <span className="block truncate text-[11px] text-zinc-500">Профайл, review-ууд</span>
-          </span>
-          <span className="text-zinc-500">›</span>
-        </Link>
-      )}
+      <ProfileCard />
     </div>
   );
 }

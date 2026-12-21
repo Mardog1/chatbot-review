@@ -15,7 +15,7 @@ import type { Product, Review } from "@/lib/types";
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
-  const { me, token, loading } = useAuth();
+  const { token, loading } = useAuth();
   const router = useRouter();
   const [data, setData] = useState<{ product: Product; reviews: Review[]; myReview?: Review | null } | null>(null);
   const [missing, setMissing] = useState(false);

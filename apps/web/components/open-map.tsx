@@ -31,6 +31,7 @@ export function OpenMap({
   const mapRef = useRef<import("maplibre-gl").Map | null>(null);
   const key = places.map((p) => p.id).join(",") + (me ? `|${me.lat},${me.lng}` : "");
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: зургийг зөвхөн газрууд/байршил (key) өөрчлөгдөхөд дахин үүсгэнэ; places массив render бүрт шинэ байдаг
   useEffect(() => {
     if (!ref.current) return;
     let map: import("maplibre-gl").Map | null = null;
@@ -57,7 +58,7 @@ export function OpenMap({
       ];
       if (pts.length > 1) {
         const b = new maplibregl.LngLatBounds(pts[0], pts[0]);
-        pts.forEach((p) => b.extend(p));
+        for (const p of pts) b.extend(p);
         map.fitBounds(b, { padding: 48, maxZoom: 16, animate: false });
       }
 
@@ -99,17 +100,17 @@ export function OpenMap({
       cancelled = true;
       map?.remove();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onPick ? "pick" : key, zoom]);
 
   // Сонгох горимд гаднаас байршил солигдвол (жишээ нь "Хотын төв") тэмдгийг шилжүүлнэ.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: me объект render бүрт шинэ тул координатаар нь харьцуулна
   useEffect(() => {
     if (!onPick || !me || !pinRef.current) return;
     const cur = pinRef.current.getLngLat();
     if (Math.abs(cur.lat - me.lat) < 1e-7 && Math.abs(cur.lng - me.lng) < 1e-7) return;
     pinRef.current.setLngLat([me.lng, me.lat]);
     mapRef.current?.easeTo({ center: [me.lng, me.lat] });
-  }, [onPick, me?.lat, me?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [onPick, me?.lat, me?.lng]);
 
   return <div ref={ref} style={{ height }} className="w-full" />;
 }

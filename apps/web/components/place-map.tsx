@@ -1,6 +1,6 @@
 "use client";
 
-import { AdvancedMarker, APIProvider, InfoWindow, Map } from "@vis.gl/react-google-maps";
+import { AdvancedMarker, APIProvider, Map as GoogleMap, InfoWindow } from "@vis.gl/react-google-maps";
 import Link from "next/link";
 import { useState } from "react";
 import { categoryMeta } from "@/lib/categories";
@@ -72,7 +72,7 @@ export function PlaceMap({ places, me, height = 260, zoom = 15, from }: Props) {
     <div data-testid="place-map" data-provider="google" className="card overflow-hidden p-0">
       <APIProvider apiKey={cfg.mapsKey} language="mn" region="MN">
         <div style={{ height }}>
-          <Map
+          <GoogleMap
             mapId={cfg.mapsMapId}
             defaultCenter={first ? { lat: first.lat, lng: first.lng } : (me ?? { lat: 47.9186, lng: 106.9177 })}
             defaultZoom={zoom}
@@ -126,7 +126,7 @@ export function PlaceMap({ places, me, height = 260, zoom = 15, from }: Props) {
                   </InfoWindow>
                 );
               })()}
-          </Map>
+          </GoogleMap>
         </div>
       </APIProvider>
       <p className="px-3 py-1.5 text-[10px] text-zinc-400">

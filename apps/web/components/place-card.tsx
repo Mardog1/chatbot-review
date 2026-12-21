@@ -47,6 +47,7 @@ export function PlaceCard({
       </Link>
       {onReview && (
         <button
+          type="button"
           onClick={onReview}
           aria-label="Review үлдээх"
           className="flex shrink-0 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700 transition hover:bg-amber-100"

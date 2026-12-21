@@ -16,6 +16,18 @@
 
 ---
 
+### 2026-12-22 — Code review: нэг стандарт, том файлуудыг хуваах, алдааны засвар
+
+- Хэн: Claude Code. Branch `claude/project-thread-bxpsiv` (`claude/project-thread-huwo5p`, 416f135 дээрээс). Шийдвэр `docs/decisions/0020-code-standard-biome.md`.
+- Яагаад: эзэмшигч код замбараагүй харагдаж байна, стандартыг сайжруулж code review хий гэсэн.
+- Biome (format + lint), `pnpm lint`, `pnpm format`, `pnpm test`; CI-д lint ба unit тест нэмсэн (`typecheck` job нэр нь `check` болсон).
+- API: `app.ts` → `errors.ts`, `geo.ts`, `modules/auth/guards.ts`, `modules/system/routes.ts`; chat route → `search`, `emergency`, `limits`, `answer`; `withTransaction`; ангиллын жагсаалт нэг эх сурвалжтай.
+- Web: chat хуудас 1169 → 218 мөр (`lib/chat/*`, `components/chat/*`); нийтлэг `nav`, `tabs`, `overlay`, `lib/storage.ts`; review цонх → `product-fields`, `my-review-card`.
+- Засварууд: `docs/log/INCIDENTS.md` 2026-12-22. Харагдах жижиг өөрчлөлт: chat-ын эхний асуултаар GPS авсан бол газрын жагсаалтад "хотын төв" биш "таны байршил" гэж бичнэ.
+- Migration, тохиргооны өөрчлөлт байхгүй.
+- Шалгасан: lint, typecheck, unit 6/6, E2E 91/91 (өмнө нь 89, 2 шинэ). Жинхэнэ Claude-тай урсгалыг PC дээр шалгаагүй.
+- Rollback хийх арга: PR-ийн merge commit-ийг `git revert -m 1`; бааз өөрчлөгдөөгүй.
+
 ### 2026-12-21 — Яаралтай AI шалгалт: алдааг log-д, татгалзвал хямрал гэж үзнэ
 
 - Хэн: Claude Code. Branch `claude/project-thread-huwo5p`, PR #1. Шийдвэр 0019-ийн нэмэлт.
