@@ -18,11 +18,15 @@ export interface Place {
   open24Assumed?: boolean;
   phone?: string | null;
   website?: string | null;
+  facebook?: string | null;
   /** Мэдээллийн эх сурвалж: "osm", "overture" (газрын хуудсанд). */
   sources?: string[];
   /** Нэвтэрсэн хэрэглэгч хадгалсан эсэх (газрын хуудсанд). */
   saved?: boolean;
+  /** Ажиллаж байгаа эсэх (decision 0021). */
+  status?: PlaceStatus;
 }
+export type PlaceStatus = "open" | "unverified" | "likely_closed" | "closed";
 export interface Review {
   id: string;
   placeId: string;

@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { loadConfig } from "../config.js";
 import { createDb, migrate } from "../db.js";
 import { createAreasService } from "../modules/places/areas.js";
+import { normalizeFacebook, normalizePhone } from "../modules/places/normalize.js";
 import { type Category, createPlacesService } from "../modules/places/service.js";
 import { createReviewsService } from "../modules/reviews/service.js";
 import { BEAUTY_NAME, isKaraokeName, LEISURE_NAME, leisureKind, PC_GAME_NAME } from "./name-rules.js";
@@ -33,7 +34,7 @@ const QUERY = `[out:json][timeout:120];
   node["tourism"="viewpoint"]["name"](${BBOX});
   nwr["name"~"(karaoke|караоке|Караоке|Karaoke|KARAOKE)"](${BBOX});
 );
-out center tags;`;
+out center meta;`;
 
 // Байршил заахад хэрэглэдэг нэрс: хороолол, автобусны буудал, зах, их сургууль, эмнэлэг, том төв, цэцэрлэгт хүрээлэн.
 const AREA_QUERY = `[out:json][timeout:180];
@@ -82,6 +83,8 @@ interface El {
   lon?: number;
   center?: { lat: number; lon: number };
   tags?: Record<string, string>;
+  /** Сүүлийн засварын огноо ("out meta"): удаан засваргүй газар баталгаагүй гэж тооцогдоно (decision 0021). */
+  timestamp?: string;
 }
 
 /** Нэрээр нь тодорхой: караоке нь OSM-д ихэвчлэн bar/nightclub гэж бүртгэгдсэн. */
@@ -263,8 +266,12 @@ async function main() {
       attribution: "© OpenStreetMap contributors (ODbL)",
       kind: kindOf(t),
       openingHours: t.opening_hours ?? null,
-      phone: t.phone ?? t["contact:phone"] ?? null,
+      phone: normalizePhone(t.phone ?? t["contact:phone"] ?? null) ?? t.phone ?? t["contact:phone"] ?? null,
       website: httpUrl(t.website ?? t["contact:website"]),
+      facebook: normalizeFacebook(t["contact:facebook"] ?? null),
+      license: "ODbL-1.0",
+      // Хаагдсан эсэхийн дүрэмд (disused, end_date ...) tag ба засварын огноо. Засварлагчийн нэрийг хадгалахгүй.
+      raw: { tags: t, ts: el.timestamp ?? null },
     });
     saved++;
     byCat[cat] = (byCat[cat] ?? 0) + 1;

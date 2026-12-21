@@ -159,3 +159,75 @@ const COMPATIBLE: string[][] = [
 export function compatibleCategory(a: string, b: string): boolean {
   return a === b || COMPATIBLE.some((g) => g.includes(a) && g.includes(b));
 }
+
+/** Утасны дугаарын 8 орон (харьцуулахад). */
+const phoneDigits = (p: string | null | undefined) => {
+  const d = (p ?? "").replace(/\D/g, "").replace(/^976(?=\d{8}$)/, "");
+  return d.length === 8 ? d : null;
+};
+/** Вэбийн домэйн (www-гүй). */
+const host = (u: string | null | undefined) => {
+  try {
+    return u ? new URL(u).hostname.replace(/^www\./, "").toLowerCase() : null;
+  } catch {
+    return null;
+  }
+};
+
+export interface MatchInput {
+  name: string;
+  category: string;
+  kind?: string | null;
+  phone?: string | null;
+  website?: string | null;
+}
+
+/**
+ * Давхардлын оноо (0..100) ба шалтгаан (decision 0018). shouldMerge-ээс гадуурх, эргэлзээтэй хосыг
+ * шалгах дараалалд (places.merge_candidates) оруулахад ашиглана: нэр, зай, утас, вэб, ангиллыг хамтад нь.
+ * Сүлжээний 50+ салбар нэг утас/вэбтэй байдаг тул утас/вэб ганцаараа хангалтгүй: нэр ямар нэг хэмжээгээр таарах ёстой.
+ */
+export function matchScore(a: MatchInput, b: MatchInput, dist: number): { score: number; reasons: string[] } {
+  const reasons: string[] = [];
+  let score = 0;
+  const m = nameMatch(a.name, b.name);
+  if (m === "exact") score += 60;
+  else if (m === "strong") score += 45;
+  else if (m === "weak") score += 25;
+  if (m) reasons.push(`нэр:${m}`);
+  if (dist <= 30) score += 20;
+  else if (dist <= 80) score += 10;
+  reasons.push(`зай:${Math.round(dist)}м`);
+  const pa = phoneDigits(a.phone);
+  if (pa && pa === phoneDigits(b.phone)) {
+    score += m ? 25 : 10;
+    reasons.push("утас ижил");
+  }
+  const ha = host(a.website);
+  if (ha && ha === host(b.website)) {
+    score += m ? 15 : 5;
+    reasons.push("вэб ижил");
+  }
+  if (!compatibleCategory(a.category, b.category)) {
+    score -= 30;
+    reasons.push("ангилал зөрүүтэй");
+  }
+  // ATM ба салбар нэг байранд байдаг ч өөр зүйл.
+  if ((a.kind === "atm") !== (b.kind === "atm") && (a.kind || b.kind)) score -= 40;
+  return { score: Math.max(0, Math.min(100, score)), reasons };
+}
+
+/** Энэ онооноос дээш, гэхдээ автоматаар нэгтгээгүй хос → эзэмшигч шалгана. */
+export const REVIEW_SCORE = 40;
+
+/**
+ * Сүлжээний салбар (брэндийн сайтаас) OSM/Overture-ийн газартай таарах эсэх: нэр нь "ХХБ Баянцээл салбар",
+ * OSM-д "Худалдаа хөгжлийн банк" эсвэл "TDB" гэх мэт. Брэндийн нэрийн хувилбарын аль нэгээр эхэлбэл таарна.
+ */
+export function brandNameMatch(candidate: string, aliases: string[]): boolean {
+  const ct = nameTokens(candidate);
+  return aliases.some((alias) => {
+    const at = nameTokens(alias);
+    return at.length > 0 && at.every((w, i) => ct[i] === w);
+  });
+}

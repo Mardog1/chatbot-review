@@ -7,5 +7,13 @@ export const SOURCE_CREDIT: Record<string, { label: string; href: string }> = {
   },
 };
 
+/** Сүлжээ компанийн сайтаас авсан салбар (source = "brand:<домэйн>", decision 0018). */
+export const sourceCredit = (s: string): { label: string; href: string } | null => {
+  if (SOURCE_CREDIT[s]) return SOURCE_CREDIT[s]!;
+  if (!s.startsWith("brand:")) return null;
+  const domain = s.slice(6).replace(/^test-/, "");
+  return { label: `${domain} (компанийн сайт)`, href: `https://${domain}` };
+};
+
 /** Вэб хаягийг харагдах хэлбэрт: "https://www.x.mn/" → "x.mn". */
 export const shortUrl = (u: string) => u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");

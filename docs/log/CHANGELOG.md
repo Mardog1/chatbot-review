@@ -16,6 +16,17 @@
 
 ---
 
+### 2026-12-22 — Хаагдсан газрыг илрүүлж нуух (decision 0021) + PR #5-тай нэгтгэсэн
+
+- Хэн: Claude Code. Branch `claude/project-thread-qf8jgi` (PR #4). Base `416f135`, дараа нь PR #5 (`claude/project-thread-bxpsiv`)-ийг 0020-ийн аргаар нэгтгэсэн.
+- Migration `014_place_status.sql`: `places.status` (open/unverified/likely_closed/closed), `status_reason`, `status_at`; `places.place_reports`.
+- `modules/places/status.ts` (дүрэм, цэвэр функц), `status-service.ts` (дахин тооцох, мэдэгдэл), `reviews.lastReviewAt`.
+- `nearby`, `list` нь likely_closed/closed-ыг нууж, unverified-ыг доош эрэмбэлнэ. `POST /places/:id/report` (нэвтэрсэн), газрын хуудсанд анхааруулга ба "Ажиллаж байна / Хаагдсан" товч.
+- `import-osm`: `out center meta`, `raw = { tags, ts }`. Скрипт `check-status.js` (`STATUS=apply`).
+- Яагаад: эзэмшигч "хаагдсан газруудын мэдээлэл их байна" (2026-12-21). Устгахгүй, буцаах боломжтой status.
+- Шалгасан: unit 13/13 (`test/place-status.test.ts`), E2E шинэ `place-status.spec.ts` 2 тест. Sandbox-ын туршилтын бааз (Overture + брэнд, 5,287 газар): open 3,911, unverified:weak_confidence 1,376, нуугдах 0. OSM-ийн дохиог PC дээр хэмжинэ.
+- Rollback хийх арга: commit-ыг `git revert`; status-ийг `UPDATE places.places SET status='open'` (migration 014 нь багана/хүснэгт нэмдэг).
+
 ### 2026-12-22 — Code review: нэг стандарт, том файлуудыг хуваах, алдааны засвар
 
 - Хэн: Claude Code. Branch `claude/project-thread-bxpsiv` (`claude/project-thread-huwo5p`, 416f135 дээрээс). Шийдвэр `docs/decisions/0020-code-standard-biome.md`.
@@ -28,6 +39,16 @@
 - Шалгасан: lint, typecheck, unit 6/6, E2E 91/91 (өмнө нь 89, 2 шинэ). Жинхэнэ Claude-тай урсгалыг PC дээр шалгаагүй.
 - Rollback хийх арга: PR-ийн merge commit-ийг `git revert -m 1`; бааз өөрчлөгдөөгүй.
 
+### 2026-12-21 — Өгөгдөл цэвэрлэх pipeline (1-р шат) + сүлжээний салбарууд
+
+- Хэн: Claude Code. Branch `claude/project-thread-qf8jgi` (PR #1-ийн branch дээрээс). Decision `0018`.
+- Migration `013_source_fields_merge_queue.sql`: `place_sources`-д хаяг/утас/вэб/facebook/цаг/raw/лиценз; `places.facebook`; `places.merge_candidates` (шалгах дараалал).
+- `modules/places/normalize.ts` (утас, цаг, хаяг, FB), `branches.ts` (брэнд, CSV мөр → газар), `merge.ts` (`matchScore`, `brandNameMatch`), `service.ts` (`recompute` талбарын эрэмбэ, ATM/брэнд нэгтгэл, дараалал, `resolveCandidate`).
+- Скрипт: `import-branches.js` (`data/brand-branches.csv`, 611 УБ салбар), `review-merges.js`. Overture import Facebook холбоос, лиценз хадгална; OSM import утсыг стандартчилна. Dockerfile `data/`-г хуулна.
+- Web: газрын хуудсанд Facebook холбоос, "tdbm.mn (компанийн сайт)" эх сурвалж.
+- Яагаад: эзэмшигч "raw датаг цэвэрлэх" (2026-12-21), "Эхний шат (1-5)" сонгосон; өөрийн санг бусдад API-аар өгөх зорилго.
+- Шалгасан: `tsc` OK; E2E шинэ `data-cleaning.spec.ts` 2 тест; бүтэн suite 81/82 (gym.spec нэг удаа санамсаргүй байршлын давхцлаас унаж, дахин ажиллуулахад 7/7). Scratch DB: Overture 4 688 → салбар 12 нэгтгэл, 599 шинэ, дараалалд 1; дахин ажиллуулахад тоо тогтвортой.
+- Rollback хийх арга: commit-ыг `git revert`; migration 013 нь зөвхөн багана/хүснэгт нэмдэг (буцаахгүй байж болно). Салбарыг хасах: `DELETE FROM places.places WHERE source LIKE 'brand:%'` (нөөц авсны дараа).
 ### 2026-12-21 — Яаралтай AI шалгалт: алдааг log-д, татгалзвал хямрал гэж үзнэ
 
 - Хэн: Claude Code. Branch `claude/project-thread-huwo5p`, PR #1. Шийдвэр 0019-ийн нэмэлт.
