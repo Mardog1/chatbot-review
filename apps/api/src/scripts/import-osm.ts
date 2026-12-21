@@ -2,14 +2,15 @@
 // places.areas-д upsert хийнэ (chat-д "1-р хороололд байна" гэж бичихэд байршил олоход).
 // Ажиллуулах: docker compose exec api node dist/scripts/import-osm.js
 // Лиценз: OSM өгөгдөл ODbL. Апп-д "© OpenStreetMap contributors" гэж заавал харуулна.
+
+import { join } from "node:path";
 import { loadConfig } from "../config.js";
 import { createDb, migrate } from "../db.js";
 import { createAreasService } from "../modules/places/areas.js";
 import { normalizeFacebook, normalizePhone } from "../modules/places/normalize.js";
-import { createPlacesService, type Category } from "../modules/places/service.js";
-import { join } from "node:path";
-import { BEAUTY_NAME, isKaraokeName, LEISURE_NAME, leisureKind, PC_GAME_NAME } from "./name-rules.js";
+import { type Category, createPlacesService } from "../modules/places/service.js";
 import { createReviewsService } from "../modules/reviews/service.js";
+import { BEAUTY_NAME, isKaraokeName, LEISURE_NAME, leisureKind, PC_GAME_NAME } from "./name-rules.js";
 
 const OVERPASS = process.env.OVERPASS_URL ?? "https://overpass-api.de/api/interpreter";
 // Улаанбаатарын ойролцоох хүрээ (south, west, north, east).
@@ -88,8 +89,28 @@ const isKaraoke = (t: Record<string, string>) => isKaraokeName(`${t.name ?? ""} 
 
 // "Цэцээ гүн" (Богд хан уулын оргил) нь " гүн"-ээр төгсдөг; "Гүнгэрваа" тохирохгүй.
 const MOUNTAIN_NAME = /уул|хад|оргил|хайрхан|толгой|\sгүн$|peak|rock|mount/i;
-const LEISURE_TAGS = new Set(["amusement_arcade", "bowling_alley", "escape_game", "trampoline_park", "water_park", "miniature_golf", "golf_course", "playground"]);
-const LEISURE_SPORTS = new Set(["tennis", "table_tennis", "climbing", "billiards", "bowling", "10pin", "karting", "paintball", "laser_tag", "trampoline"]);
+const LEISURE_TAGS = new Set([
+  "amusement_arcade",
+  "bowling_alley",
+  "escape_game",
+  "trampoline_park",
+  "water_park",
+  "miniature_golf",
+  "golf_course",
+  "playground",
+]);
+const LEISURE_SPORTS = new Set([
+  "tennis",
+  "table_tennis",
+  "climbing",
+  "billiards",
+  "bowling",
+  "10pin",
+  "karting",
+  "paintball",
+  "laser_tag",
+  "trampoline",
+]);
 
 /** places.kind: chat-ын дэд төрөлд (SUBTYPES) ашиглана. */
 function kindOf(t: Record<string, string>): string | null {
@@ -118,14 +139,16 @@ function categoryOf(t: Record<string, string>): Category | null {
 function categoryOfTags(t: Record<string, string>): Category | null {
   if (isKaraoke(t) || t.amenity === "karaoke_box") return "karaoke";
   if (t.amenity === "internet_cafe" || t.leisure === "adult_gaming_centre") return "game";
-  if ((LEISURE_TAGS.has(t.leisure ?? "") || LEISURE_SPORTS.has(t.sport ?? "")) && PC_GAME_NAME.test(t.name ?? "")) return "game";
+  if ((LEISURE_TAGS.has(t.leisure ?? "") || LEISURE_SPORTS.has(t.sport ?? "")) && PC_GAME_NAME.test(t.name ?? ""))
+    return "game";
   // Hiking: нэртэй оргил; үзэх цэг (tourism=viewpoint) зөвхөн уул/хад нэртэй. OSM-д байгууллага, дэлгүүрийг viewpoint гэж
   // буруу тэмдэглэсэн байсан (МОНЦАМЭ, Нийслэлийн шүүх; PC шалгалт 2026-12-20).
   if (t.tourism === "viewpoint" && !MOUNTAIN_NAME.test(t.name ?? "")) return null;
   // Тоглоомын талбай: ихэнх нь "Тоглоомын талбай", "38ийн талбай" гэх хашааны талбай; зөвхөн тоглоомын төв/playground нэртэйг.
   if (t.leisure === "playground" && !LEISURE_NAME.test(t.name ?? "")) return null;
   // Зугаа цэнгэл (эзэмшигч 2026-12-20): боулинг, биллиард, батут, теннис, авиралт, картинг, тоглоомын төв, hiking (оргил, үзэх цэг).
-  if (LEISURE_TAGS.has(t.leisure ?? "") || t.tourism === "theme_park" || LEISURE_SPORTS.has(t.sport ?? "")) return "leisure";
+  if (LEISURE_TAGS.has(t.leisure ?? "") || t.tourism === "theme_park" || LEISURE_SPORTS.has(t.sport ?? ""))
+    return "leisure";
   if (t.natural === "peak" || t.tourism === "viewpoint") return "leisure";
   switch (t.amenity) {
     case "restaurant":
@@ -256,7 +279,9 @@ async function main() {
     const reviews = createReviewsService(db, { displayName: async () => null });
     const canRemove = async (id: string) => !(await reviews.stats([id])).has(id);
     const stale = await places.pruneStale("osm", runStart, canRemove, CLEANUP === "apply");
-    console.log(`Цэвэрлэгээ (${CLEANUP}): шүүлтэд орохгүй болсон OSM газар ${stale.count}${CLEANUP === "apply" ? " устгасан" : " (устгаагүй)"}`);
+    console.log(
+      `Цэвэрлэгээ (${CLEANUP}): шүүлтэд орохгүй болсон OSM газар ${stale.count}${CLEANUP === "apply" ? " устгасан" : " (устгаагүй)"}`,
+    );
     for (const n of stale.sample) console.log(`  ${n}`);
   }
 
@@ -271,7 +296,14 @@ async function main() {
     const lng = el.lon ?? el.center?.lon;
     if (lat == null || lng == null) continue;
     const kind = areaKind(t);
-    const names = [...new Set([t["name:mn"], t.name, t.alt_name, t.old_name, t["name:en"], t.short_name].flatMap((n) => (n ? n.split(";") : [])).map((n) => n.trim()).filter(Boolean))];
+    const names = [
+      ...new Set(
+        [t["name:mn"], t.name, t.alt_name, t.old_name, t["name:en"], t.short_name]
+          .flatMap((n) => (n ? n.split(";") : []))
+          .map((n) => n.trim())
+          .filter(Boolean),
+      ),
+    ];
     for (const [i, name] of names.entries()) {
       await areas.upsert({ source: "osm", sourceId: `${el.type}/${el.id}${i ? `#${i}` : ""}`, name, kind, lat, lng });
       areaCount++;

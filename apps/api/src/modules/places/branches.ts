@@ -5,12 +5,28 @@ import type { Category, PlaceInput } from "./service.js";
 
 /** Брэнд бүрийн тохиргоо: нэрийн хувилбарууд (OSM/Overture-д ингэж бичигдсэн байдаг), ангилал, вэб. */
 export const BRANDS: Record<string, { aliases: string[]; category: Category; website: string }> = {
-  "tdbm.mn": { aliases: ["ХХБ", "TDB", "TDBM", "Худалдаа хөгжлийн банк", "Trade and Development Bank"], category: "bank", website: "https://www.tdbm.mn/" },
-  "xacbank.mn": { aliases: ["Хас банк", "ХасБанк", "XacBank", "Xac Bank", "Khas Bank"], category: "bank", website: "https://xacbank.mn/" },
-  "statebank.mn": { aliases: ["Төрийн банк", "State Bank", "Turiin bank"], category: "bank", website: "https://www.statebank.mn/" },
+  "tdbm.mn": {
+    aliases: ["ХХБ", "TDB", "TDBM", "Худалдаа хөгжлийн банк", "Trade and Development Bank"],
+    category: "bank",
+    website: "https://www.tdbm.mn/",
+  },
+  "xacbank.mn": {
+    aliases: ["Хас банк", "ХасБанк", "XacBank", "Xac Bank", "Khas Bank"],
+    category: "bank",
+    website: "https://xacbank.mn/",
+  },
+  "statebank.mn": {
+    aliases: ["Төрийн банк", "State Bank", "Turiin bank"],
+    category: "bank",
+    website: "https://www.statebank.mn/",
+  },
   "mobicom.mn": { aliases: ["Мобиком", "Mobicom"], category: "service", website: "https://www.mobicom.mn/" },
   "skytel.mn": { aliases: ["Скайтел", "Skytel"], category: "service", website: "https://www.skytel.mn/" },
-  "apteka.mn": { aliases: ["Apteka", "Аптека", "Азифарма", "Asia Pharma", "Азифарм"], category: "pharmacy", website: "https://apteka.mn/" },
+  "apteka.mn": {
+    aliases: ["Apteka", "Аптека", "Азифарма", "Asia Pharma", "Азифарм"],
+    category: "pharmacy",
+    website: "https://apteka.mn/",
+  },
 };
 
 /** RFC 4180 CSV (талбар дотор таслал, мөр шилжилт, "" байж болно). */
@@ -47,7 +63,10 @@ export function parseCsv(text: string): Record<string, string>[] {
 }
 
 /** CSV мөр → PlaceInput. Мэдэхгүй брэнд, нэргүй, УБ-ээс гадуурх бол шалтгааныг буцаана. */
-export function branchToInput(r: Record<string, string>, sourcePrefix = "brand:"): PlaceInput | "unknownBrand" | "noName" | "outsideUb" {
+export function branchToInput(
+  r: Record<string, string>,
+  sourcePrefix = "brand:",
+): PlaceInput | "unknownBrand" | "noName" | "outsideUb" {
   const brand = BRANDS[r.source ?? ""];
   if (!brand) return "unknownBrand";
   const name = (r.name ?? "").trim().replace(/\s+/g, " ");

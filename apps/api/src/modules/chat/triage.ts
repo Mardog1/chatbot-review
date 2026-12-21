@@ -38,10 +38,20 @@ export function createTriage(opts: { apiKey: string; model: string; timeoutMs?: 
         return "crisis";
       }
       const block = msg.content.find((b) => b.type === "text");
-      const word = block && block.type === "text" ? block.text.trim().toLowerCase().replace(/[^a-z]/g, "") : "";
+      const word =
+        block && block.type === "text"
+          ? block.text
+              .trim()
+              .toLowerCase()
+              .replace(/[^a-z]/g, "")
+          : "";
       return KINDS.has(word) ? (word as EmergencyKind) : null;
     } catch (e) {
-      opts.log?.({ kind: "error", error: e instanceof Error ? e.name : "unknown", status: (e as { status?: number }).status });
+      opts.log?.({
+        kind: "error",
+        error: e instanceof Error ? e.name : "unknown",
+        status: (e as { status?: number }).status,
+      });
       return null;
     }
   };

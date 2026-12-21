@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { CSRF, randomUbPoint, seedPlace, signUp } from "./helpers";
 
 const lastBot = (page: Page) => page.getByTestId("bot-msg").last();
@@ -7,12 +7,17 @@ async function send(page: Page, text: string) {
   await page.getByRole("button", { name: "Илгээх" }).click();
 }
 
-test("зугаа цэнгэл: боулинг, биллиард, батут, тоглоомын төвийг chat бэлэн дүрмээр олно, нүүр хуудсанд ангилал бий", async ({ page, context }) => {
+test("зугаа цэнгэл: боулинг, биллиард, батут, тоглоомын төвийг chat бэлэн дүрмээр олно, нүүр хуудсанд ангилал бий", async ({
+  page,
+  context,
+}) => {
   const point = randomUbPoint();
   const n = Date.now();
   const at = (d: number) => ({ lat: point.latitude + d, lng: point.longitude });
   const seed = (name: string, kind: string | undefined, d: number, category = "leisure") =>
-    page.request.post("/api/dev/places", { data: { sourceId: `${name}-${n}`, name: `${name} ${n}`, category, ...(kind ? { kind } : {}), ...at(d) } });
+    page.request.post("/api/dev/places", {
+      data: { sourceId: `${name}-${n}`, name: `${name} ${n}`, category, ...(kind ? { kind } : {}), ...at(d) },
+    });
   await seed("E2E Strike Боулинг", "bowling_alley", 0.004);
   await seed("E2E 789 Pool Billiard", "billiards", 0.003);
   await seed("E2E Jump Батут", "trampoline_park", 0.005);
@@ -40,7 +45,11 @@ test("зугаа цэнгэл: боулинг, биллиард, батут, т�
   await expect(page.getByTestId("place-card").first()).toContainText("E2E 789 Pool Billiard");
 });
 
-test("газар хадгалах: газрын хуудсанд хадгалж, профайлд харагдана, болиход арилна; миний review-ууд (нэргүй ч) профайлд", async ({ page, context, request }) => {
+test("газар хадгалах: газрын хуудсанд хадгалж, профайлд харагдана, болиход арилна; миний review-ууд (нэргүй ч) профайлд", async ({
+  page,
+  context,
+  request,
+}) => {
   const point = randomUbPoint();
   const name = `E2E Хадгалах Кафе ${Date.now()}`;
   const id = await seedPlace(page.request, { name, category: "cafe", ...point });
@@ -48,10 +57,24 @@ test("газар хадгалах: газрын хуудсанд хадгалж,
   await context.setGeolocation(point);
   const { token } = await signUp(page.request, "Хадгал");
   const auth = { ...CSRF, authorization: `Bearer ${token}` };
-  expect((await page.request.post("/api/reviews", { headers: auth, data: { placeId: id, rating: 5, body: "Миний нэргүй review", anonymous: true, consent: true } })).status()).toBe(201);
+  expect(
+    (
+      await page.request.post("/api/reviews", {
+        headers: auth,
+        data: { placeId: id, rating: 5, body: "Миний нэргүй review", anonymous: true, consent: true },
+      })
+    ).status(),
+  ).toBe(201);
   // Өөр хэрэглэгчийн review миний жагсаалтад орохгүй
   const o = await signUp(request, "Бусад");
-  expect((await request.post("/api/reviews", { headers: { ...CSRF, authorization: `Bearer ${o.token}` }, data: { placeId: id, rating: 3, body: "Бусдын review", consent: true } })).status()).toBe(201);
+  expect(
+    (
+      await request.post("/api/reviews", {
+        headers: { ...CSRF, authorization: `Bearer ${o.token}` },
+        data: { placeId: id, rating: 3, body: "Бусдын review", consent: true },
+      })
+    ).status(),
+  ).toBe(201);
 
   // Нэвтрээгүй бол хадгалах API татгалзана
   expect((await page.request.put(`/api/places/${id}/save`, { headers: CSRF })).status()).toBe(401);

@@ -13,12 +13,17 @@ const MAX_CHOSEN = 12;
 
 export function createInterestsService(db: Db) {
   const enabled = async (accountId: string) => {
-    const r = await db.query<{ personalize: boolean }>("SELECT personalize FROM users.profiles WHERE account_id = $1", [accountId]);
+    const r = await db.query<{ personalize: boolean }>("SELECT personalize FROM users.profiles WHERE account_id = $1", [
+      accountId,
+    ]);
     return r.rows[0]?.personalize ?? false;
   };
   return {
     async chosen(accountId: string): Promise<string[]> {
-      const r = await db.query<{ topic: string }>("SELECT topic FROM users.interests WHERE account_id = $1 ORDER BY created_at, topic", [accountId]);
+      const r = await db.query<{ topic: string }>(
+        "SELECT topic FROM users.interests WHERE account_id = $1 ORDER BY created_at, topic",
+        [accountId],
+      );
       return r.rows.map((x) => x.topic);
     },
     async setChosen(accountId: string, topics: string[]): Promise<string[]> {

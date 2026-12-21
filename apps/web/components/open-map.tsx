@@ -51,7 +51,10 @@ export function OpenMap({
       mapRef.current = map;
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
-      const pts = [...places.map((p) => [p.lng, p.lat] as [number, number]), ...(me ? [[me.lng, me.lat] as [number, number]] : [])];
+      const pts = [
+        ...places.map((p) => [p.lng, p.lat] as [number, number]),
+        ...(me ? [[me.lng, me.lat] as [number, number]] : []),
+      ];
       if (pts.length > 1) {
         const b = new maplibregl.LngLatBounds(pts[0], pts[0]);
         pts.forEach((p) => b.extend(p));
@@ -72,7 +75,8 @@ export function OpenMap({
         });
       } else if (me) {
         const el = document.createElement("div");
-        el.className = "size-4 rounded-full border-[3px] border-white bg-sky-500 shadow-[0_0_0_6px_rgba(14,165,233,0.25)]";
+        el.className =
+          "size-4 rounded-full border-[3px] border-white bg-sky-500 shadow-[0_0_0_6px_rgba(14,165,233,0.25)]";
         el.title = "Таны байршил";
         new maplibregl.Marker({ element: el }).setLngLat([me.lng, me.lat]).addTo(map);
       }
@@ -81,7 +85,8 @@ export function OpenMap({
         el.type = "button";
         el.dataset.testid = "map-marker";
         el.setAttribute("aria-label", p.name);
-        el.className = "grid size-10 place-items-center rounded-2xl border-2 border-white bg-white text-xl shadow-lg shadow-teal-900/20 cursor-pointer";
+        el.className =
+          "grid size-10 place-items-center rounded-2xl border-2 border-white bg-white text-xl shadow-lg shadow-teal-900/20 cursor-pointer";
         el.textContent = categoryMeta(p.category).emoji;
         const popup = new maplibregl.Popup({ offset: 24, closeButton: false }).setHTML(
           `<a href="/places/${esc(p.id)}${esc(linkSuffix)}" class="map-pop-name">${esc(p.name)}</a>` +

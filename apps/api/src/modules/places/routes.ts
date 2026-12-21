@@ -1,7 +1,7 @@
-import type { OnInterest } from "../users/types.js";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { ReviewsService } from "../reviews/service.js";
+import type { OnInterest } from "../users/types.js";
 import type { AreasService } from "./areas.js";
 import { branchToInput } from "./branches.js";
 import { CATEGORIES, type Place, type PlacesService } from "./service.js";
@@ -36,7 +36,13 @@ const DevPlace = z.object({
 
 export async function placesRoutes(
   app: FastifyInstance,
-  opts: { places: PlacesService; areas: AreasService; reviews: ReviewsService; devSeed: boolean; onInterest?: OnInterest },
+  opts: {
+    places: PlacesService;
+    areas: AreasService;
+    reviews: ReviewsService;
+    devSeed: boolean;
+    onInterest?: OnInterest;
+  },
 ) {
   const withStats = async (list: Place[]) => {
     const stats = await opts.reviews.stats(list.map((p) => p.id));
@@ -56,7 +62,9 @@ export async function placesRoutes(
 
   // Байршлын ойролцоох танигдах нэр ("1-р хороолол"): chat-д "Та ... орчим байна уу?" гэж асуухад.
   app.get("/places/where", async (req) => {
-    const q = z.object({ lat: z.coerce.number().min(-90).max(90), lng: z.coerce.number().min(-180).max(180) }).parse(req.query);
+    const q = z
+      .object({ lat: z.coerce.number().min(-90).max(90), lng: z.coerce.number().min(-180).max(180) })
+      .parse(req.query);
     return { area: await opts.areas.nearest(q) };
   });
 
@@ -70,7 +78,9 @@ export async function placesRoutes(
     const sources = [...new Set((await opts.places.sources(id)).map((s) => s.source))];
     const saved = req.accountId ? await opts.places.isSaved(req.accountId, id) : false;
     // Өөрийн review (жагсаалтын эхний 20-д ороогүй байж болно): хуудсан дээр засах боломж өгнө (эзэмшигч 2026-12-21).
-    const myReview = req.accountId ? ((await opts.reviews.feed({ placeId: id, viewer: req.accountId, author: req.accountId, limit: 1 }))[0] ?? null) : null;
+    const myReview = req.accountId
+      ? ((await opts.reviews.feed({ placeId: id, viewer: req.accountId, author: req.accountId, limit: 1 }))[0] ?? null)
+      : null;
     return { place: { ...withRating, sources, saved }, reviews, myReview };
   });
 
@@ -102,7 +112,12 @@ export async function placesRoutes(
     });
     // Overture import-ийн нэгтгэх логикийг E2E-д шалгах (интернэтгүй): нэг бичлэгийг mergeExternal-аар оруулна.
     app.post("/dev/places-merge", async (req, reply) => {
-      const p = DevPlace.extend({ source: z.literal("test-overture"), phone: z.string().max(40).optional(), website: z.string().max(200).optional(), facebook: z.string().max(200).optional() }).parse(req.body);
+      const p = DevPlace.extend({
+        source: z.literal("test-overture"),
+        phone: z.string().max(40).optional(),
+        website: z.string().max(200).optional(),
+        facebook: z.string().max(200).optional(),
+      }).parse(req.body);
       const res = await opts.places.mergeExternal({ ...p, attribution: "E2E test" });
       opts.areas.invalidate();
       return reply.code(201).send(res);
@@ -118,11 +133,24 @@ export async function placesRoutes(
     });
     app.get("/dev/merge-candidates", async (req) => {
       const q = z.object({ placeId: z.uuid() }).parse(req.query);
-      return { items: (await opts.places.mergeCandidates({ limit: 500 })).filter((c) => c.placeId === q.placeId || c.targetId === q.placeId) };
+      return {
+        items: (await opts.places.mergeCandidates({ limit: 500 })).filter(
+          (c) => c.placeId === q.placeId || c.targetId === q.placeId,
+        ),
+      };
     });
     app.post("/dev/merge-candidates/resolve", async (req) => {
-      const b = z.object({ placeId: z.uuid(), targetId: z.uuid(), decision: z.enum(["merge", "reject"]) }).parse(req.body);
-      return { result: await opts.places.resolveCandidate(b.placeId, b.targetId, b.decision, async (id) => !(await opts.reviews.stats([id])).has(id)) };
+      const b = z
+        .object({ placeId: z.uuid(), targetId: z.uuid(), decision: z.enum(["merge", "reject"]) })
+        .parse(req.body);
+      return {
+        result: await opts.places.resolveCandidate(
+          b.placeId,
+          b.targetId,
+          b.decision,
+          async (id) => !(await opts.reviews.stats([id])).has(id),
+        ),
+      };
     });
     // Suite эхлэхэд (e2e/global-setup.ts): хуучин туршилтын газар шинэ тестэд саад болохгүй (INCIDENTS 2026-12-19).
     app.post("/dev/reset-test-places", async () => {

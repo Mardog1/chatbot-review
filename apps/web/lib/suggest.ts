@@ -2,9 +2,41 @@
 // Зөвхөн chat одоо хариулж чадах зүйлийг санал болгоно. Шинэ санал нэмэх бол POOL-д нэмнэ.
 
 const CYR: Record<string, string> = {
-  а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "j", з: "z", и: "i", й: "i", к: "k", л: "l", м: "m", н: "n", о: "o",
-  ө: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ү: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sh", ъ: "", ы: "i", ь: "",
-  э: "e", ю: "yu", я: "ya",
+  а: "a",
+  б: "b",
+  в: "v",
+  г: "g",
+  д: "d",
+  е: "e",
+  ё: "yo",
+  ж: "j",
+  з: "z",
+  и: "i",
+  й: "i",
+  к: "k",
+  л: "l",
+  м: "m",
+  н: "n",
+  о: "o",
+  ө: "o",
+  п: "p",
+  р: "r",
+  с: "s",
+  т: "t",
+  у: "u",
+  ү: "u",
+  ф: "f",
+  х: "h",
+  ц: "ts",
+  ч: "ch",
+  ш: "sh",
+  щ: "sh",
+  ъ: "",
+  ы: "i",
+  ь: "",
+  э: "e",
+  ю: "yu",
+  я: "ya",
 };
 /** api-ийн `lexicon/normalize.ts`-тэй ижил: кирилл/латиныг нэг хэлбэрт. */
 export function skeleton(input: string): string {
@@ -22,7 +54,25 @@ export function skeleton(input: string): string {
 
 import { emergencyKind } from "./emergency";
 
-type Cat = "food" | "cafe" | "fuel" | "beauty" | "cinema" | "shop" | "pharmacy" | "gym" | "bar" | "health" | "auto" | "bank" | "service" | "game" | "karaoke" | "leisure" | "place" | "product";
+type Cat =
+  | "food"
+  | "cafe"
+  | "fuel"
+  | "beauty"
+  | "cinema"
+  | "shop"
+  | "pharmacy"
+  | "gym"
+  | "bar"
+  | "health"
+  | "auto"
+  | "bank"
+  | "service"
+  | "game"
+  | "karaoke"
+  | "leisure"
+  | "place"
+  | "product";
 interface Sug {
   text: string;
   cat: Cat;
@@ -39,7 +89,11 @@ const POOL: Sug[] = [
   { text: "Ойрхон пицца", cat: "food", keys: ["pitsa", "pizza", "pits"] },
   { text: "Ойрхон бууз, хуушуур", cat: "food", keys: ["buuz", "huushuur", "guanz"] },
   { text: "Оройн хоолны газар", cat: "food", keys: ["oroi", "hool", "dinner"], hours: [17, 23] },
-  { text: "Ойрхон шатахуун", cat: "fuel", keys: ["shatah", "benzin", "benz", "dizel", "tulsh", "kolonk", "ai92", "ai95"] },
+  {
+    text: "Ойрхон шатахуун",
+    cat: "fuel",
+    keys: ["shatah", "benzin", "benz", "dizel", "tulsh", "kolonk", "ai92", "ai95"],
+  },
   { text: "Хамгийн ойрхон бензин колонк", cat: "fuel", keys: ["benz", "kolonk", "shatah"] },
   { text: "Гоо сайхны дэлгүүр", cat: "beauty", keys: ["goo", "kosmet", "krem", "beauty", "salon"] },
   { text: "Ойрхон гоо сайхны салон", cat: "beauty", keys: ["salon", "us", "manikur", "goo"] },
@@ -66,7 +120,12 @@ const POOL: Sug[] = [
   { text: "Хамгийн ойрхон ATM", cat: "bank", keys: ["atm", "bank", "belen", "mongo"] },
   { text: "Ойрхон үсчин", cat: "service", keys: ["uschin", "us", "zasal"] },
   { text: "Хими цэвэрлэгээ хаана байна?", cat: "service", keys: ["himi", "tsever", "ugaalgiin"] },
-  { text: "Үнэлгээ сайтай спорт заал", cat: "gym", keys: ["sport", "zaal", "ioga", "yoga", "boks", "barild"], hours: [6, 22] },
+  {
+    text: "Үнэлгээ сайтай спорт заал",
+    cat: "gym",
+    keys: ["sport", "zaal", "ioga", "yoga", "boks", "barild"],
+    hours: [6, 22],
+  },
   { text: "Би 1-р хороололд байна", cat: "place", keys: ["bi", "1", "horoo", "bain"] },
   { text: "Би Хархорин орчим байна", cat: "place", keys: ["har", "hor", "harhorin", "bi"] },
   { text: "Би Сансар орчим байна", cat: "place", keys: ["sans", "bi"] },
@@ -82,7 +141,26 @@ const POOL: Sug[] = [
   { text: "Байршил буруу байна", cat: "place", keys: ["bairsh", "buruu", "location", "bairlal"] },
 ];
 
-const EMOJI: Record<Cat, string> = { food: "🍜", cafe: "☕", fuel: "⛽", beauty: "💄", cinema: "🎬", shop: "🛒", pharmacy: "💊", gym: "🏋️", bar: "🍺", health: "🏥", auto: "🚗", bank: "🏦", service: "🧺", game: "🎮", karaoke: "🎤", leisure: "🎳", place: "📍", product: "🧴" };
+const EMOJI: Record<Cat, string> = {
+  food: "🍜",
+  cafe: "☕",
+  fuel: "⛽",
+  beauty: "💄",
+  cinema: "🎬",
+  shop: "🛒",
+  pharmacy: "💊",
+  gym: "🏋️",
+  bar: "🍺",
+  health: "🏥",
+  auto: "🚗",
+  bank: "🏦",
+  service: "🧺",
+  game: "🎮",
+  karaoke: "🎤",
+  leisure: "🎳",
+  place: "📍",
+  product: "🧴",
+};
 const withEmoji = (s: Sug) => `${EMOJI[s.cat]} ${s.text}`;
 /** Харуулах chip-ийн текстээс илгээх текстийг гаргана. */
 export const chipText = (chip: string) => chip.slice(chip.indexOf(" ") + 1);
@@ -106,13 +184,60 @@ export function defaultChips(tick: number, now = new Date()): string[] {
 
 /** Бичих талбарын жишээ текст (ээлжлэн). */
 export function placeholder(tick: number): string {
-  const list = ["Жишээ: ойрхон шатахуун…", "Жишээ: би 1-р хороололд байна", "Жишээ: үнэлгээ сайтай хоолны газар", "Жишээ: ойрхон эмийн сан", "Жишээ: kofe shop oirhon"];
+  const list = [
+    "Жишээ: ойрхон шатахуун…",
+    "Жишээ: би 1-р хороололд байна",
+    "Жишээ: үнэлгээ сайтай хоолны газар",
+    "Жишээ: ойрхон эмийн сан",
+    "Жишээ: kofe shop oirhon",
+  ];
   return list[tick % list.length]!;
 }
 
 /** Утга агуулаагүй түгээмэл үгс ("би", "хаана", "байна"): санал сонгоход тооцохгүй.
  *  Өмнө нь сүүлийн үг "haana" байхад "Үдийн хоол хаана идэх", "Хими цэвэрлэгээ хаана" гарч байсан (эзэмшигч 2026-12-21). */
-const STOP = new Set(["bi", "ta", "bid", "haana", "hana", "haa", "bain", "baina", "baigaa", "bna", "oir", "oirhon", "oirhn", "yamar", "ve", "be", "gazar", "gazr", "sain", "hamgiin", "ene", "ter", "nadad", "nad", "hereg", "heregtei", "uu", "yu", "yuu", "ali", "bol", "ch", "l", "geh", "med", "medeh", "hus", "huseh", "sanal", "bolgo"]);
+const STOP = new Set([
+  "bi",
+  "ta",
+  "bid",
+  "haana",
+  "hana",
+  "haa",
+  "bain",
+  "baina",
+  "baigaa",
+  "bna",
+  "oir",
+  "oirhon",
+  "oirhn",
+  "yamar",
+  "ve",
+  "be",
+  "gazar",
+  "gazr",
+  "sain",
+  "hamgiin",
+  "ene",
+  "ter",
+  "nadad",
+  "nad",
+  "hereg",
+  "heregtei",
+  "uu",
+  "yu",
+  "yuu",
+  "ali",
+  "bol",
+  "ch",
+  "l",
+  "geh",
+  "med",
+  "medeh",
+  "hus",
+  "huseh",
+  "sanal",
+  "bolgo",
+]);
 
 /** Яаралтай тусламж (api `lexicon/emergency.ts`-тэй ижил санаа): эхлээд 103, дараа нь эмнэлэг. */
 /** Яаралтай тусламж (цус алдах, ухаан алдах, осол ...): api-тай ижил дүрэм, `lib/emergency.ts`. */
@@ -165,13 +290,29 @@ export function completeChips(input: string, h = new Date().getHours()): string[
 
 function catOf(text: string): Cat | null {
   const ws = skeleton(text).split(" ");
-  for (const sug of POOL) if (sug.cat !== "place" && sug.keys.some((k) => k.length >= 3 && ws.some((w) => w.startsWith(k)))) return sug.cat;
+  for (const sug of POOL)
+    if (sug.cat !== "place" && sug.keys.some((k) => k.length >= 3 && ws.some((w) => w.startsWith(k)))) return sug.cat;
   return null;
 }
 
 const LABEL: Record<Exclude<Cat, "place">, string> = {
   product: "бараа",
-  food: "хоолны газар", cafe: "кофе шоп", fuel: "шатахуун", beauty: "гоо сайхны газар", cinema: "кино театр", shop: "дэлгүүр", pharmacy: "эмийн сан", gym: "фитнесс", bar: "баар", health: "эмнэлэг", auto: "авто үйлчилгээ", bank: "банк, ATM", service: "үйлчилгээний газар", game: "PC тоглоомын газар", karaoke: "караоке", leisure: "зугаа цэнгэлийн газар",
+  food: "хоолны газар",
+  cafe: "кофе шоп",
+  fuel: "шатахуун",
+  beauty: "гоо сайхны газар",
+  cinema: "кино театр",
+  shop: "дэлгүүр",
+  pharmacy: "эмийн сан",
+  gym: "фитнесс",
+  bar: "баар",
+  health: "эмнэлэг",
+  auto: "авто үйлчилгээ",
+  bank: "банк, ATM",
+  service: "үйлчилгээний газар",
+  game: "PC тоглоомын газар",
+  karaoke: "караоке",
+  leisure: "зугаа цэнгэлийн газар",
 };
 
 /** Хариултын дараа: сүүлийн асуултын ангиллаар дараагийн алхам. */
@@ -179,9 +320,20 @@ export function followUpChips(lastUserText: string | null, tick: number): string
   // Яаралтай асуултын дараа хоол, гоо сайхны санал гаргахгүй.
   if (lastUserText && isUrgent(lastUserText)) return urgentChips(lastUserText);
   const cat = lastUserText ? catOf(lastUserText) : null;
-  if (cat === "product") return ["🧴 Гоо сайхны бараа санал болго", "⭐ Бараанд review үлдээх", "❓ Барааны review яаж хийх вэ?", ...defaultChips(tick).slice(2, 3)];
+  if (cat === "product")
+    return [
+      "🧴 Гоо сайхны бараа санал болго",
+      "⭐ Бараанд review үлдээх",
+      "❓ Барааны review яаж хийх вэ?",
+      ...defaultChips(tick).slice(2, 3),
+    ];
   if (!cat || cat === "place") return defaultChips(tick).slice(0, 3).concat("📍 Байршил буруу байна");
   const label = LABEL[cat];
   const other = defaultChips(tick).find((c) => catOf(chipText(c)) !== cat);
-  return [`⭐ Үнэлгээ сайтай ${label}`, `${EMOJI[cat]} Хамгийн ойрхон ${label}`, ...(other ? [other] : []), "📍 Байршил буруу байна"];
+  return [
+    `⭐ Үнэлгээ сайтай ${label}`,
+    `${EMOJI[cat]} Хамгийн ойрхон ${label}`,
+    ...(other ? [other] : []),
+    "📍 Байршил буруу байна",
+  ];
 }

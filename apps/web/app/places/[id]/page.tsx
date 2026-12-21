@@ -61,7 +61,8 @@ export default function PlacePage() {
         data-testid="back-link"
         className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-zinc-500 hover:text-brand"
       >
-        <BackIcon width={16} height={16} /> {fromChat ? "Chat руу буцах" : from === "me" || from === "saved" ? "Профайл" : "Community"}
+        <BackIcon width={16} height={16} />{" "}
+        {fromChat ? "Chat руу буцах" : from === "me" || from === "saved" ? "Профайл" : "Community"}
       </Link>
       {missing && <p className="card mt-4 p-6 text-center text-zinc-500">Газар олдсонгүй.</p>}
       {data && meta && (
@@ -80,17 +81,33 @@ export default function PlacePage() {
                 </span>
               )}
               {data.place.phone && (
-                <a data-testid="place-phone" href={`tel:${data.place.phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-1 font-semibold text-brand hover:underline">
+                <a
+                  data-testid="place-phone"
+                  href={`tel:${data.place.phone.replace(/\s/g, "")}`}
+                  className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+                >
                   📞 {data.place.phone}
                 </a>
               )}
               {data.place.website && (
-                <a data-testid="place-website" href={data.place.website} target="_blank" rel="noreferrer nofollow" className="inline-flex max-w-full items-center gap-1 truncate font-semibold text-brand hover:underline">
+                <a
+                  data-testid="place-website"
+                  href={data.place.website}
+                  target="_blank"
+                  rel="noreferrer nofollow"
+                  className="inline-flex max-w-full items-center gap-1 truncate font-semibold text-brand hover:underline"
+                >
                   🔗 {shortUrl(data.place.website)}
                 </a>
               )}
               {data.place.facebook && (
-                <a data-testid="place-facebook" href={data.place.facebook} target="_blank" rel="noreferrer nofollow" className="inline-flex items-center gap-1 font-semibold text-brand hover:underline">
+                <a
+                  data-testid="place-facebook"
+                  href={data.place.facebook}
+                  target="_blank"
+                  rel="noreferrer nofollow"
+                  className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+                >
                   Facebook
                 </a>
               )}
@@ -121,22 +138,28 @@ export default function PlacePage() {
               onDone={load}
               onNeedLogin={() => router.push(`/login?next=/places/${id}${fromChat ? "%3Ffrom%3Dchat" : ""}`)}
             />
-            {data.reviews.length === 0 && <p className="p-2 text-center text-sm text-zinc-500">Одоохондоо review алга. Анхных нь болоорой!</p>}
+            {data.reviews.length === 0 && (
+              <p className="p-2 text-center text-sm text-zinc-500">Одоохондоо review алга. Анхных нь болоорой!</p>
+            )}
             {/* Өөрийн review дээд талд "Таны review" хэсэгт байгаа тул жагсаалтад давхар харуулахгүй. */}
-            {data.reviews.filter((r) => !r.mine).map((r) => (
-              <ReviewItem key={r.id} review={r} showPlace={false} />
-            ))}
+            {data.reviews
+              .filter((r) => !r.mine)
+              .map((r) => (
+                <ReviewItem key={r.id} review={r} showPlace={false} />
+              ))}
           </div>
           <p data-testid="place-sources" className="mt-6 text-center text-xs text-zinc-500">
             {(data.place.sources ?? []).filter((s) => sourceCredit(s)).length > 0
-              ? (data.place.sources ?? []).filter((s) => sourceCredit(s)).map((s, i) => (
-                  <span key={s}>
-                    {i > 0 && " · "}
-                    <a href={sourceCredit(s)!.href} target="_blank" rel="noreferrer" className="underline">
-                      {sourceCredit(s)!.label}
-                    </a>
-                  </span>
-                ))
+              ? (data.place.sources ?? [])
+                  .filter((s) => sourceCredit(s))
+                  .map((s, i) => (
+                    <span key={s}>
+                      {i > 0 && " · "}
+                      <a href={sourceCredit(s)!.href} target="_blank" rel="noreferrer" className="underline">
+                        {sourceCredit(s)!.label}
+                      </a>
+                    </span>
+                  ))
               : data.place.attribution}
           </p>
         </>

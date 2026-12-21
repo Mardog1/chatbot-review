@@ -1,5 +1,5 @@
-import { CHAT_TTL_MS } from "@/lib/limits";
 import { emergencyKind } from "@/lib/emergency";
+import { CHAT_TTL_MS } from "@/lib/limits";
 
 // Хадгалсан (өмнөх) chat-ууд: серверт биш, зөвхөн энэ browser-ийн localStorage-д (decision 0007, 0011).
 // Идэвхтэй chat шиг 24 цагийн дүрэмтэй: сүүлийн мессежээс хойш CHAT_TTL_MS өнгөрвөл устана.
@@ -44,21 +44,40 @@ const LOCATION_ONLY = /(байршил|(^|\s)(байна|байгаа|орчим
 const QUESTION = /(хаана|хаа|аль|ямар|юу)/i;
 const FILLER = /^(би |надад |сайн байна уу[,!.]?\s*)/i;
 export function chatTitle(msgs: { role: string; text: string }[]): string {
-  const users = msgs.filter((m) => m.role === "user").map((m) => m.text.trim()).filter(Boolean);
+  const users = msgs
+    .filter((m) => m.role === "user")
+    .map((m) => m.text.trim())
+    .filter(Boolean);
   // Яаралтай/хямралын яриаг гарчигт давтахгүй (AI-аар танигдсан бол ботын хариугаар мэднэ).
-  if (users.some((t) => emergencyKind(t)) || msgs.some((m) => m.role !== "user" && /руу шууд залга|ганцаараа биш/.test(m.text))) return "Яаралтай тусламж";
-  const topic = users.find((t) => !SKIP.test(t) && !t.startsWith("📍") && (QUESTION.test(t) || !LOCATION_ONLY.test(t)) && t.length >= 3);
+  if (
+    users.some((t) => emergencyKind(t)) ||
+    msgs.some((m) => m.role !== "user" && /руу шууд залга|ганцаараа биш/.test(m.text))
+  )
+    return "Яаралтай тусламж";
+  const topic = users.find(
+    (t) => !SKIP.test(t) && !t.startsWith("📍") && (QUESTION.test(t) || !LOCATION_ONLY.test(t)) && t.length >= 3,
+  );
   if (!topic) return "Байршил тохируулсан";
-  let t = topic.replace(FILLER, "").replace(/[?？!.]+$/, "").trim();
+  let t = topic
+    .replace(FILLER, "")
+    .replace(/[?？!.]+$/, "")
+    .trim();
   t = t.charAt(0).toUpperCase() + t.slice(1);
   return t.length > 40 ? `${t.slice(0, 39)}…` : t;
 }
 
 /** Хуучин chat-ыг жагсаалтын эхэнд нэмнэ (хамгийн шинэ нь дээр). */
-export function pushArchive<M extends { role: string; text: string }>(storeKey: string, msgs: M[], savedAt = Date.now()): ArchivedChat<M>[] {
+export function pushArchive<M extends { role: string; text: string }>(
+  storeKey: string,
+  msgs: M[],
+  savedAt = Date.now(),
+): ArchivedChat<M>[] {
   const list = loadArchive<M>(storeKey);
   if (!msgs.some((m) => m.role === "user")) return list;
-  const next = [{ id: `${savedAt}-${Math.random().toString(36).slice(2, 8)}`, title: chatTitle(msgs), savedAt, msgs }, ...list];
+  const next = [
+    { id: `${savedAt}-${Math.random().toString(36).slice(2, 8)}`, title: chatTitle(msgs), savedAt, msgs },
+    ...list,
+  ];
   saveArchive(storeKey, next);
   return next.slice(0, MAX_ARCHIVED);
 }

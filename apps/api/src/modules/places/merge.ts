@@ -4,15 +4,52 @@ import { CATEGORY_WORDS_FLAT } from "../../lexicon/intents.js";
 import { skeleton } from "../../lexicon/normalize.js";
 
 /** Нэр харьцуулахад хамаагүй үгс: хуулийн хэлбэр, улс/хотын нэр, "салбар". "Түц"-ийг хасахгүй: "Урт цагаан түц" ба "Урт цагаан худалдааны төв" өөр газар. */
-const NOISE = new Set(["hhk", "llc", "ltd", "hk", "mongolia", "mongol", "ulaanbaatar", "ub", "salbar", "branch", "the", "and", "ba"]);
+const NOISE = new Set([
+  "hhk",
+  "llc",
+  "ltd",
+  "hk",
+  "mongolia",
+  "mongol",
+  "ulaanbaatar",
+  "ub",
+  "salbar",
+  "branch",
+  "the",
+  "and",
+  "ba",
+]);
 
 /** "Khan" / "Хаан" хоёр skeleton-оор "han" / "haan" болдог: давхар эгшгийг нэг болгож харьцуулна. */
 /** Латинаар ө/у/ү-г o, u гэж янз бүрээр бичдэг ("Өргөө", "Urgoo", "Urguu"): харьцуулахдаа u-г o болгоно. Ром тоо II → 2. */
 const ROMAN: Record<string, string> = { ii: "2", iii: "3", iv: "4" };
-const squash = (w: string) => ROMAN[w] ?? w.replace(/kh/g, "h").replace(/u/g, "o").replace(/([aeiou])\1+/g, "$1");
+const squash = (w: string) =>
+  ROMAN[w] ??
+  w
+    .replace(/kh/g, "h")
+    .replace(/u/g, "o")
+    .replace(/([aeiou])\1+/g, "$1");
 
 /** "Кафе", "Дэлгүүр" мэт ерөнхий үг: ганцаараа өөр газрын нэрийн эхлэлтэй тааруулахгүй. */
-const GENERIC = [...CATEGORY_WORDS_FLAT.filter((k) => !k.includes(" ")), "teatr", "theat", "center", "centre", "tuv", "tov", "zaal", "store", "kitchen", "lounge", "pub", "restaurant", "cuisine", "shopping", "mall", "entertainment"].map(squash);
+const GENERIC = [
+  ...CATEGORY_WORDS_FLAT.filter((k) => !k.includes(" ")),
+  "teatr",
+  "theat",
+  "center",
+  "centre",
+  "tuv",
+  "tov",
+  "zaal",
+  "store",
+  "kitchen",
+  "lounge",
+  "pub",
+  "restaurant",
+  "cuisine",
+  "shopping",
+  "mall",
+  "entertainment",
+].map(squash);
 // Богино түлхүүр ("goo" → "go") үгийн эхлэлээр биш, бүтэн үгээр л тохирно ("golomt" ерөнхий үг биш).
 const isGeneric = (w: string) => GENERIC.some((g) => w === g || (g.length >= 4 && w.startsWith(g)));
 
@@ -58,7 +95,8 @@ export function nameMatch(a: string, b: string): NameMatch {
   const nums = (t: string[]) => t.filter((w) => /\d/.test(w)).join(",");
   if (nums(ta) && nums(tb) && nums(ta) !== nums(tb)) return null;
   const [st, lt] = ta.join("").length <= tb.join("").length ? [ta, tb] : [tb, ta];
-  if (st.length < lt.length && st.every((w, i) => lt[i] === w) && st.some((w) => !isGeneric(w) && w.length >= 3)) return "strong";
+  if (st.length < lt.length && st.every((w, i) => lt[i] === w) && st.some((w) => !isGeneric(w) && w.length >= 3))
+    return "strong";
   const core = (t: string[]) => t.filter((w) => !isGeneric(w)).join("");
   const ca = core(ta);
   const cb = core(tb);
@@ -82,7 +120,11 @@ export const sameName = (a: string, b: string) => {
  * Ангилал зөрвөл ("Тэнгис түц" дэлгүүр / "Тэнгис кино театр") нэр бүтэн ижил үед л нэгтгэнэ
  * (зөв жишээ: "Cinema Next" OSM-д дэлгүүр, Overture-д кино театр).
  */
-export function shouldMerge(a: { name: string; category: string }, b: { name: string; category: string }, dist: number): boolean {
+export function shouldMerge(
+  a: { name: string; category: string },
+  b: { name: string; category: string },
+  dist: number,
+): boolean {
   if (dist > MERGE_RADIUS_M) return false;
   const m = nameMatch(a.name, b.name);
   if (!m) return false;
@@ -94,7 +136,9 @@ export function shouldMerge(a: { name: string; category: string }, b: { name: st
 /** Хоёр цэгийн зай (метр). */
 export function distanceM(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const r = Math.PI / 180;
-  const a = Math.sin(((lat2 - lat1) * r) / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(((lng2 - lng1) * r) / 2) ** 2;
+  const a =
+    Math.sin(((lat2 - lat1) * r) / 2) ** 2 +
+    Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(((lng2 - lng1) * r) / 2) ** 2;
   return 6371000 * 2 * Math.asin(Math.sqrt(a));
 }
 

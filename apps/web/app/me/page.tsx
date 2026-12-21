@@ -7,8 +7,8 @@ import { ReviewItem } from "@/components/review-item";
 import { Shell } from "@/components/shell";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { type Interests, PLACE_TOPICS, PRODUCT_TOPICS, type Topic } from "@/lib/interests";
 import type { Place, Review } from "@/lib/types";
-import { PLACE_TOPICS, PRODUCT_TOPICS, type Interests, type Topic } from "@/lib/interests";
 
 type Tab = "reviews" | "saved" | "interests";
 
@@ -28,9 +28,15 @@ export default function MePage() {
   }, []);
   useEffect(() => {
     if (!me || !token) return;
-    api<{ items: Review[] }>("/me/reviews", { token }).then((r) => setReviews(r.items)).catch(() => setReviews([]));
-    api<{ items: Place[] }>("/me/saved-places", { token }).then((r) => setSaved(r.items)).catch(() => setSaved([]));
-    api<Interests>("/me/interests", { token }).then(setInterests).catch(() => setInterests({ chosen: [], suggested: [], personalize: true }));
+    api<{ items: Review[] }>("/me/reviews", { token })
+      .then((r) => setReviews(r.items))
+      .catch(() => setReviews([]));
+    api<{ items: Place[] }>("/me/saved-places", { token })
+      .then((r) => setSaved(r.items))
+      .catch(() => setSaved([]));
+    api<Interests>("/me/interests", { token })
+      .then(setInterests)
+      .catch(() => setInterests({ chosen: [], suggested: [], personalize: true }));
   }, [me, token]);
   const toggleTopic = async (id: string) => {
     if (!interests || !token) return;
@@ -89,15 +95,27 @@ export default function MePage() {
           {tab === "reviews" && (
             <div data-testid="my-reviews" className="space-y-3">
               {reviews === null && <p className="text-center text-sm text-zinc-400">Ачаалж байна…</p>}
-              {reviews?.length === 0 && <p className="card p-6 text-center text-sm text-zinc-500">Та одоохондоо review үлдээгээгүй байна. Chat-аас газар, бараа олоод review үлдээгээрэй.</p>}
-              {reviews?.map((r) => <ReviewItem key={r.id} review={r} />)}
+              {reviews?.length === 0 && (
+                <p className="card p-6 text-center text-sm text-zinc-500">
+                  Та одоохондоо review үлдээгээгүй байна. Chat-аас газар, бараа олоод review үлдээгээрэй.
+                </p>
+              )}
+              {reviews?.map((r) => (
+                <ReviewItem key={r.id} review={r} />
+              ))}
             </div>
           )}
           {tab === "saved" && (
             <div data-testid="saved-places" className="space-y-2">
               {saved === null && <p className="text-center text-sm text-zinc-400">Ачаалж байна…</p>}
-              {saved?.length === 0 && <p className="card p-6 text-center text-sm text-zinc-500">Хадгалсан газар алга. Газрын хуудсанд "🔖 Хадгалах" товчийг дарна уу.</p>}
-              {saved?.map((p) => <PlaceCard key={p.id} place={p} from="saved" />)}
+              {saved?.length === 0 && (
+                <p className="card p-6 text-center text-sm text-zinc-500">
+                  Хадгалсан газар алга. Газрын хуудсанд "🔖 Хадгалах" товчийг дарна уу.
+                </p>
+              )}
+              {saved?.map((p) => (
+                <PlaceCard key={p.id} place={p} from="saved" />
+              ))}
             </div>
           )}
           {tab === "interests" && (
@@ -108,7 +126,9 @@ export default function MePage() {
                   <div className="card space-y-4 p-5">
                     <div>
                       <p className="font-semibold">Юунд дуртай вэ?</p>
-                      <p className="mt-1 text-sm text-zinc-500">Сонгосон зүйлс тань chat-ын эхэнд харагдаж, нэг товшилтоор хайна.</p>
+                      <p className="mt-1 text-sm text-zinc-500">
+                        Сонгосон зүйлс тань chat-ын эхэнд харагдаж, нэг товшилтоор хайна.
+                      </p>
                     </div>
                     <TopicGrid title="Газар" topics={PLACE_TOPICS} chosen={interests.chosen} onToggle={toggleTopic} />
                     <TopicGrid title="Бараа" topics={PRODUCT_TOPICS} chosen={interests.chosen} onToggle={toggleTopic} />
@@ -124,7 +144,8 @@ export default function MePage() {
                     <span className="text-sm">
                       <span className="font-semibold">Хувийн санал</span>
                       <span className="mt-1 block text-zinc-500">
-                        Chat-д асуусан, хадгалсан, review бичсэн газар, барааны <b>төрлөөс</b> таны сонирхлыг анзаарч санал болгоно. Chat-ын текст хадгалагдахгүй. Унтраавал анзаарсан мэдээлэл устна.
+                        Chat-д асуусан, хадгалсан, review бичсэн газар, барааны <b>төрлөөс</b> таны сонирхлыг анзаарч
+                        санал болгоно. Chat-ын текст хадгалагдахгүй. Унтраавал анзаарсан мэдээлэл устна.
                       </span>
                     </span>
                   </label>
@@ -152,7 +173,17 @@ export default function MePage() {
   );
 }
 
-function TopicGrid({ title, topics, chosen, onToggle }: { title: string; topics: Topic[]; chosen: string[]; onToggle: (id: string) => void }) {
+function TopicGrid({
+  title,
+  topics,
+  chosen,
+  onToggle,
+}: {
+  title: string;
+  topics: Topic[];
+  chosen: string[];
+  onToggle: (id: string) => void;
+}) {
   return (
     <div>
       <p className="mb-2 text-xs font-semibold text-zinc-500">{title}</p>

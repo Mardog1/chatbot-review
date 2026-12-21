@@ -43,4 +43,5 @@ export function errorText(err: unknown): string {
 }
 
 // Зөвхөн дотоод зам руу буцаана (open redirect-ээс сэргийлнэ).
-export const safeNext = (n: string | null) => (n && n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/\\") ? n : "/");
+export const safeNext = (n: string | null) =>
+  n && n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/\\") ? n : "/";

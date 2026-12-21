@@ -11,7 +11,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadConfig } from "../config.js";
 import { createDb, migrate } from "../db.js";
-import { branchToInput, BRANDS, parseCsv } from "../modules/places/branches.js";
+import { BRANDS, branchToInput, parseCsv } from "../modules/places/branches.js";
 import { piledIndexes } from "../modules/places/normalize.js";
 import { createPlacesService, type PlaceInput } from "../modules/places/service.js";
 

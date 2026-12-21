@@ -1,7 +1,8 @@
 // Overture Places-ийн бичлэгийг манай ангилалд буулгах, чанаргүйг шүүх дүрэм (decision 0013).
 // Overture Places нь ихэнхдээ Meta (Facebook хуудас)-аас, мөн Microsoft, Foursquare, AllThePlaces-аас бүрддэг.
-import type { Category } from "../modules/places/service.js";
+
 import { sameName } from "../modules/places/merge.js";
+import type { Category } from "../modules/places/service.js";
 import { BEAUTY_NAME, isKaraokeName, LEISURE_NAME, leisureKind, PC_GAME_NAME } from "./name-rules.js";
 
 export interface OvertureRecord {
@@ -134,18 +135,36 @@ const LAUNDRY = /laundry|хими цэвэрлэгээ|угаалгын газа
 
 /** Нэрээр нь зугаа цэнгэл гэж үзэж болох Overture ангиллууд (спорт, урлаг, цэцэрлэгт хүрээлэн). */
 const LEISURE_SOURCES = new Set([
-  "sport_or_fitness_facility", "sport_league", "sport_court", "stadium_arena", "sports_and_recreation", "sport_or_recreation_club",
-  "arts_and_entertainment", "park", "gaming_venue", "bar", "lounge", "nightlife_venue",
+  "sport_or_fitness_facility",
+  "sport_league",
+  "sport_court",
+  "stadium_arena",
+  "sports_and_recreation",
+  "sport_or_recreation_club",
+  "arts_and_entertainment",
+  "park",
+  "gaming_venue",
+  "bar",
+  "lounge",
+  "nightlife_venue",
 ]);
 
 export function overtureCategory(r: Pick<OvertureRecord, "name" | "basicCategory" | "hierarchy">): Category | null {
   if (isKaraokeName(r.name)) return "karaoke";
   // Зугаа цэнгэл: "Golden Wiraka Billiards Club", "789 Pool Billiard", "Quest lab", "HAPPY LAND Playground".
-  if (r.basicCategory === "gaming_venue" || (LEISURE_SOURCES.has(r.basicCategory ?? "") && /game cent/i.test(r.name))) return PC_GAME_NAME.test(r.name) ? "game" : "leisure";
-  if (LEISURE_SOURCES.has(r.basicCategory ?? "") && LEISURE_NAME.test(r.name) && !EDUCATION.test(r.name) && !PC_GAME_NAME.test(r.name)) return "leisure";
+  if (r.basicCategory === "gaming_venue" || (LEISURE_SOURCES.has(r.basicCategory ?? "") && /game cent/i.test(r.name)))
+    return PC_GAME_NAME.test(r.name) ? "game" : "leisure";
+  if (
+    LEISURE_SOURCES.has(r.basicCategory ?? "") &&
+    LEISURE_NAME.test(r.name) &&
+    !EDUCATION.test(r.name) &&
+    !PC_GAME_NAME.test(r.name)
+  )
+    return "leisure";
   const top = r.hierarchy[0];
   let c: Category | null = (r.basicCategory && MAP[r.basicCategory]) || null;
-  if (!c && top === "shopping" && !SHOP_EXCLUDE.has(r.basicCategory ?? "") && !r.hierarchy.includes("vehicle_dealer")) c = "shop";
+  if (!c && top === "shopping" && !SHOP_EXCLUDE.has(r.basicCategory ?? "") && !r.hierarchy.includes("vehicle_dealer"))
+    c = "shop";
   if (!c) return null;
   // Facebook хуудасны ангилал алдаатай: балетын сургууль "фитнесс", аудио дэлгүүр "баар" гэх мэт (PC шалгалт 2026-12-19).
   if (EDUCATION.test(r.name)) return null;
@@ -154,13 +173,23 @@ export function overtureCategory(r: Pick<OvertureRecord, "name" | "basicCategory
   if (c === "health" && NOT_CLINIC.test(r.name)) return null;
   if (c === "health" && OPTICAL.test(r.name)) return "service";
   // "Safety LLC" гэх мэт ерөнхий health_care ангилалтай компани; "SantsoMed LLC", "New Remedy LLC" хэвээр.
-  if (c === "health" && r.basicCategory === "health_care" && /llc|ххк/i.test(r.name) && !HEALTH_NAME.test(r.name) && !/dent|шүд|эм\b|med|мед|remedy|pharm/i.test(r.name)) return null;
+  if (
+    c === "health" &&
+    r.basicCategory === "health_care" &&
+    /llc|ххк/i.test(r.name) &&
+    !HEALTH_NAME.test(r.name) &&
+    !/dent|шүд|эм\b|med|мед|remedy|pharm/i.test(r.name)
+  )
+    return null;
   if (c === "beauty" && /dental|dent\b|шүд/i.test(r.name)) return "health";
   if (/\bpet\b|нохой|муур/i.test(r.name) && (c === "beauty" || c === "shop" || c === "health")) return "service";
   // Гоо сайхны "clinic", мал эмнэлгийг хүний эмнэлэг болгохгүй (PC шалгалт 2026-12-19).
   if (
-    HEALTH_NAME.test(r.name) && !VET_NAME.test(r.name) && !BEAUTY_NAME.test(r.name) &&
-    r.basicCategory !== "animal_or_pet_service" && !["health", "pharmacy", "beauty"].includes(c)
+    HEALTH_NAME.test(r.name) &&
+    !VET_NAME.test(r.name) &&
+    !BEAUTY_NAME.test(r.name) &&
+    r.basicCategory !== "animal_or_pet_service" &&
+    !["health", "pharmacy", "beauty"].includes(c)
   )
     return "health";
   // Салбар биш байгууллага, оффис: банкны ангилалд "World Bank", "Khan Tower"; кино театрт "Mongol Kino Uildver", "KAIDU MALL".
@@ -193,7 +222,9 @@ export function dropPiledPoints<T extends { lat: number; lng: number }>(list: T[
 }
 
 /** Overture дотроо давхардсан (нэг хуудас 2 удаа): ижил нэр, 100 м дотор бол итгэлцүүр өндрийг нь үлдээнэ. */
-export function dedupeOverture<T extends { name: string; lat: number; lng: number; confidence: number; category: string | null }>(list: T[]): T[] {
+export function dedupeOverture<
+  T extends { name: string; lat: number; lng: number; confidence: number; category: string | null },
+>(list: T[]): T[] {
   const sorted = [...list].sort((a, b) => b.confidence - a.confidence);
   const kept: T[] = [];
   const grid = new Map<string, T[]>();
@@ -204,7 +235,9 @@ export function dedupeOverture<T extends { name: string; lat: number; lng: numbe
     let dup: T | undefined;
     for (let i = -1; i <= 1 && !dup; i++)
       for (let j = -1; j <= 1 && !dup; j++)
-        dup = (grid.get(`${cLat + i},${cLng + j}`) ?? []).find((k) => k.category === r.category && sameName(k.name, r.name));
+        dup = (grid.get(`${cLat + i},${cLng + j}`) ?? []).find(
+          (k) => k.category === r.category && sameName(k.name, r.name),
+        );
     if (dup) {
       // Хасагдах давхардлын утас, вэб, хаягийг үлдэх бичлэгт нөхнө (алдагдахгүй).
       const d = dup as T & { phone?: string | null; website?: string | null; address?: string | null };
@@ -230,7 +263,8 @@ export function formatPhone(p: string | null): string | null {
   return d.length === 8 ? `${d.slice(0, 4)} ${d.slice(4)}` : p.trim();
 }
 
-const NOT_OWN_SITE = /(^|\.)(facebook|fb|instagram|twitter|x|tiktok|youtube|google|goo|bit|linktr|caak|ikon|news|gogo|unuudur|zarig|unegui)\.(com|mn|me|ly|gl|ee)$/i;
+const NOT_OWN_SITE =
+  /(^|\.)(facebook|fb|instagram|twitter|x|tiktok|youtube|google|goo|bit|linktr|caak|ikon|news|gogo|unuudur|zarig|unegui)\.(com|mn|me|ly|gl|ee)$/i;
 
 /** Зөвхөн http(s) холбоос (javascript: гэх мэтийг хаана). */
 export function safeWebsite(u: string | null): string | null {

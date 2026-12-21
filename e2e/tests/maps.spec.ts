@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { randomUbPoint, seedPlace, signUp } from "./helpers";
 
 // Анхдагч: нээлттэй зураг (osm) дээр газрын тэмдэглэгээ гарна. MAP_PROVIDER=google бол key-ээс хамаарна.
@@ -22,8 +22,14 @@ test("газрын хуудас: Google Maps холбоос, газрын зур
   await page.goto(`/places/${id}`);
   await expect(page.getByRole("heading", { name })).toBeVisible();
   const coords = `${point.latitude},${point.longitude}`;
-  await expect(page.getByRole("link", { name: "Google Maps-д нээх" }).first()).toHaveAttribute("href", `https://www.google.com/maps/search/?api=1&query=${coords}`);
-  await expect(page.getByRole("link", { name: "Чиглэл авах" }).first()).toHaveAttribute("href", `https://www.google.com/maps/dir/?api=1&destination=${coords}`);
+  await expect(page.getByRole("link", { name: "Google Maps-д нээх" }).first()).toHaveAttribute(
+    "href",
+    `https://www.google.com/maps/search/?api=1&query=${coords}`,
+  );
+  await expect(page.getByRole("link", { name: "Чиглэл авах" }).first()).toHaveAttribute(
+    "href",
+    `https://www.google.com/maps/dir/?api=1&destination=${coords}`,
+  );
   await expectMap(page, cfg, name);
 });
 

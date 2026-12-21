@@ -43,7 +43,12 @@ export interface Topic {
 
 export const topicLabel = (t: Topic) => (t.product ? `${t.label} (бараа)` : t.label);
 
-export const PLACE_TOPICS: Topic[] = CATEGORIES.map((c) => ({ id: c.id, label: c.label, emoji: c.emoji, q: PLACE_Q[c.id]! }));
+export const PLACE_TOPICS: Topic[] = CATEGORIES.map((c) => ({
+  id: c.id,
+  label: c.label,
+  emoji: c.emoji,
+  q: PLACE_Q[c.id]!,
+}));
 export const PRODUCT_TOPICS: Topic[] = PRODUCT_CATEGORIES.filter((c) => PRODUCT_Q[c.id]).map((c) => ({
   id: `product:${c.id}`,
   label: c.label,

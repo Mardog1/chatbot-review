@@ -151,6 +151,7 @@
 - Яагаад: хэрэглэгч "overall бүгдийг нь сайжруул" гэсэн; chat-ын шинэ загвартай бусад хуудас нийцэхгүй, хэт тод gradient байсан. E2E 78/78.
 
 ### 2026-12-20 — Бүх хуудас chat-тай ижил цэвэрхэн загвар, HTML cache-гүй
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `Shell` (Community, газар, профайл, бараа): саарал хуудас, md+ зүүн цэс (лого, Chat-аар асуух, цэс, профайл/нэвтрэх), бөөрөнхий самбар; утсанд энгийн дээд мөр + доод навигаци (decision 0016). `.card` нимгэн хүрээтэй, бага сүүдэртэй; Community-ийн градиент hero-г бөмбөлөг + мэндчилгээ болгосон. Traefik: HTML хуудсанд `Cache-Control: no-cache` (`/_next/static` хэвээр урт хугацаагаар). E2E: theme-toggle харагдах товчоор. 78 тест.
@@ -158,6 +159,7 @@
 - Rollback хийх арга: 801b51f руу буцаах.
 
 ### 2026-12-20 — OSM: "Цэцээ гүн" үзэх цэг hiking-д үлдэнэ
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `import-osm.ts` `MOUNTAIN_NAME`-д " гүн"-ээр төгсөх нэр.
@@ -165,6 +167,7 @@
 - Rollback хийх арга: өмнөх commit руу буцаах.
 
 ### 2026-12-20 — Засвар: refresh тасрахад гарах, hiking-д байгууллага, OSM CLEANUP
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн:
@@ -177,6 +180,7 @@
 - Rollback хийх арга: f77c9bd руу буцаах (migration байхгүй).
 
 ### 2026-12-20 — "Зугаа цэнгэл" ангилал, газар хадгалах, миний review-ууд
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн:
@@ -190,6 +194,7 @@
 - Rollback хийх арга: өмнөх commit руу буцаах; migration 010-ийг буцаахдаа `UPDATE places.places SET category='game' WHERE category='leisure' AND kind IN ('bowling_alley','escape_game','amusement_arcade','billiards')`, бусад leisure газрыг дахин import-оор; 011 хүснэгт үлдсэн ч хор хөнөөлгүй.
 
 ### 2026-12-20 — Chat-ын цэвэрхэн дизайн, хэсэгчилсэн хариу хадгалах, Community-ийн сонголт хадгалах
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн:
@@ -201,6 +206,7 @@
 - Rollback хийх арга: cf6629e руу буцаах (migration байхгүй).
 
 ### 2026-12-20 — Chat: "зоог", "хавьд" таних, ерөнхий нэртэй газар байршил болохгүй, давхар нэр хасах
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `lexicon/intents.ts`, `lexicon/location.ts` (`isGenericPlaceName`), `places/areas.ts`, `chat/location.ts`, `chat/assistant.ts`, `places/service.ts` (nearby dedupe). E2E 71.
@@ -208,6 +214,7 @@
 - Rollback хийх арга: 917d999 руу буцаах.
 
 ### 2026-12-20 — Deploy: Overture CLEANUP apply эзэмшигчийн PC-ийн үндсэн санд
+
 - Хэн: Claude Code (эзэмшигчийн зөвшөөрлөөр, 2026-12-20 10:05)
 - Commit / PR: fa603ef, PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: OVERTURE_RELEASE=2026-12-16.0, CLEANUP=apply: 11 газар устгасан (5 Overture дотоод давхардал, 6 буруу ангилал), 5 давхардлыг OSM газарт нэгтгэсэн, 5 банк + 1 ресторан нэмэгдсэн, 11 газрын ангилал засагдсан. Нийт 10990 газар.
@@ -217,6 +224,7 @@
 - Үлдсэн: OSM дотоод давхардал (Өргөө II 2 бичлэг, "хуучнаар Ялалт" / Тэнгис кино театр); нэрээр нь ("Өргөө кино театр") хайхад яг тэр газрыг биш ойрын кино театруудыг харуулна.
 
 ### 2026-12-19 — Overture: мэдээний сайт, сошиал хаягийг газрын вэб болгохгүй
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `overture-rules.ts` `safeWebsite` — facebook, instagram, caak.mn, ikon.mn гэх мэт домэйныг хасна.
@@ -224,6 +232,7 @@
 - Rollback хийх арга: a4da226 руу буцаах.
 
 ### 2026-12-19 — Overture дотоод давхардлыг хасахдаа утас, вэб, хаягийг үлдэх бичлэгт нөхнө
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `overture-rules.ts` `dedupeOverture`.
@@ -231,6 +240,7 @@
 - Rollback хийх арга: 43d427d руу буцаах.
 
 ### 2026-12-19 — Overture CLEANUP: жинхэнэ газар устгах байсан дүрмийг сулруулав, бүтэн жагсаалт хэвлэнэ
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `overture-rules.ts` — барилга зөвхөн "X Цамхаг/Tower" 2 үгтэй нэр (Tom N Toms MN Tower, Blue Sky Tower доторх баар хэвээр); ХХК/LLC-ээр хоол/кафе хасахгүй, эмнэлгийн LLC дүрэм зөвхөн ерөнхий health_care-д; эмнэлгийн лаборатори эмнэлэг хэвээр, зөвхөн "dental lab" хасна; бүжгийн студи фитнесст үлдэнэ; `\bpet\b` (Petrovis). `import-overture.ts` CLEANUP нэгтгэх, устгах бүтэн жагсаалтыг хэвлэнэ.
@@ -238,6 +248,7 @@
 - Rollback хийх арга: 04b148e руу буцаах (санд өөрчлөлт ороогүй).
 
 ### 2026-12-19 — Overture: үндсэн санд import хийгдсэн; үлдсэн давхардал, ангиллын засвар, CLEANUP горим
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Deploy: 58d1f34-ийг эзэмшигчийн PC-ийн үндсэн санд import хийсэн (2026-12-19): 341 нэгтгэсэн, 4322 шинэ, нийт 11000 газар, 3866 утастай. OSM мөрийн id/нэр/ангилал/байршил өөрчлөгдөөгүй (checksum). Нөөц: `C:\Users\MarGod\Desktop\ChatBOT\backups\places-before-import-*.dump`.
@@ -250,6 +261,7 @@
 - Rollback хийх арга: CLEANUP apply хийсэн бол backups-аас places schema сэргээх.
 
 ### 2026-12-19 — Overture ангиллын 3 дахь засвар (салон/мал эмнэлэг, банк/кино театрын байгууллага)
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `overture-rules.ts` ангиллын дүрэм. DRY_RUN: 4663 газар (банк 31, кино 16).
@@ -257,6 +269,7 @@
 - Rollback хийх арга: 9b517f6 руу буцаах.
 
 ### 2026-12-19 — Overture ангилал/нэгтгэлийн 2 дахь засвар
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `overture-rules.ts` (store дүрэм хумих, эмнэлгийн нэр), `merge.ts` (агуулсан нэрийг weak-ээр нэгтгэхгүй, "tuts" үл хамаарах үг биш).
@@ -264,6 +277,7 @@
 - Rollback хийх арга: 66b18a8 руу буцаах.
 
 ### 2026-12-19 — Overture нэгтгэлийн дүрмийг чангатгав, татахад давталт
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `merge.ts` `nameMatch`/`shouldMerge` (ангилал + зай + нэрийн хүч); `overture-rules.ts` нэрээр ангилал засах; `import-overture.ts` retry; `places.upsert` хаяг/цагийг coalesce. E2E 70.
@@ -271,6 +285,7 @@
 - Rollback хийх арга: өмнөх commit e5874a1 руу буцаах (тэр үед үндсэн баазад import хийгээгүй).
 
 ### 2026-12-19 — Өөрийн газрын сан: Overture Places-ийг OSM-тэй нэгтгэх import
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн:
@@ -285,6 +300,7 @@
 - Rollback хийх арга: `DELETE FROM places.places WHERE source='overture'` (review-тэй газрыг эхлээд шалга); код буцаахад migration 009 үлдэж болно (нэмэлт хүснэгт, багана л).
 
 ### 2026-12-19 — Chat толгой бүтэн өргөнтэй; баруун самбарын газрууд холбоостой; E2E эхэнд туршилтын газрыг цэвэрлэнэ
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн:
@@ -293,6 +309,7 @@
 - Яагаад: Компьютер дээрх шалгалтаар толгой хоёр талдаа зайтай харагдсан; E2E баазад 806 үлдсэн туршилтын газар хуримтлагдаж, `gym.spec:54` үе үе унаж байсан.
 
 ### 2026-12-19 — Chat: компьютерт дизайны дагуу 3 баганатай; "Шинэ chat" үргэлж харагдана
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн:
@@ -303,12 +320,14 @@
 - Яагаад: Хэрэглэгч "шинэ chat-ын хэсэг ойлгомжгүй, компьютерээс browser-оор орход дизайнаас өөр байна" гэсэн. Өмнө нь товч chat-ын дээд талд байж, гүйлгэхэд алга болдог байсан.
 
 ### 2026-12-19 — Өмнөх chat солилтод алдагдах алдаа засвар; 24 цаг сүүлийн мессежээс; contrast
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `app/chat/page.tsx` — chat солих/шинээр эхлэхэд идэвхтэй chat-ыг шууд бичнэ (`writeActive`), хадгалах эсэхийг мессежийн тоогоор биш "тоо + сүүлийн id"-аар шалгана; архивлахдаа идэвхтэй chat-ын хадгалсан цагийг (сүүлийн мессеж) ашиглана. `chat-history.tsx` — × товч xl-ээс доош харагдана, саарал бичиг zinc-500. "Review алга", байршлын тэмдэг zinc-500. E2E: ижил урттай хоёр chat + reload. Нийт 68.
 - Яагаад: Компьютер дээрх шалгалтаар хадгалсан chat-аа нээгээд reload хийхэд (ижил урттай үед) chat бүрмөсөн алга болж байсан.
 
 ### 2026-12-19 — Шинэ chat: устгах/хадгалах асуулт, "Өмнөх chat" хажуугийн жагсаалт
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн:
@@ -319,12 +338,14 @@
 - Яагаад: Хэрэглэгч "шинэ chat эхлүүлэхэд устгах уу гэж асуух, хуучин chat-ыг хажуу талд үлдээх" гэж хүссэн; хадгалсан chat ч 24 цагийн дараа устах дүрмийг хэвээр барихыг баталсан.
 
 ### 2026-12-19 — "Шөнө ажилладаг газар"-ыг ч байршил хэлсний дараа дахин хайна
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `chat/location.ts` `pendingQuestion` нь ангилалгүй 24 цагийн асуултыг (`wants24h`) ч хүлээгдэж буй хайлт гэж үзнэ. E2E өргөтгөсөн (66).
 - Яагаад: Компьютер дээрх шалгалтаар "Шөнө ажилладаг газар" → "1-р хороололд байна" үед "Юу хайж байна?" гэж асуусаар байсан.
 
 ### 2026-12-19 — Байршил засахад өмнөх хайлтаа санана; "24н цагийн"; буруу ангилалтай үсчин; dark popup
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн:
@@ -336,6 +357,7 @@
 - Яагаад: Хэрэглэгч 24 цагийн эмийн сан хайгаад байршлаа хэлэхэд chat "Юу хайж байна?" гэж дахин эхэлсэн; жагсаалтад "Шүүдэр үсчин маникюр" эмийн сан болж гарсан. Dark popup-д газрын нэр уншигдахгүй байсныг компьютер дээрх шалгалт илрүүлсэн.
 
 ### 2026-12-19 — Supplement/спорт хоолны дэлгүүр; олон ангиллын асуулт Claude-ээр; dark газрын зургийн товч
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн:
@@ -348,6 +370,7 @@
 - Яагаад: "gym-nii nemelt supplement zardag gazar sanal bolgo" гэхэд бэлэн дүрэм "gym" үгийг бариад фитнесс заал гаргасан. Асуудал model-д биш, дүрмийн чиглүүлэлтэд байсан.
 
 ### 2026-12-19 — Харанхуй горимын өнгөний зохицол, contrast
+
 - Хэн: Claude Code
 - Commit / PR: (энэ commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн:
@@ -360,6 +383,7 @@
 - Яагаад: Хэрэглэгч "өнгөний зохицол муу байна" гэж dark горимын screenshot явуулсан: бүдэг пастел, Авто саарал градиент, Кофе шар дээр шар, нэрс тасарсан.
 
 ### 2026-12-19 — Ангилал "Бусад" товчоор дэлгэх; нэг ангилалд нэг төрөл (PC тоглоом, Караоке тусдаа)
+
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: migration `008_split_fun.sql` (fun → game / karaoke, kind-аар); CATEGORIES `game`, `karaoke`; import, lexicon, chat санал шинэчилсэн; web `PRIMARY_CATEGORIES` (Хоол, Кофе, Шатахуун, Дэлгүүр, Эмийн сан, Гоо сайхан, Кино) + "Бусад +N" товч, утсан дээр 4 баганат grid (хажуу тийш гүйлгэхгүй), сонгосон ангилал хураасан ч харагдана; "Банк, ATM" → "Банк". E2E helper: санамсаргүй нэр 6 үе (тестийн бааз хуримтлагдахад давхцахгүй).
@@ -368,6 +392,7 @@
 - Rollback хийх арга: commit-ийг `git revert`; migration 008-г буцаах бол `UPDATE places.places SET category='fun' WHERE category IN ('game','karaoke')` + fun-г код руу буцаах.
 
 ### 2026-12-19 — "24 цагийн PC" дэд төрөл, караокэ, бильярд, дотоод ангиллын нэр
+
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `rules.ts` answer24h дэд төрлийг хүндэтгэнэ; import "караокэ" бичлэгийг таних; "bilyard" (бильярд) түлхүүр; prompt: "fun" гэх мэт дотоод нэрийг хэрэглэгчид бичихгүй.
@@ -376,6 +401,7 @@
 - Rollback хийх арга: commit-ийг `git revert`.
 
 ### 2026-12-19 — Харанхуй горим, chat-д "доош очих" товч
+
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `lib/theme.tsx` (ThemeToggle, THEME_SCRIPT: localStorage "theme" эсвэл системийн тохиргоо, зурагдахаас өмнө `<html class="dark">`); header-т 🌙/☀️ товч; `globals.css` `.dark` дор zinc хуваарь эргүүлэх, цагаан дэвсгэр/карт/glass/mesh, өнгөт badge-уудыг бараан болгох (компонент бүрт dark: класс бичихгүй, нэг газар). Chat: 240px-ээс дээш гүйлгэвэл "↓" товч.
@@ -385,6 +411,7 @@
 - Rollback хийх арга: commit-ийг `git revert`.
 
 ### 2026-12-19 — Шинэ ангилал: PC тоглоом, караоке (fun)
+
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: CATEGORIES-д `fun`; import-osm amenity internet_cafe/karaoke_box, leisure amusement_arcade/bowling_alley/escape_game/adult_gaming_centre, sport billiards/bowling, нэрэндээ "karaoke/караоке" агуулсан бүх газар (OSM-д ихэвчлэн bar гэж бүртгэгддэг) → fun; дэд төрөл: караоке, PC, боулинг, биллиард; "pc", "pk" бүтэн үгээр; web tile "🎮 PC, караоке", chat санал.
@@ -394,6 +421,7 @@
 - Rollback хийх арга: commit-ийг `git revert`; дахин импортлоход ангилал буцна.
 
 ### 2026-12-19 — "Ухаалаг цаг", "бугуйн цаг" барааны түлхүүр
+
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `lexicon/products.ts` электрон бараанд "uhaalag tsag", "buguin tsag".
@@ -402,6 +430,7 @@
 - Rollback хийх арга: commit-ийг `git revert`.
 
 ### 2026-12-19 — "24 цагийн шатахуун" бараа гэж андуурагдахгүй
+
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `lexicon/products.ts` электрон барааны "tsag" түлхүүрийг "gar tsag", "smart tsag" болгосон ("24 цаг" нь бугуйн цаг биш); wants24h бол барааны intent биш.
@@ -410,6 +439,7 @@
 - Rollback хийх арга: commit-ийг `git revert`.
 
 ### 2026-12-19 — "24 цагийн ..." байршил солихгүй, GS ба CU ялгах, сүлжээний 24 цагийг "ихэвчлэн" гэж тэмдэглэх
+
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `location.ts` wants24h ба байршлын тэмдэггүй бол байршил тогтоохгүй; `intents.ts` GS25, CU, Circle K тус тусдаа дэд төрөл; Place `open24Assumed` (цаг бүртгэлгүй, сүлжээний нэрээр), карт "🌙 ихэвчлэн 24 цаг"; prompt: "кино" = кино (театр гэвэл театр).
@@ -418,6 +448,7 @@
 - Rollback хийх арга: commit-ийг `git revert`.
 
 ### 2026-12-19 — 24 цаг ажилладаг газар (opening_hours, GS25/CU)
+
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: migration `007_opening_hours.sql`; import-osm OSM `opening_hours` хадгална; `places.nearby` `open24` шүүлт (opening_hours 24/7 эсвэл GS25, CU, Circle K нэртэй); Place-д `open24`; `intents.ts` wants24h ("24 цагийн", "шөнө", "24/7"), "GS", "CU" → дэлгүүр; `rules.ts` answer24h (олдохгүй бол шударгаар хэлж, ойрын энгийнийг "цагийг шалгаарай" гэж санал болгоно); карт дээр "🌙 24/7"; chat санал.
@@ -427,6 +458,7 @@
 - Rollback хийх арга: commit-ийг `git revert`; багана үлдэж болно.
 
 ### 2026-12-19 — E2E тусдаа stack (8081), газрын давхардал, chat-ын үргэлжлэл, chat талбарын ард нуугдах
+
 - Хэн: Claude Code
 - Commit / PR: энэ commit (мөн 0d050d3-ийн дараах chat scroll commit), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `docker-compose.e2e.yml` `name: chatbot-e2e`, gateway 8081, mailpit 8026, traefik constraint; `docker-compose.yml` traefik зөвхөн өөрийн project; playwright baseURL 8081, MAILPIT 8026. `places.nearby` ижил нэртэй ~200 м доторх давхардлыг хасна (community жагсаалт, зураг, chat бүгд). "gim" зөвхөн бүтэн үгээр; `uniqueAreaWord` "Зу"-гаар эхэлнэ. `refersToContext` ("тэр", "тэнд", "тухай") бол дүрэм биш Claude; клиент түүхэнд "[Харуулсан газрууд: ...]" нэмнэ; prompt: шинэ сэдэв өмнөх ангиллыг орлоно. Chat: хуудсыг scrollHeight хүртэл гүйлгэнэ.
@@ -435,6 +467,7 @@
 - Rollback хийх арга: commit-ийг `git revert`.
 
 ### 2026-12-19 — Chat-ын үргэлжлэл: "Соёмбод гарч байгаа юу" байршил биш
+
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `lexicon/location.ts` QUESTION-д "yumu/yum/yuu", ABOUT_PLACE_VERBS ("гарч", "ажилладаг", "зардаг"...); `chat/location.ts` газрын тухай асуулт байршил тогтоохгүй, pendingQuestion зөвхөн яг өмнөх асуултыг авна ("байршил буруу", сонголтыг алгасна); `assistant.ts` өмнөх яриаг үргэлжлүүлэх, кино хуваарь манайд байхгүй гэж хэлэх заавар, шинэ ангиллууд.
@@ -443,6 +476,7 @@
 - Rollback хийх арга: commit-ийг `git revert`.
 
 ### 2026-12-19 — Мал эмнэлэг, гутал засвар, түлхүүр, фото; компьютер ба утас тусдаа; "засвар" гэвэл асууна
+
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `intents.ts` PRIORITY_PHRASES ("мал эмнэлэг", "гутал", "түлхүүр" → service ерөнхий ангиллаас өмнө), veterinary дэд төрлийг service-д шилжүүлсэн (импорт service гэж хадгалдаг), гутал/түлхүүр/фото дэд төрөл, компьютер ба утас тусдаа дэд төрөл; `rules.ts` зөвхөн "засвар" гэвэл юуг засуулахыг асууна.
@@ -451,6 +485,7 @@
 - Rollback хийх арга: commit-ийг `git revert`.
 
 ### 2026-12-19 — "Компьютер засвар" дэлгүүр рүү, дэд төрөл олдохгүй бол шударгаар хэлнэ
+
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `intents.ts` shop-д компьютер/гар утас/"утас засвар" үгс (service-ээс хассан); `rules.ts` дэд төрлөөр олдохгүй бол ангиллаар хайж "Яг тохирох газар ойролцоо олдсонгүй" гэж хэлнэ; `app.ts` search дэд төрлөөр чимээгүй fallback хийхээ больсон.
@@ -459,6 +494,7 @@
 - Rollback хийх арга: commit-ийг `git revert`.
 
 ### 2026-12-19 — Дэд төрөл: дугуй (tyres), хүнсний дэлгүүр, утас/электрон
+
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `intents.ts` SUBTYPES: "дугуй/шиномонтаж" → tyres (засвараас өмнө), "хүнсний/маркет" → supermarket/convenience, "утас/компьютер/электрон" → mobile_phone/computer/electronics.
@@ -467,6 +503,7 @@
 - Rollback хийх арга: commit-ийг `git revert`.
 
 ### 2026-12-19 — Газрын дэд төрөл, ангиллын нэртэй газар байршил солихгүй, үсчин → гоо сайхан
+
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: migration `006_place_kind.sql` (places.kind = OSM tag утга); import-osm kind бөглөнө; `intents.ts` SUBTYPES + detectSubtype (шүд, мал эмнэлэг, угаалга, засвар, үсчин, массаж, ATM, валют, хими цэвэрлэгээ, оёдол, шуудан, оптик, бассейн, клуб), "uschin/us zasal/massaj/saun" beauty руу, "hims/tseverleg" service-д; `rules.ts` дэд төрөлтэй газрыг эхэнд (олдохгүй бол бүх ангилал); `app.ts` ижил нэртэй ~200 м доторх давхардлыг хасна; `location.ts` байршлын тэмдэггүй, зөвхөн ангиллын үгтэй текст байршил тогтоохгүй; нүүр хуудасны tile утсан дээр 2 мөр.
@@ -476,6 +513,7 @@
 - Rollback хийх арга: commit-ийг `git revert`; kind багана үлдэж болно (хоосон, хор хөнөөлгүй).
 
 ### 2026-12-19 — Шинэ ангилал: фитнесс, баар, эмнэлэг, авто, банк/ATM, үйлчилгээ
+
 - Хэн: Claude Code
 - Commit / PR: энэ commit, PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `places/service.ts` CATEGORIES-д gym, bar, health, auto, bank, service; `import-osm.ts` OSM-оос leisure fitness_centre/sports_centre/sports_hall/swimming_pool/ice_rink/sauna, amenity gym/bar/pub/nightclub/clinic/hospital/dentist/doctors/car_wash/bank/atm/bureau_de_change/post_office/veterinary, shop hairdresser/massage/car_repair/car_parts/tyres/laundry/dry_cleaning/tailor/shoe_repair/copyshop/photo/optician (+ mobile_phone/computer/electronics → shop), craft татна; нэргүй ATM-д brand/operator + " ATM"; үсчин, массаж, саун → beauty. `lexicon/intents.ts` түлхүүр үгс, богино үгийг ("бар", "pub", "ATM", "эм", "jim") бүтэн үгээр таних EXACT_WORDS. Web: ангиллын tile, chat-ын санал.
@@ -485,6 +523,7 @@
 - Rollback хийх арга: commit-ийг `git revert`; импортолсон газрыг `DELETE FROM places.places WHERE source='osm' AND category IN ('gym','bar','health','auto','bank','service')` (review-гүй эсэхийг эхлээд шалга, эзэмшигчийн зөвшөөрөлтэй).
 
 ### 2026-12-19 — Барааны chat: ангиллаар хайх, "хаанаас авах" газрын асуулт, review цонх утсанд багтах
+
 - Хэн: Claude Code
 - Commit / PR: энэ commit (0b0ee32-ийн дараах), PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `app.ts` searchProducts нэрээр олдохгүй бол ангиллаар (өгсөн эсвэл query-оос таньсан) дахин хайна; E2E-д зориулсан `GET /dev/search-products` (зөвхөн `E2E_SEED`); `lexicon/products.ts` "авах"-ыг хүчтэй барааны тэмдгээс салгав, газрын тэмдэгтэй ("хаанаас") бол газрын асуулт; `assistant.ts` query-д төрлийн үг бүү бич, зөвхөн асуусан төрлийн барааг дурд; `review-sheet.tsx` max-h 92dvh + гүйлгэх.
@@ -493,6 +532,7 @@
 - Rollback хийх арга: энэ commit-ийг `git revert`; migration байхгүй.
 
 ### 2026-12-19 — Бараа бүтээгдэхүүн: каталог, review, chat-д санал ба заавар
+
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
 - Юу өөрчлөгдсөн:
@@ -506,6 +546,7 @@
 - Rollback хийх арга: commit-ийг revert. Migration 005 хүснэгт/багана үлдэнэ (хор хөнөөлгүй), хэрэгтэй бол шинэ migration-аар.
 
 ### 2026-12-19 — Header, доод цэс бараг тод
+
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
 - Юу өөрчлөгдсөн: `.glass` дэвсгэр 0.78 → 0.96 тунгалаг бус (header, доод навигаци).
@@ -514,6 +555,7 @@
 - Rollback хийх арга: commit-ийг revert.
 
 ### 2026-12-19 — Байршил шалгагч хариултын дунд асуулт оруулахгүй
+
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
 - Юу өөрчлөгдсөн: `apps/web/app/chat/page.tsx` busyRef, хүлээгдэж буй хариу байхад асуухгүй, саяхан (10 мин) бичсэн байршлыг GPS-ээр дахин асуухгүй.
@@ -522,6 +564,7 @@
 - Rollback хийх арга: commit-ийг revert.
 
 ### 2026-12-19 — Chat: 24 цагийг сүүлийн мессежээс тоолох, байршил tab хаахад үлдэх, бичих талбар тод
+
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
 - Юу өөрчлөгдсөн: chat-ыг зүгээр нээхэд `savedAt` шинэчлэгддэг байсныг засав; байршлыг localStorage-д (24 цаг, logout-д устана), tab хаагаад нээхэд бичсэн байршил үлдэнэ (2 цагийн лавлагаа хэвээр); бичих талбар, саналын мөр цагаан тод дэвсгэртэй; "Таны байршлаас", "Хотын төвөөс" гэсэн тэмдэглэгээ.
@@ -530,6 +573,7 @@
 - Rollback хийх арга: commit-ийг revert.
 
 ### 2026-12-19 — Хөдөлж буй хэрэглэгч: chat 24 цаг, байршлын хугацаа; солигддог жишээ/санал; "Хороо" андуурал
+
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
 - Юу өөрчлөгдсөн:
@@ -543,6 +587,7 @@
 - Rollback хийх арга: commit-ийг revert.
 
 ### 2026-12-19 — import-landmarks: Цирк lookup засвар, устгалыг нэрээр
+
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
 - Юу өөрчлөгдсөн: "Улсын цирк"-ийн lookup-оос ерөнхий "Цирк"-ийг хасав, нэр харьцуулахад "Улсын/Монгол улсын" эхлэлийг үл тооно. `PRUNE=1`-ийн оронд `PRUNE_LABELS="11-р хороолол;15-р хороолол"` гэж зөвхөн нэрлэсэн curated мөрийг устгана.
@@ -551,6 +596,7 @@
 - Rollback хийх арга: commit-ийг revert.
 
 ### 2026-12-19 — Түгээмэл нэрсийн координатын шалгалт (Nominatim)
+
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
 - Юу өөрчлөгдсөн: `import-landmarks.js` Nominatim-ийн хариуг нэр ба дугаар таарвал л авна; ижил нэртэй хол газрууд байвал алгасна; нэг цэгт буусан нэрсийг "Анхаар" гэж хэвлэнэ; олдоогүй нэрийн хуучин curated мөрийг `PRUNE=1` үед л устгана. "Драгон" lookup-ыг "Драгон зах/төв"-өөр эхлүүлэв.
@@ -559,6 +605,7 @@
 - Rollback хийх арга: commit-ийг revert.
 
 ### 2026-12-19 — Байршлын нэр таних: түгээмэл нэрсийн жагсаалт, дүүрэг, цэвэр нэр
+
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
 - Юу өөрчлөгдсөн:
@@ -572,6 +619,7 @@
 - Rollback хийх арга: commit-ийг revert; curated мөрүүдийг `DELETE FROM places.areas WHERE source='curated'` (эзэмшигчийн зөвшөөрлөөр).
 
 ### 2026-12-19 — Chat: түүх хадгалах, chat руу буцах, байршлыг chat-аар асууж/бичгээр тогтоох
+
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
 - Юу өөрчлөгдсөн:
@@ -586,6 +634,7 @@
 - Rollback хийх арга: commit-ийг revert. `places.areas` хүснэгт үлдсэн ч хор хөнөөлгүй (migration-ийг засахгүй, хэрэгтэй бол шинэ migration-аар DROP).
 
 ### 2026-12-19 — Ангиллын tile: сонгосон хүрээ тасардаг байсныг засав
+
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
 - Юу өөрчлөгдсөн: `apps/web/app/page.tsx` ангиллын мөрд дээд/доод зай (py-2), ring-ийн оронд border-2 + ✓ тэмдэг, бүх tile ижил өргөн.
@@ -594,6 +643,7 @@
 - Rollback хийх арга: энэ commit-ийг revert.
 
 ### 2026-12-19 — Байршлын 3 жижиг алдааны засвар
+
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
 - Юу өөрчлөгдсөн: (1) Байршил сонгох цонхны "Хотын төв" товч дарахад тэмдэг шилждэг болсон (`open-map.tsx` pin ref). (2) Хуудас дахин ачаалахад хадгалсан GPS байршлыг зөвшөөрөлтэй бол шинэчилнэ; гараар сонгосныг хэвээр үлдээнэ (`lib/location.tsx`). (3) Улаанбаатараас гадуур байвал community хотын төвөөс харуулж тайлбарлана (`searchAt`, `outside`). E2E +2 тест.
@@ -602,6 +652,7 @@
 - Rollback хийх арга: энэ commit-ийг revert.
 
 ### 2026-12-19 — "Ойрхон" хайлтын засвар: байршлыг нэг газраас удирдах
+
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
 - Юу өөрчлөгдсөн: `lib/location.tsx` (LocationProvider: GPS enableHighAccuracy, нарийвчлал, sessionStorage, 12 сек watchdog, татгалзсан/алдааны тайлбар), `components/location-chip.tsx` ("📍 Миний ойролцоо", "🗺️ Зураг дээр сонгох" + зураг дээр дарж/чирж сонгох цонх). Community газрууд үргэлж зайгаар эрэмбэлэгдэнэ (байршилгүй бол хотын төвөөс, тэгж бичнэ). Chat анхны асуултын өмнө байршил асууна. API chat: Улаанбаатараас гадуурх байршилд 400 биш, хотын төвөөр хайж тайлбарлана. `docker-compose.e2e.yml`: RATE_LIMIT_GLOBAL_PER_MIN=2000. E2E: `location.spec.ts` (4 тест).
@@ -610,6 +661,7 @@
 - Rollback хийх арга: энэ commit-ийг revert.
 
 ### 2026-12-19 — Газрын зураг: нээлттэй зураг анхдагч болсон (MapLibre + OpenFreeMap)
+
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
 - Юу өөрчлөгдсөн: `components/open-map.tsx` (MapLibre GL, emoji marker, popup-д газрын хуудас ба Google Maps чиглэл); `MAP_PROVIDER` env (анхдагч osm); `/config/public`-д `mapProvider`; web build нь MapLibre worker-ийг `public/maplibre/`-д хуулна, Dockerfile `public/`-г хуулна; E2E maps тест osm горимыг шалгана.
@@ -618,6 +670,7 @@
 - Rollback хийх арга: энэ commit-ийг revert, эсвэл `MAP_PROVIDER=google` (billing-тэй key хэрэгтэй).
 
 ### 2026-12-19 — E2E тестийг тусдаа баазад ажиллуулах (docker-compose.e2e.yml)
+
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
 - Юу өөрчлөгдсөн: `docker-compose.e2e.yml` override (chatbot_e2e бааз автоматаар үүсгэнэ, Redis db 1, E2E_SEED, хязгаар сулруулсан, ANTHROPIC_API_KEY хоосон). CI болон README үүнийг ашиглана.
@@ -626,6 +679,7 @@
 - Rollback хийх арга: энэ commit-ийг revert (CI нь өмнөх env хувьсагчтай горимд буцна).
 
 ### 2026-12-19 — Газрын зураг: Google Maps
+
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
 - Юу өөрчлөгдсөн:
@@ -637,6 +691,7 @@
 - Rollback хийх арга: энэ commit-ийг revert; migration байхгүй.
 
 ### 2026-12-19 — Claude-ийн system prompt: байхгүй мэдээлэл рүү заахгүй
+
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
 - Юу өөрчлөгдсөн: `apps/api/src/modules/chat/assistant.ts` SYSTEM-д дүрэм нэмсэн: ажиллах цаг, утас, цэс, үнэ манай өгөгдөлд байхгүй, хаяг null бол дурдахгүй.
@@ -645,6 +700,7 @@
 - Rollback хийх арга: энэ commit-ийг revert.
 
 ### 2026-12-19 — 2-р шат: community, chat, review, шинэ дизайн
+
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-huwo5p`, PR #1
 - Юу өөрчлөгдсөн:
@@ -660,6 +716,7 @@
 - Rollback хийх арга: энэ commit-ийг revert. Migration 002 нь шинэ schema л нэмдэг; буцаах бол `DROP SCHEMA places CASCADE; DROP SCHEMA reviews CASCADE; DELETE FROM public.schema_migrations WHERE name LIKE '002%';` (ROLLBACKS.md-д бичнэ).
 
 ### 2026-12-19 — Local портуудыг зөвхөн 127.0.0.1-д нээх
+
 - Хэн: Claude Code
 - Commit / PR: PR #1
 - Юу өөрчлөгдсөн: `docker-compose.yml` 8080, 8025 портыг `127.0.0.1`-д холбосон.
@@ -668,6 +725,7 @@
 - Rollback хийх арга: энэ commit-ийг revert хийнэ.
 
 ### 2026-12-19 — 1-р шат: бүртгэл, email OTP, нэвтрэлт, token, E2E
+
 - Хэн: Claude Code (margad orhon-ий хүсэлтээр)
 - Commit / PR: PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: pnpm monorepo (`apps/api`, `apps/web`, `e2e`), `docker-compose.yml` (Traefik, PostgreSQL 17, Redis 7, Mailpit), GitHub Actions CI (typecheck + E2E).
@@ -677,6 +735,7 @@
 - Rollback хийх арга: энэ commit-ийг revert хийнэ; өгөгдлийн сан шинэ тул migration буцаах шаардлагагүй (`docker compose down -v`).
 
 ### 2026-12-19 — Хурд, cache, хамгаалалтын давхарга (0006)
+
 - Хэн: Claude Code (margad orhon-ий шаардлагаар)
 - Commit / PR: PR #1
 - Юу өөрчлөгдсөн: `docs/decisions/0006-performance-cache-security.md` шинэ, `README.md`.
@@ -685,6 +744,7 @@
 - Rollback хийх арга: энэ commit-ийг revert хийнэ.
 
 ### 2026-12-19 — Battle ба зүйлсийн ерөнхий загвар (0005)
+
 - Хэн: Claude Code (margad orhon-ий санаагаар)
 - Commit / PR: PR #1
 - Юу өөрчлөгдсөн: `docs/decisions/0005-battle-and-generic-items.md` шинэ, `README.md`.
@@ -693,6 +753,7 @@
 - Rollback хийх арга: энэ commit-ийг revert хийнэ.
 
 ### 2026-12-19 — Бүтээгдэхүүний review, газрын шууд мэдээлэл, "амар байх" дүрэм (0004)
+
 - Хэн: Claude Code (margad orhon-ий шаардлагаар)
 - Commit / PR: PR #1
 - Юу өөрчлөгдсөн: `docs/decisions/0004-daily-use-products-live-status.md` шинэ, `README.md`.
@@ -701,6 +762,7 @@
 - Rollback хийх арга: энэ commit-ийг revert хийнэ.
 
 ### 2026-12-19 — Нэрээ нууцалж review үлдээх сонголт
+
 - Хэн: Claude Code (margad orhon-ий шаардлагаар)
 - Commit / PR: PR #1
 - Юу өөрчлөгдсөн: `docs/decisions/0003-microfrontend-chat-gate-otp.md`, `README.md`
@@ -709,6 +771,7 @@
 - Rollback хийх арга: энэ commit-ийг revert хийнэ.
 
 ### 2026-12-19 — Micro front-end, chat Gate, OTP, өгөгдөл хадгалалт (0003)
+
 - Хэн: Claude Code (margad orhon-ий шаардлагаар)
 - Commit / PR: PR #1
 - Юу өөрчлөгдсөн: `docs/decisions/0003-microfrontend-chat-gate-otp.md` шинэ, `README.md`.
@@ -717,6 +780,7 @@
 - Rollback хийх арга: энэ commit-ийг revert хийнэ.
 
 ### 2026-12-19 — Эзэмшигчийн шийдвэрүүдийг бүртгэсэн (0002)
+
 - Хэн: Claude Code (margad orhon-ий хариултаар)
 - Commit / PR: PR #1
 - Юу өөрчлөгдсөн: `docs/decisions/0002-team-and-stack-decisions.md` шинэ, `0001`, `README.md` шинэчилсэн.
@@ -725,6 +789,7 @@
 - Rollback хийх арга: энэ commit-ийг revert хийнэ.
 
 ### 2026-12-19 — Үндсэн урсгал, чанар, нууцлалын шаардлага нэмсэн
+
 - Хэн: Claude Code (margad orhon-ий шаардлагаар)
 - Commit / PR: PR #1
 - Юу өөрчлөгдсөн: `README.md`, `AGENTS.md`, `docs/decisions/0001-architecture-v0.1.md`
@@ -733,6 +798,7 @@
 - Rollback хийх арга: энэ commit-ийг revert хийнэ.
 
 ### 2026-12-19 — Chatbot-ын байршилд суурилсан санал болголт нэмсэн
+
 - Хэн: Claude Code (margad orhon-ий жишээгээр)
 - Commit / PR: PR #1
 - Юу өөрчлөгдсөн: `README.md`, `docs/decisions/0001-architecture-v0.1.md`
@@ -741,6 +807,7 @@
 - Rollback хийх арга: энэ commit-ийг revert хийнэ.
 
 ### 2026-12-19 — Гол санааг Reddit шиг community болгож тодруулсан
+
 - Хэн: Claude Code (margad orhon-ий тодруулгаар)
 - Commit / PR: PR #1, branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `README.md`, `docs/decisions/0001-architecture-v0.1.md`
@@ -749,6 +816,7 @@
 - Rollback хийх арга: энэ commit-ийг revert хийнэ.
 
 ### 2026-12-19 — Repo-ийн бүртгэлийн бүтэц ба README
+
 - Хэн: Claude Code (margad orhon-ий хүсэлтээр)
 - Commit / PR: branch `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `README.md`, `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `.github/copilot-instructions.md`, `docs/log/*`, `docs/decisions/*` нэмсэн.

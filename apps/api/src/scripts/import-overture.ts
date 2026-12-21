@@ -11,20 +11,41 @@
 //                                   apply: review-гүй бол устгаж нэгтгэнэ. Эзэмшигчийн зөвшөөрлөөр л apply.)
 // Лиценз: Overture Places CDLA-Permissive-2.0. Апп-д "© Overture Maps Foundation" гэж дурдана.
 // Сүлжээ: overturemaps-us-west-2.s3.us-west-2.amazonaws.com (нийтэд нээлттэй S3, түлхүүргүй) руу HTTPS range хүсэлт.
-import { asyncBufferFromUrl, parquetMetadataAsync, parquetReadObjects, type AsyncBuffer, type FileMetaData } from "hyparquet";
-import { compressors } from "hyparquet-compressors";
+
 import { join } from "node:path";
-import { loadConfig } from "../config.js";
+import {
+  type AsyncBuffer,
+  asyncBufferFromUrl,
+  type FileMetaData,
+  parquetMetadataAsync,
+  parquetReadObjects,
+} from "hyparquet";
+import { compressors } from "hyparquet-compressors";
 import pg from "pg";
+import { loadConfig } from "../config.js";
 import { createDb, migrate } from "../db.js";
-import { createReviewsService } from "../modules/reviews/service.js";
 import { normalizeAddress, normalizeFacebook } from "../modules/places/normalize.js";
 import { createPlacesService } from "../modules/places/service.js";
-import { dedupeOverture, dropPiledPoints, formatPhone, keepRecord, overtureCategory, overtureKind, safeWebsite, type OvertureRecord } from "./overture-rules.js";
+import { createReviewsService } from "../modules/reviews/service.js";
+import {
+  dedupeOverture,
+  dropPiledPoints,
+  formatPhone,
+  keepRecord,
+  type OvertureRecord,
+  overtureCategory,
+  overtureKind,
+  safeWebsite,
+} from "./overture-rules.js";
 
 const BASE = process.env.OVERTURE_BASE_URL ?? "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/";
 // OSM import-той ижил хүрээ: south, west, north, east.
-const [S, W, N, E] = (process.env.OSM_BBOX ?? "47.80,106.70,48.05,107.20").split(",").map(Number) as [number, number, number, number];
+const [S, W, N, E] = (process.env.OSM_BBOX ?? "47.80,106.70,48.05,107.20").split(",").map(Number) as [
+  number,
+  number,
+  number,
+  number,
+];
 const MIN_CONF = Number(process.env.OVERTURE_MIN_CONFIDENCE ?? "0.5");
 const DRY = process.env.DRY_RUN === "1";
 const CLEANUP = (process.env.CLEANUP ?? "off") as "off" | "preview" | "apply";
@@ -46,7 +67,10 @@ async function retry<T>(what: string, fn: () => Promise<T>): Promise<T> {
 /** Range уншилт бүрийг давтах боломжтой болгоно. */
 async function openParquet(url: string): Promise<AsyncBuffer> {
   const file = await retry("HEAD", () => asyncBufferFromUrl({ url }));
-  return { byteLength: file.byteLength, slice: (start, end) => retry("range", async () => await file.slice(start, end)) };
+  return {
+    byteLength: file.byteLength,
+    slice: (start, end) => retry("range", async () => await file.slice(start, end)),
+  };
 }
 
 async function listKeys(prefix: string, delimiter = ""): Promise<string[]> {
@@ -136,14 +160,28 @@ async function main() {
     const file = await openParquet(BASE + key);
     const md = await retry("metadata", () => parquetMetadataAsync(file));
     for (const g of matchingGroups(md)) {
-      const rows = (await retry("row group", () => parquetReadObjects({
-        file,
-        metadata: md,
-        compressors,
-        rowStart: g.start,
-        rowEnd: g.end,
-        columns: ["id", "confidence", "names", "basic_category", "taxonomy", "addresses", "phones", "websites", "socials", "operating_status", "bbox"],
-      }))) as Raw[];
+      const rows = (await retry("row group", () =>
+        parquetReadObjects({
+          file,
+          metadata: md,
+          compressors,
+          rowStart: g.start,
+          rowEnd: g.end,
+          columns: [
+            "id",
+            "confidence",
+            "names",
+            "basic_category",
+            "taxonomy",
+            "addresses",
+            "phones",
+            "websites",
+            "socials",
+            "operating_status",
+            "bbox",
+          ],
+        }),
+      )) as Raw[];
       for (const r of rows) {
         if (r.bbox.xmin < W || r.bbox.xmin > E || r.bbox.ymin < S || r.bbox.ymin > N) continue;
         const rec = toRecord(r);
@@ -158,7 +196,8 @@ async function main() {
   if (process.env.LIST === "1") {
     const by = new Map<string, string[]>();
     for (const r of kept) by.set(r.basicCategory ?? "-", [...(by.get(r.basicCategory ?? "-") ?? []), r.name]);
-    for (const [k, v] of [...by].sort((a, b) => b[1].length - a[1].length)) console.log(`${k}\t${v.length}\t${v.slice(0, 4).join(" | ")}`);
+    for (const [k, v] of [...by].sort((a, b) => b[1].length - a[1].length))
+      console.log(`${k}\t${v.length}\t${v.slice(0, 4).join(" | ")}`);
     return;
   }
   const located = dropPiledPoints(kept);
@@ -173,13 +212,18 @@ async function main() {
     console.log("DRY_RUN, ангиллаар:", byCat);
     // DRY_RUN_CATEGORY=leisure: тухайн ангилалд орсон газрын нэр, kind-ийг жагсаана (дүрэм шалгахад).
     const only = process.env.DRY_RUN_CATEGORY;
-    if (only) for (const r of unique.filter((x) => x.category === only)) console.log(`  ${r.name}\t${overtureKind(r) ?? "-"}\t${r.basicCategory ?? "-"}`);
+    if (only)
+      for (const r of unique.filter((x) => x.category === only))
+        console.log(`  ${r.name}\t${overtureKind(r) ?? "-"}\t${r.basicCategory ?? "-"}`);
     return;
   }
 
   const config = loadConfig();
   // preview: нэг холболт дээр transaction эхлүүлж, төгсгөлд ROLLBACK (санд юу ч үлдэхгүй).
-  const db = CLEANUP === "preview" ? new pg.Pool({ connectionString: config.DATABASE_URL, max: 1, idleTimeoutMillis: 0 }) : createDb(config.DATABASE_URL);
+  const db =
+    CLEANUP === "preview"
+      ? new pg.Pool({ connectionString: config.DATABASE_URL, max: 1, idleTimeoutMillis: 0 })
+      : createDb(config.DATABASE_URL);
   await migrate(db, join(import.meta.dirname, "..", "..", "migrations"));
   const places = createPlacesService(db);
   const reviews = createReviewsService(db, { displayName: async () => null });
@@ -193,22 +237,25 @@ async function main() {
   let updated = 0;
   const byCat: Record<string, number> = {};
   for (const r of unique) {
-    const res = await places.mergeExternal({
-      source: "overture",
-      sourceId: r.id,
-      name: r.name,
-      category: r.category!,
-      lat: r.lat,
-      lng: r.lng,
-      address: r.address,
-      attribution: ATTRIBUTION,
-      kind: overtureKind(r),
-      phone: r.phone,
-      website: r.website,
-      confidence: r.confidence,
-      facebook: r.facebook,
-      license: "CDLA-Permissive-2.0",
-    }, { cleanup: CLEANUP, canRemove });
+    const res = await places.mergeExternal(
+      {
+        source: "overture",
+        sourceId: r.id,
+        name: r.name,
+        category: r.category!,
+        lat: r.lat,
+        lng: r.lng,
+        address: r.address,
+        attribution: ATTRIBUTION,
+        kind: overtureKind(r),
+        phone: r.phone,
+        website: r.website,
+        confidence: r.confidence,
+        facebook: r.facebook,
+        license: "CDLA-Permissive-2.0",
+      },
+      { cleanup: CLEANUP, canRemove },
+    );
     if (res.relinked) {
       relinked++;
       relinkedNames.push(`${r.name} → ${res.id}`);
@@ -219,11 +266,16 @@ async function main() {
       byCat[r.category!] = (byCat[r.category!] ?? 0) + 1;
     } else updated++;
   }
-  console.log(`Өмнөх газартай нэгтгэсэн: ${merged}, шинээр нэмсэн: ${added}, өмнөх import-оос шинэчилсэн: ${updated}`, byCat);
+  console.log(
+    `Өмнөх газартай нэгтгэсэн: ${merged}, шинээр нэмсэн: ${added}, өмнөх import-оос шинэчилсэн: ${updated}`,
+    byCat,
+  );
   if (CLEANUP !== "off") {
     const stale = await places.pruneStale("overture", runStart, canRemove, true);
     // Эзэмшигч яг эдгээр нэрийг батлах тул бүтэн жагсаалтыг хэвлэнэ.
-    console.log(`Цэвэрлэгээ (${CLEANUP}): давхардлыг нэгтгэсэн ${relinked}, шүүлтэд орохгүй болсон газар ${stale.count}`);
+    console.log(
+      `Цэвэрлэгээ (${CLEANUP}): давхардлыг нэгтгэсэн ${relinked}, шүүлтэд орохгүй болсон газар ${stale.count}`,
+    );
     console.log("Нэгтгэх давхардал (Overture нэр → үлдэх газрын id):");
     for (const n of relinkedNames) console.log(`  ${n}`);
     console.log("Устгах газар:");

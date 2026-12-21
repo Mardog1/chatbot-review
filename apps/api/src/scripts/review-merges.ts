@@ -24,13 +24,20 @@ async function main() {
   const places = createPlacesService(db);
   const reviews = createReviewsService(db, { displayName: async () => null });
   const canRemove = async (id: string) => !(await reviews.stats([id])).has(id);
-  const todo = [...pairs(process.env.MERGE).map((p) => [...p, "merge"] as const), ...pairs(process.env.REJECT).map((p) => [...p, "reject"] as const)];
+  const todo = [
+    ...pairs(process.env.MERGE).map((p) => [...p, "merge"] as const),
+    ...pairs(process.env.REJECT).map((p) => [...p, "reject"] as const),
+  ];
   if (todo.length) {
-    for (const [placeId, targetId, decision] of todo) console.log(`${placeId} → ${targetId}: ${await places.resolveCandidate(placeId, targetId, decision, canRemove)}`);
+    for (const [placeId, targetId, decision] of todo)
+      console.log(`${placeId} → ${targetId}: ${await places.resolveCandidate(placeId, targetId, decision, canRemove)}`);
   } else {
     const list = await places.mergeCandidates({ limit: Number(process.env.LIMIT ?? 100) });
     console.log(`Шалгах давхардал: ${list.length}`);
-    for (const c of list) console.log(`${c.score}\t${c.placeName} [${c.placeSource}]  ~  ${c.targetName} [${c.targetSource}]\t(${c.reasons})\t${c.placeId}:${c.targetId}`);
+    for (const c of list)
+      console.log(
+        `${c.score}\t${c.placeName} [${c.placeSource}]  ~  ${c.targetName} [${c.targetSource}]\t(${c.reasons})\t${c.placeId}:${c.targetId}`,
+      );
   }
   await db.end();
 }

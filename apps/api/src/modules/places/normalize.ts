@@ -119,15 +119,26 @@ const DISTRICTS: Record<string, string> = {
 /** Хаяг: илүү зай, мөр шилжилтийг цэвэрлэж, дүүргийн товчлолыг бүтэн нэр болгоно. Бүгд ТОМ үсгээр бол жижигсгэнэ. */
 export function normalizeAddress(input: string | null | undefined): string | null {
   if (!input) return null;
-  let s = input.replace(/""+/g, "\"").replace(/\s+/g, " ").replace(/\s+([,.])/g, "$1").replace(/^[,.\s]+|[,.\s]+$/g, "").trim();
+  let s = input
+    .replace(/""+/g, '"')
+    .replace(/\s+/g, " ")
+    .replace(/\s+([,.])/g, "$1")
+    .replace(/^[,.\s]+|[,.\s]+$/g, "")
+    .trim();
   if (s.length < 4) return null;
   const letters = s.replace(/[^A-Za-zА-ЯЁӨҮа-яёөү]/g, "");
   if (letters.length > 8 && letters === letters.toUpperCase()) {
     s = s.toLowerCase().replace(/(^|[.!?]\s+)(\p{L})/gu, (_m, p: string, c: string) => p + c.toUpperCase());
     // Товчлолууд жижигсчихсэн байж болно ("бзд") тул дахин томсгоно.
-    s = s.replace(/(^|[^\p{L}])(бзд|бгд|сбд|чд|худ|схд|нд|бнд|бхд)(?=[^\p{L}]|$)/giu, (_m, p: string, d: string) => p + d.toUpperCase());
+    s = s.replace(
+      /(^|[^\p{L}])(бзд|бгд|сбд|чд|худ|схд|нд|бнд|бхд)(?=[^\p{L}]|$)/giu,
+      (_m, p: string, d: string) => p + d.toUpperCase(),
+    );
   }
-  s = s.replace(/(^|[^\p{L}])(БЗД|БГД|СБД|ЧД|ХУД|СХД|НД|БНД|БХД)(?=[^\p{L}]|$)/gu, (_m, p: string, d: string) => p + DISTRICTS[d]!);
+  s = s.replace(
+    /(^|[^\p{L}])(БЗД|БГД|СБД|ЧД|ХУД|СХД|НД|БНД|БХД)(?=[^\p{L}]|$)/gu,
+    (_m, p: string, d: string) => p + DISTRICTS[d]!,
+  );
   return s.slice(0, 300);
 }
 
@@ -152,7 +163,12 @@ export function normalizeFacebook(input: string | null | undefined): string | nu
 /** Улаанбаатарын хүрээ (апп одоогоор зөвхөн УБ). Хүрээнээс гадуурх координат муу мөр. */
 export const UB_BOUNDS = { south: 47.75, west: 106.6, north: 48.05, east: 107.3 };
 export const inUlaanbaatar = (lat: number, lng: number) =>
-  Number.isFinite(lat) && Number.isFinite(lng) && lat > UB_BOUNDS.south && lat < UB_BOUNDS.north && lng > UB_BOUNDS.west && lng < UB_BOUNDS.east;
+  Number.isFinite(lat) &&
+  Number.isFinite(lng) &&
+  lat > UB_BOUNDS.south &&
+  lat < UB_BOUNDS.north &&
+  lng > UB_BOUNDS.west &&
+  lng < UB_BOUNDS.east;
 
 /**
  * Овоорсон цэг: яг ижил координатад (5 орон) `limit`-ээс олон газар байвал байршил нь "хотын төв" гэх мэт таамаг.

@@ -38,10 +38,30 @@ export default function RegisterPage() {
     <Card title="Бүртгүүлэх" subtitle="Email хаягаа баталгаажуулахад 6 оронтой код илгээнэ.">
       <form onSubmit={onSubmit}>
         <ErrorText>{error}</ErrorText>
-        <Field label="Нэр (заавал биш)" name="displayName" autoComplete="nickname" maxLength={40} placeholder="Жишээ: Болд" />
+        <Field
+          label="Нэр (заавал биш)"
+          name="displayName"
+          autoComplete="nickname"
+          maxLength={40}
+          placeholder="Жишээ: Болд"
+        />
         <Field label="Email" name="email" type="email" required autoComplete="email" placeholder="name@example.com" />
-        <PasswordField label="Нууц үг (8+ тэмдэгт)" name="password" required minLength={8} maxLength={128} autoComplete="new-password" />
-        <PasswordField label="Нууц үг давтах" name="password2" required minLength={8} maxLength={128} autoComplete="new-password" />
+        <PasswordField
+          label="Нууц үг (8+ тэмдэгт)"
+          name="password"
+          required
+          minLength={8}
+          maxLength={128}
+          autoComplete="new-password"
+        />
+        <PasswordField
+          label="Нууц үг давтах"
+          name="password2"
+          required
+          minLength={8}
+          maxLength={128}
+          autoComplete="new-password"
+        />
         <Button type="submit" disabled={busy}>
           {busy ? "Илгээж байна…" : "Код авах"}
         </Button>

@@ -7,7 +7,14 @@ test("Салбарын мөр цэвэрлэгдэж, OSM-ийн газарта�
   const p = randomUbPoint();
   const n = Date.now() % 100000;
   const osm = await page.request.post("/api/dev/places", {
-    data: { sourceId: `tdb-${n}`, name: `Худалдаа хөгжлийн банк E2E${n}`, category: "bank", kind: "bank", lat: p.latitude, lng: p.longitude },
+    data: {
+      sourceId: `tdb-${n}`,
+      name: `Худалдаа хөгжлийн банк E2E${n}`,
+      category: "bank",
+      kind: "bank",
+      lat: p.latitude,
+      lng: p.longitude,
+    },
   });
   const osmId = (await osm.json()).id as string;
   const lat = p.latitude + 0.0004; // ~45 м
@@ -37,13 +44,17 @@ test("Салбарын мөр цэвэрлэгдэж, OSM-ийн газарта�
   expect(place.sources).toEqual(["brand:test-tdbm.mn", "test"]);
 
   // Нэг байрны ATM нь салбартай нийлэхгүй.
-  const atm = await page.request.post("/api/dev/branch-row", { data: { ...row, source_id: `e2e-atm-${n}`, name: `ХХБ ATM Тест${n}`, kind: "atm" } });
+  const atm = await page.request.post("/api/dev/branch-row", {
+    data: { ...row, source_id: `e2e-atm-${n}`, name: `ХХБ ATM Тест${n}`, kind: "atm" },
+  });
   const atmBody = await atm.json();
   expect(atmBody.merged).toBe(false);
   expect(atmBody.id).not.toBe(osmId);
 
   // УБ-ээс гадуурх координат муу мөр гэж хасагдана.
-  const far = await page.request.post("/api/dev/branch-row", { data: { ...row, source_id: `e2e-far-${n}`, lat: "49.48", lng: "105.95" } });
+  const far = await page.request.post("/api/dev/branch-row", {
+    data: { ...row, source_id: `e2e-far-${n}`, lat: "49.48", lng: "105.95" },
+  });
   expect(far.status()).toBe(422);
   expect(await far.json()).toEqual({ skipped: "outsideUb" });
 
@@ -55,24 +66,51 @@ test("Эргэлзээтэй давхардал шалгах дараалалд 
   const p = randomUbPoint();
   const n = Date.now() % 100000;
   const osm = await page.request.post("/api/dev/places", {
-    data: { sourceId: `ramen-${n}`, name: `Ариг Рамён E${n}`, category: "food", lat: p.latitude, lng: p.longitude, phone: "9911 2233" },
+    data: {
+      sourceId: `ramen-${n}`,
+      name: `Ариг Рамён E${n}`,
+      category: "food",
+      lat: p.latitude,
+      lng: p.longitude,
+      phone: "9911 2233",
+    },
   });
   const osmId = (await osm.json()).id as string;
   // ~100 м, нэр нь бичлэгийн зөрүүтэй (weak): автоматаар нэгтгэхгүй, утас ижил тул дараалалд орно.
   const ov = await page.request.post("/api/dev/places-merge", {
-    data: { source: "test-overture", sourceId: `ov-ramen-${n}`, name: `Ариг рамэн E${n}`, category: "food", lat: p.latitude + 0.0009, lng: p.longitude, phone: "9911 2233", facebook: `https://facebook.com/arig${n}/` },
+    data: {
+      source: "test-overture",
+      sourceId: `ov-ramen-${n}`,
+      name: `Ариг рамэн E${n}`,
+      category: "food",
+      lat: p.latitude + 0.0009,
+      lng: p.longitude,
+      phone: "9911 2233",
+      facebook: `https://facebook.com/arig${n}/`,
+    },
   });
   const ovBody = await ov.json();
   expect(ovBody.merged).toBe(false);
   await page.request.post("/api/dev/places-merge", {
-    data: { source: "test-overture", sourceId: `ov-ramen-${n}`, name: `Ариг рамэн E${n}`, category: "food", lat: p.latitude + 0.0009, lng: p.longitude, phone: "9911 2233", facebook: `https://facebook.com/arig${n}/` },
+    data: {
+      source: "test-overture",
+      sourceId: `ov-ramen-${n}`,
+      name: `Ариг рамэн E${n}`,
+      category: "food",
+      lat: p.latitude + 0.0009,
+      lng: p.longitude,
+      phone: "9911 2233",
+      facebook: `https://facebook.com/arig${n}/`,
+    },
   });
   const list = (await (await page.request.get(`/api/dev/merge-candidates?placeId=${ovBody.id}`)).json()).items;
   expect(list).toHaveLength(1);
   expect(list[0]).toMatchObject({ placeId: ovBody.id, targetId: osmId, status: "pending" });
   expect(list[0].score).toBeGreaterThanOrEqual(40);
 
-  const r = await page.request.post("/api/dev/merge-candidates/resolve", { data: { placeId: ovBody.id, targetId: osmId, decision: "merge" } });
+  const r = await page.request.post("/api/dev/merge-candidates/resolve", {
+    data: { placeId: ovBody.id, targetId: osmId, decision: "merge" },
+  });
   expect((await r.json()).result).toBe("merged");
   expect((await page.request.get(`/api/places/${ovBody.id}`)).status()).toBe(404);
   const { place } = await (await page.request.get(`/api/places/${osmId}`)).json();

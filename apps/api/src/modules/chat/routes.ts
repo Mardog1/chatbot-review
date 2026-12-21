@@ -1,17 +1,24 @@
-import { refersToContext, categoryHits } from "../../lexicon/intents.js";
 import { PassThrough } from "node:stream";
 import type { FastifyInstance } from "fastify";
 import type { Redis } from "ioredis";
 import { z } from "zod";
+import {
+  CRISIS_NUMBER,
+  EMERGENCY_NUMBER,
+  ER_HOSPITAL_NAMES,
+  emergencyKind,
+  FIRE_NUMBER,
+  NOT_ER_PLACE,
+} from "../../lexicon/emergency.js";
+import { categoryHits, refersToContext } from "../../lexicon/intents.js";
 import { words } from "../../lexicon/normalize.js";
-import { CRISIS_NUMBER, EMERGENCY_NUMBER, ER_HOSPITAL_NAMES, FIRE_NUMBER, emergencyKind, NOT_ER_PLACE } from "../../lexicon/emergency.js";
+import type { OnInterest } from "../users/types.js";
 import type { Assistant } from "./assistant.js";
-import type { Triage } from "./triage.js";
 import { gate, MAX_MESSAGE_CHARS } from "./gate.js";
 import { handleLocation, TYPE_LOCATION_HINT } from "./location.js";
 import { answerProductByRules, detectProductIntent } from "./products.js";
 import { answerByRules, NO_LLM_FALLBACK } from "./rules.js";
-import type { OnInterest } from "../users/types.js";
+import type { Triage } from "./triage.js";
 import type { ChatEvent, ResolveArea, SearchPlaces, SearchProducts } from "./types.js";
 
 // Улаанбаатар, Сүхбаатарын талбай: хэрэглэгч байршлаа өгөөгүй үед.
@@ -22,9 +29,7 @@ const Body = z.object({
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(2000) }))
     .min(1)
     .max(12),
-  location: z
-    .object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) })
-    .optional(),
+  location: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).optional(),
 });
 
 interface Opts {
@@ -59,7 +64,8 @@ export async function chatRoutes(app: FastifyInstance, opts: Opts) {
     const last = body.messages[body.messages.length - 1]!;
     if (last.role !== "user") return reply.code(400).send({ error: "validation" });
     // Газрын өгөгдөл одоогоор зөвхөн Улаанбаатарт. Хотоос гадуурх байршилд хотын төвөөр хайж, хэлнэ.
-    const inUb = (l: { lat: number; lng: number }) => l.lat >= 47.5 && l.lat <= 48.3 && l.lng >= 106.4 && l.lng <= 107.6;
+    const inUb = (l: { lat: number; lng: number }) =>
+      l.lat >= 47.5 && l.lat <= 48.3 && l.lng >= 106.4 && l.lng <= 107.6;
     const outside = body.location != null && !inUb(body.location);
     const location = body.location && !outside ? body.location : UB_CENTER;
 
@@ -97,26 +103,52 @@ export async function chatRoutes(app: FastifyInstance, opts: Opts) {
           emit({ t: "meta", source: "rules", reason: urgent === "medical" ? "emergency" : `emergency_${urgent}` });
           if (urgent === "crisis") {
             // Амиа хорлох бодол: газрын жагсаалт биш, тайван дэмжих хариу ба мэргэжлийн утас.
-            emit({ t: "text", v: `Танд одоо их хэцүү байгаа юм шиг байна, та ганцаараа биш. Сэтгэл зүйчтэй ярих бол ${CRISIS_NUMBER} утсаар 24 цагийн турш холбогдож болно. Яг одоо өөртөө хор хүргэх аюултай байвал ${EMERGENCY_NUMBER} руу залгаарай. Итгэдэг хүндээ хэлж, хажуудаа байлгаарай.` });
+            emit({
+              t: "text",
+              v: `Танд одоо их хэцүү байгаа юм шиг байна, та ганцаараа биш. Сэтгэл зүйчтэй ярих бол ${CRISIS_NUMBER} утсаар 24 цагийн турш холбогдож болно. Яг одоо өөртөө хор хүргэх аюултай байвал ${EMERGENCY_NUMBER} руу залгаарай. Итгэдэг хүндээ хэлж, хажуудаа байлгаарай.`,
+            });
             emit({ t: "emergency", number: CRISIS_NUMBER });
             emit({ t: "emergency", number: EMERGENCY_NUMBER });
             return;
           }
           if (urgent === "fire") {
-            emit({ t: "text", v: `🔥 Гал гарсан бол ${FIRE_NUMBER} руу шууд залгаж, бүх хүнийг гаргаад өөрөө аюулгүй газар гараарай. Хүн гэмтсэн бол ${EMERGENCY_NUMBER} руу залгана уу.` });
+            emit({
+              t: "text",
+              v: `🔥 Гал гарсан бол ${FIRE_NUMBER} руу шууд залгаж, бүх хүнийг гаргаад өөрөө аюулгүй газар гараарай. Хүн гэмтсэн бол ${EMERGENCY_NUMBER} руу залгана уу.`,
+            });
             emit({ t: "emergency", number: FIRE_NUMBER });
             emit({ t: "emergency", number: EMERGENCY_NUMBER });
             return;
           }
-          emit({ t: "text", v: `🚑 Яаралтай тусламж хэрэгтэй бол ${EMERGENCY_NUMBER} руу шууд залгаарай (түргэн тусламж, үнэгүй). Амь насанд аюултай бол хүлээлгүй залгана уу.` });
+          emit({
+            t: "text",
+            v: `🚑 Яаралтай тусламж хэрэгтэй бол ${EMERGENCY_NUMBER} руу шууд залгаарай (түргэн тусламж, үнэгүй). Амь насанд аюултай бол хүлээлгүй залгана уу.`,
+          });
           emit({ t: "emergency", number: EMERGENCY_NUMBER });
           // Эхлээд яаралтай тусламжийн тасагтай томоохон эмнэлэг (нэрээр), олдохгүй бол шүд, гоо сайхан, нүд г.м.-ийг хассан эмнэлэг.
-          const er = (xs: Awaited<ReturnType<typeof opts.search>>) => xs.filter((p) => !NOT_ER_PLACE.test(p.name)).slice(0, 3);
-          let items = er(await opts.search({ location, category: "health", subtype: { kinds: [], names: ER_HOSPITAL_NAMES }, sort: "distance", limit: 15 }));
+          const er = (xs: Awaited<ReturnType<typeof opts.search>>) =>
+            xs.filter((p) => !NOT_ER_PLACE.test(p.name)).slice(0, 3);
+          let items = er(
+            await opts.search({
+              location,
+              category: "health",
+              subtype: { kinds: [], names: ER_HOSPITAL_NAMES },
+              sort: "distance",
+              limit: 15,
+            }),
+          );
           // Яаралтай тасагтай эсэхийг хэн ч баталгаажуулаагүй тул "яаралтай тусламжтай" гэж бүү хэл.
           let label = `Ойрхон томоохон эмнэлэг (яаралтай тасагтай эсэхийг ${EMERGENCY_NUMBER}-аас лавлаарай):`;
           if (!items.length) {
-            items = er(await opts.search({ location, category: "health", subtype: { kinds: ["hospital"], names: ["эмнэлэг", "hospital"] }, sort: "distance", limit: 20 }));
+            items = er(
+              await opts.search({
+                location,
+                category: "health",
+                subtype: { kinds: ["hospital"], names: ["эмнэлэг", "hospital"] },
+                sort: "distance",
+                limit: 20,
+              }),
+            );
             label = `Ойрхон эмнэлэг (яаралтай тусламж үзүүлдэг эсэхийг ${EMERGENCY_NUMBER}-аас лавлаарай):`;
           }
           if (items.length) {
@@ -130,13 +162,30 @@ export async function chatRoutes(app: FastifyInstance, opts: Opts) {
         // Зөвхөн ангиллын нэр дамжина; chat-ын текст хадгалагдахгүй (decision 0007, 0017).
         const topics = product ? [`product:${product.category}`] : [...categoryHits(last.content)];
         if (topics.length) void opts.onInterest?.(accountId, topics, "chat").catch(() => {});
-        if (product && (await answerProductByRules(product, { searchProducts: opts.searchProducts, llm: !!opts.assistant }, tagged))) return;
+        if (
+          product &&
+          (await answerProductByRules(product, { searchProducts: opts.searchProducts, llm: !!opts.assistant }, tagged))
+        )
+          return;
         // "1-р хороололд байна", "байршил буруу" гэх мэт: дүрмээр, token-гүй.
-        if (!product && await handleLocation(body.messages, location, { resolveArea: opts.resolveArea, search: opts.search }, (e) => {
-          if (e.t === "meta") source = e.source;
-          emit(e);
-        })) return;
-        if (outside && !product) emit({ t: "text", v: "Та Улаанбаатараас гадна байгаа бололтой. Одоогоор зөвхөн Улаанбаатарын газрууд байгаа тул хотын төвөөс хайлаа.\n\n" });
+        if (
+          !product &&
+          (await handleLocation(
+            body.messages,
+            location,
+            { resolveArea: opts.resolveArea, search: opts.search },
+            (e) => {
+              if (e.t === "meta") source = e.source;
+              emit(e);
+            },
+          ))
+        )
+          return;
+        if (outside && !product)
+          emit({
+            t: "text",
+            v: "Та Улаанбаатараас гадна байгаа бололтой. Одоогоор зөвхөн Улаанбаатарын газрууд байгаа тул хотын төвөөс хайлаа.\n\n",
+          });
         // Богино, тодорхой асуултыг дүрмээр (хурдан, token-гүй); бусдыг Claude-ээр.
         const short = words(last.content).length <= 8;
         // "тэр кино юуны тухай вэ": өмнөх ярианы үргэлжлэл, газрын жагсаалт биш.
@@ -152,7 +201,9 @@ export async function chatRoutes(app: FastifyInstance, opts: Opts) {
             emit(e);
           });
           if (handled) {
-            const hinted = body.messages.some((m) => m.role === "assistant" && m.content.includes("💡 Хаана байгаагаа"));
+            const hinted = body.messages.some(
+              (m) => m.role === "assistant" && m.content.includes("💡 Хаана байгаагаа"),
+            );
             if (!body.location && !hinted) emit({ t: "text", v: TYPE_LOCATION_HINT });
             return;
           }
@@ -168,7 +219,10 @@ export async function chatRoutes(app: FastifyInstance, opts: Opts) {
         if (used === 1) await opts.redis.expire(dayKey, 26 * 3600);
         if (used > opts.llmPerDay) {
           emit({ t: "meta", source: "gate", reason: "llm_daily_limit" });
-          emit({ t: "text", v: "Өнөөдрийн ухаалаг хариултын хязгаар дууслаа. Ойрхон газрын энгийн асуултад хариулсаар байна." });
+          emit({
+            t: "text",
+            v: "Өнөөдрийн ухаалаг хариултын хязгаар дууслаа. Ойрхон газрын энгийн асуултад хариулсаар байна.",
+          });
           return;
         }
         source = "llm";

@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext } from "@playwright/test";
+import { type APIRequestContext, expect } from "@playwright/test";
 
 export const MAILPIT = process.env.MAILPIT_URL ?? "http://localhost:8026";
 
@@ -37,8 +37,12 @@ export function randomUbPoint(): { latitude: number; longitude: number } {
 let areaCell = Math.floor(Math.random() * 40);
 export function areaPoint(): { latitude: number; longitude: number } {
   const c = areaCell++ % 40;
-  const row = Math.floor(c / 8), col = c % 8;
-  return { latitude: 47.845 + row * 0.028 + Math.random() * 0.002, longitude: 106.75 + col * 0.044 + Math.random() * 0.002 };
+  const row = Math.floor(c / 8),
+    col = c % 8;
+  return {
+    latitude: 47.845 + row * 0.028 + Math.random() * 0.002,
+    longitude: 106.75 + col * 0.044 + Math.random() * 0.002,
+  };
 }
 
 /** Тест газар үүсгэнэ (API нь E2E_SEED=true үед л энэ endpoint-тэй). */
@@ -47,7 +51,13 @@ export async function seedPlace(
   p: { name: string; category: string; latitude: number; longitude: number },
 ): Promise<string> {
   const res = await request.post("/api/dev/places", {
-    data: { sourceId: `${p.name}-${Date.now()}`, name: p.name, category: p.category, lat: p.latitude, lng: p.longitude },
+    data: {
+      sourceId: `${p.name}-${Date.now()}`,
+      name: p.name,
+      category: p.category,
+      lat: p.latitude,
+      lng: p.longitude,
+    },
   });
   expect(res.status(), "E2E_SEED=true тохируулсан эсэхийг шалгана уу").toBe(201);
   return ((await res.json()) as { id: string }).id;
@@ -57,21 +67,40 @@ export async function seedPlace(
  * API-аар бүртгүүлж, баталгаажуулна. `request` нь page.request бол refresh cookie
  * хөтөчийн context-д орж, хуудас нээхэд хэрэглэгч нэвтэрсэн байна.
  */
-export async function signUp(request: APIRequestContext, displayName = "Тестер"): Promise<{ email: string; token: string }> {
+export async function signUp(
+  request: APIRequestContext,
+  displayName = "Тестер",
+): Promise<{ email: string; token: string }> {
   const email = uniqueEmail("user");
-  expect((await request.post("/api/auth/register", { data: { email, password: "supersecret1", displayName } })).status()).toBe(201);
+  expect(
+    (await request.post("/api/auth/register", { data: { email, password: "supersecret1", displayName } })).status(),
+  ).toBe(201);
   const code = await readOtp(request, email);
   const res = await request.post("/api/auth/verify", { data: { email, code } });
   expect(res.status()).toBe(200);
   return { email, token: ((await res.json()) as { accessToken: string }).accessToken };
 }
 
-const SYL: [string, string][] = [["ба", "ba"], ["ло", "lo"], ["ри", "ri"], ["ма", "ma"], ["ту", "tu"], ["нэ", "ne"], ["со", "so"], ["да", "da"], ["ги", "gi"], ["зу", "zu"]];
+const SYL: [string, string][] = [
+  ["ба", "ba"],
+  ["ло", "lo"],
+  ["ри", "ri"],
+  ["ма", "ma"],
+  ["ту", "tu"],
+  ["нэ", "ne"],
+  ["со", "so"],
+  ["да", "da"],
+  ["ги", "gi"],
+  ["зу", "zu"],
+];
 
 /** Тест бүрт давтагдашгүй газрын нэр (кирилл ба латин хэлбэр). Жишээ: "Балориту" / "balori tu". */
 export function uniqueAreaWord(): { cyr: string; lat: string } {
   // Эхний үе тогтмол "Зу": санамсаргүй эхлэл ангиллын түлхүүр үгтэй ("gim..." → фитнесс) давхцахгүй.
-  const picks: [string, string][] = [["зу", "zu"], ...Array.from({ length: 6 }, () => SYL[Math.floor(Math.random() * SYL.length)]!)];
+  const picks: [string, string][] = [
+    ["зу", "zu"],
+    ...Array.from({ length: 6 }, () => SYL[Math.floor(Math.random() * SYL.length)]!),
+  ];
   const cyr = picks.map((p) => p[0]).join("");
   return { cyr: cyr[0]!.toUpperCase() + cyr.slice(1), lat: picks.map((p) => p[1]).join("") };
 }
@@ -82,7 +111,14 @@ export async function seedArea(
   a: { name: string; kind: string; latitude: number; longitude: number; label?: string },
 ): Promise<void> {
   const res = await request.post("/api/dev/areas", {
-    data: { sourceId: `${a.name}-${Date.now()}-${Math.random()}`, name: a.name, kind: a.kind, lat: a.latitude, lng: a.longitude, label: a.label },
+    data: {
+      sourceId: `${a.name}-${Date.now()}-${Math.random()}`,
+      name: a.name,
+      kind: a.kind,
+      lat: a.latitude,
+      lng: a.longitude,
+      label: a.label,
+    },
   });
   expect(res.status(), "E2E_SEED=true тохируулсан эсэхийг шалгана уу").toBe(201);
 }

@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { hasProfanity } from "../../lexicon/profanity.js";
 import type { ReviewsService } from "../reviews/service.js";
-import { PRODUCT_CATEGORIES, type CatalogService, type Product } from "./service.js";
+import { type CatalogService, PRODUCT_CATEGORIES, type Product } from "./service.js";
 
 const ListQuery = z.object({
   q: z.string().trim().max(60).optional(),
@@ -35,7 +35,9 @@ export async function catalogRoutes(app: FastifyInstance, opts: { catalog: Catal
     if (!product) return reply.code(404).send({ error: "not_found" });
     const [withRating] = await withStats([product]);
     const reviews = await opts.reviews.feed({ placeId: id, viewer: req.accountId, limit: 20 });
-    const myReview = req.accountId ? ((await opts.reviews.feed({ placeId: id, viewer: req.accountId, author: req.accountId, limit: 1 }))[0] ?? null) : null;
+    const myReview = req.accountId
+      ? ((await opts.reviews.feed({ placeId: id, viewer: req.accountId, author: req.accountId, limit: 1 }))[0] ?? null)
+      : null;
     return { product: withRating, reviews, myReview };
   });
 

@@ -19,12 +19,12 @@ review бүр upvote, сэтгэгдэлтэй пост. Хэрэглэгч нэ
 Repo-д ажиллаж эхлэхээсээ өмнө [`AGENTS.md`](AGENTS.md)-г уншина. Өөрчлөлт бүрийн дараа
 доорх бүртгэлийг шинэчлэх нь заавал:
 
-| Бүртгэл | Юу бичих |
-| --- | --- |
-| [`docs/log/CHANGELOG.md`](docs/log/CHANGELOG.md) | Update, засвар, deploy |
-| [`docs/log/ROLLBACKS.md`](docs/log/ROLLBACKS.md) | Буцаасан өөрчлөлт ба шалтгаан |
-| [`docs/log/INCIDENTS.md`](docs/log/INCIDENTS.md) | Алдаа, үндсэн шалтгаан, засвар |
-| [`docs/decisions/`](docs/decisions/) | Архитектур, технологийн шийдвэр |
+| Бүртгэл                                          | Юу бичих                        |
+| ------------------------------------------------ | ------------------------------- |
+| [`docs/log/CHANGELOG.md`](docs/log/CHANGELOG.md) | Update, засвар, deploy          |
+| [`docs/log/ROLLBACKS.md`](docs/log/ROLLBACKS.md) | Буцаасан өөрчлөлт ба шалтгаан   |
+| [`docs/log/INCIDENTS.md`](docs/log/INCIDENTS.md) | Алдаа, үндсэн шалтгаан, засвар  |
+| [`docs/decisions/`](docs/decisions/)             | Архитектур, технологийн шийдвэр |
 
 ## Үндсэн урсгал
 
@@ -36,19 +36,19 @@ Repo-д ажиллаж эхлэхээсээ өмнө [`AGENTS.md`](AGENTS.md)-г
 
 ## Чанарын шаардлага
 
-| Шаардлага | Зорилт |
-| --- | --- |
-| Зэрэг хэрэглэгч | 300 хүртэл, нэг дор |
-| Bot-ын хурд | Эхний үг 1 сек дотор (streaming), бүтэн хариулт 3–5 сек |
-| API | p95 < 300 мс |
-| Төхөөрөмж | Эхлээд web, утаснаас хялбар (mobile-first, PWA) |
-| Нууцлал | Login, chat-ыг шифрлэлттэй, мессежийг log-д бичихгүй, chat 7 хоногийн дараа устна |
-| FE | Dynamic, micro front-end (Next.js Multi-Zones), Tailwind + shadcn/ui, dark mode |
-| Бүртгэл | Email эсвэл утас OTP-оор заавал баталгаажуулна |
-| Review-ийн нэр | Нэрээ харуулах эсвэл нууцлах (anonymous) сонголт review бүрт |
-| Хурд | Pagination, CDN, Redis cache, Lighthouse + k6 budget CI-д (утсаар < 2 сек) |
-| Хамгаалалт | WAF, rate limit, Turnstile, security header, CI-д dependency/secret/image scan, OWASP ZAP |
-| Chat хамгаалалт | Хараалын үг блоклох, утгагүй мессежид LLM-гүй хариулах (token хэмнэлт), rate limit |
+| Шаардлага       | Зорилт                                                                                    |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| Зэрэг хэрэглэгч | 300 хүртэл, нэг дор                                                                       |
+| Bot-ын хурд     | Эхний үг 1 сек дотор (streaming), бүтэн хариулт 3–5 сек                                   |
+| API             | p95 < 300 мс                                                                              |
+| Төхөөрөмж       | Эхлээд web, утаснаас хялбар (mobile-first, PWA)                                           |
+| Нууцлал         | Login, chat-ыг шифрлэлттэй, мессежийг log-д бичихгүй, chat 7 хоногийн дараа устна         |
+| FE              | Dynamic, micro front-end (Next.js Multi-Zones), Tailwind + shadcn/ui, dark mode           |
+| Бүртгэл         | Email эсвэл утас OTP-оор заавал баталгаажуулна                                            |
+| Review-ийн нэр  | Нэрээ харуулах эсвэл нууцлах (anonymous) сонголт review бүрт                              |
+| Хурд            | Pagination, CDN, Redis cache, Lighthouse + k6 budget CI-д (утсаар < 2 сек)                |
+| Хамгаалалт      | WAF, rate limit, Turnstile, security header, CI-д dependency/secret/image scan, OWASP ZAP |
+| Chat хамгаалалт | Хараалын үг блоклох, утгагүй мессежид LLM-гүй хариулах (token хэмнэлт), rate limit        |
 
 ## Архитектур (санал, v0.1)
 
@@ -68,17 +68,17 @@ Web client ──HTTPS / WebSocket──> API Gateway
                          NATS JetStream (event bus)
 ```
 
-| Service | Үүрэг |
-| --- | --- |
-| API Gateway | Нэг орох цэг, routing, JWT шалгах, rate limit |
-| Auth | Бүртгэл, нэвтрэлт, access/refresh token |
-| User | Профайл, хувийн мэдээллийн зөвшөөрөл (consent) |
-| Chat | Real time chat, chatbot (LLM): ойролцоох газар санал болгох, review асуух |
-| Review | Газар ба бүтээгдэхүүний review, upvote, сэтгэгдэл, feed, moderation |
-| Place | Газар, category, байршлаар хайх (PostGIS), шууд мэдээлэл (очер, хаалттай), review хийсэн/хийгдээгүй |
-| Catalog | Бүтээгдэхүүн, брэнд (гоо сайхны бараа г.м.) |
-| Battle | Хоёрын аль нь тэмцээн, Elo оноо (нэг товшилтоор өгөгдөл цуглуулах) |
-| Ingestion | Нээлттэй эх сурвалжаас газрын мэдээлэл татах |
+| Service     | Үүрэг                                                                                               |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| API Gateway | Нэг орох цэг, routing, JWT шалгах, rate limit                                                       |
+| Auth        | Бүртгэл, нэвтрэлт, access/refresh token                                                             |
+| User        | Профайл, хувийн мэдээллийн зөвшөөрөл (consent)                                                      |
+| Chat        | Real time chat, chatbot (LLM): ойролцоох газар санал болгох, review асуух                           |
+| Review      | Газар ба бүтээгдэхүүний review, upvote, сэтгэгдэл, feed, moderation                                 |
+| Place       | Газар, category, байршлаар хайх (PostGIS), шууд мэдээлэл (очер, хаалттай), review хийсэн/хийгдээгүй |
+| Catalog     | Бүтээгдэхүүн, брэнд (гоо сайхны бараа г.м.)                                                         |
+| Battle      | Хоёрын аль нь тэмцээн, Elo оноо (нэг товшилтоор өгөгдөл цуглуулах)                                  |
+| Ingestion   | Нээлттэй эх сурвалжаас газрын мэдээлэл татах                                                        |
 
 ## Шийдвэрлэгдсэн зүйлс
 
@@ -113,9 +113,9 @@ cd chatbot-review
 docker compose up --build -d --wait
 ```
 
-| Хаяг | Юу вэ |
-| --- | --- |
-| http://localhost:8080 | Апп: community (нэвтрэхгүйгээр), chat, бүртгэл |
+| Хаяг                  | Юу вэ                                               |
+| --------------------- | --------------------------------------------------- |
+| http://localhost:8080 | Апп: community (нэвтрэхгүйгээр), chat, бүртгэл      |
 | http://localhost:8025 | Mailpit: local дээр илгээсэн OTP захидлууд энд ирнэ |
 
 Зогсоох: `docker compose down` (өгөгдлийг устгах бол `docker compose down -v`).

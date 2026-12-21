@@ -176,10 +176,10 @@ export function createAuthService(deps: AuthDeps) {
         // Тасарсан хүсэлтийн дараах дахин оролдлого: орлуулсан token хэзээ ч ашиглагдаагүй (browser-т хүрээгүй) бол
         // түүнийг хүчингүй болгоод шинэ token өгнө. Орлуулсан token аль хэдийн ашиглагдсан бол энэ нь хулгай: доор гэр бүлийг хаана.
         const next = await issueSession(row.account_id, userAgent, row.family_id);
-        const upd = await db.query("UPDATE auth.refresh_tokens SET revoked_at = now(), replaced_by = $2 WHERE id = $1 AND revoked_at IS NULL", [
-          row.replaced_by,
-          next.refreshId,
-        ]);
+        const upd = await db.query(
+          "UPDATE auth.refresh_tokens SET revoked_at = now(), replaced_by = $2 WHERE id = $1 AND revoked_at IS NULL",
+          [row.replaced_by, next.refreshId],
+        );
         if (upd.rowCount) {
           // Дахин тасарвал ч хуучин cookie ажиллахын тулд шинэ token руу заана.
           await db.query("UPDATE auth.refresh_tokens SET replaced_by = $2 WHERE id = $1", [row.id, next.refreshId]);
@@ -188,9 +188,10 @@ export function createAuthService(deps: AuthDeps) {
         await db.query("UPDATE auth.refresh_tokens SET revoked_at = now() WHERE id = $1", [next.refreshId]);
       }
       if (row.revoked_at) {
-        await db.query("UPDATE auth.refresh_tokens SET revoked_at = now() WHERE family_id = $1 AND revoked_at IS NULL", [
-          row.family_id,
-        ]);
+        await db.query(
+          "UPDATE auth.refresh_tokens SET revoked_at = now() WHERE family_id = $1 AND revoked_at IS NULL",
+          [row.family_id],
+        );
         throw new AuthError(401, "refresh_reused");
       }
       if (row.expired) throw new AuthError(401, "refresh_expired");
@@ -208,12 +209,16 @@ export function createAuthService(deps: AuthDeps) {
     },
 
     async logout(token: string) {
-      const res = await db.query<{ family_id: string }>("SELECT family_id FROM auth.refresh_tokens WHERE token_hash = $1", [
-        sha256(token),
-      ]);
+      const res = await db.query<{ family_id: string }>(
+        "SELECT family_id FROM auth.refresh_tokens WHERE token_hash = $1",
+        [sha256(token)],
+      );
       const fam = res.rows[0]?.family_id;
       if (fam) {
-        await db.query("UPDATE auth.refresh_tokens SET revoked_at = now() WHERE family_id = $1 AND revoked_at IS NULL", [fam]);
+        await db.query(
+          "UPDATE auth.refresh_tokens SET revoked_at = now() WHERE family_id = $1 AND revoked_at IS NULL",
+          [fam],
+        );
       }
     },
   };

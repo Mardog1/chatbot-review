@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { readOtp, uniqueEmail } from "./helpers";
 
-test("бүртгүүлэх (нууц үг 2 удаа, харуулах) → email код → нүүр → reload → гарах → нэвтрэх", async ({ page, request }) => {
+test("бүртгүүлэх (нууц үг 2 удаа, харуулах) → email код → нүүр → reload → гарах → нэвтрэх", async ({
+  page,
+  request,
+}) => {
   const email = uniqueEmail("ui");
 
   // Нүүр хуудас (community) нэвтрэхгүйгээр нээгдэнэ

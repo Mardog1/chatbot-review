@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { type APIRequestContext, expect, test } from "@playwright/test";
 import { CSRF, readOtp, uniqueEmail } from "./helpers";
 
 async function verifiedUser(request: APIRequestContext) {
@@ -55,7 +55,9 @@ test("refresh rotation: хуучин refresh token дахин ашиглавал
   await plain.dispose();
 });
 
-test("refresh тасарсан (хуудас дахин ачаалсан): саяхан солигдсон token-оор дахин refresh хийж болно, хэрэглэгч гарахгүй", async ({ playwright }) => {
+test("refresh тасарсан (хуудас дахин ачаалсан): саяхан солигдсон token-оор дахин refresh хийж болно, хэрэглэгч гарахгүй", async ({
+  playwright,
+}) => {
   const ctx = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL });
   const { rt } = await verifiedUser(ctx);
   const plain = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL });

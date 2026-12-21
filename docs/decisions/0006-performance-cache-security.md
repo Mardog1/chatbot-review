@@ -5,10 +5,13 @@
 - Хэн: Claude Code (margad orhon-ий шаардлагаар)
 
 ## Нөхцөл байдал
+
 Эзэмшигч: хэт их өгөгдөл харуулж удаашруулахаас зайлсхийх, cache болон хурд нэмэх, хамгаалалтыг сайжруулах.
 
 ## Шийдвэр
+
 **Хурд ба cache**
+
 - Жагсаалт бүр cursor pagination (20), infinite scroll; bot 3–5 санал; API зөвхөн хэрэгтэй талбар.
 - CDN (CloudFront эсвэл Cloudflare): JS/CSS, WebP/AVIF зураг, map tile.
 - HTTP: нийтийн хуудас `stale-while-revalidate` + ETag; хувийн өгөгдөл `private, no-store`.
@@ -20,6 +23,7 @@
 - Зорилт: утсаар анхны ачаалалт < 2 сек, zone бүрийн JS < 200 KB. CI-д Lighthouse + k6 budget, хэтэрвэл PR болино.
 
 **Хамгаалалт**
+
 - CDN + WAF (DDoS, bot), сервер/DB private subnet.
 - Gateway: IP + хэрэглэгчээр rate limit, бүртгэл/OTP/login-д Cloudflare Turnstile, хүсэлтийн хэмжээний хязгаар.
 - Security header (CSP, HSTS г.м.), httpOnly cookie, CSRF.
@@ -30,5 +34,6 @@
 - Хяналт: нэвтрэлтийн амжилтгүй оролдлого, rate limit хэтрэлтэд alert.
 
 ## Үр дагавар
+
 Cache шинэчлэлтийн логик (event → invalidation) нэмэгдэнэ, буруу бол хуучин өгөгдөл харагдах эрсдэлтэй:
 E2E test-ээр шалгана. Эзэмшигчийн DevOps/QA туршлагад тохирох CI хамгаалалтын хэрэгслүүд олон.
