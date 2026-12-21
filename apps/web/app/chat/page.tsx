@@ -58,12 +58,12 @@ type ChatEvent =
 
 /** Эхлэлийн 6 карт (жишээ зургийн дагуу): дарахад шууд асуулт илгээнэ. */
 const STARTERS = [
-  { icon: "🍜", title: "Ойрхон хоол", desc: "Үнэлгээ сайтай хоолны газар", q: "Үнэлгээ сайтай хоолны газар" },
-  { icon: "☕", title: "Кофе шоп", desc: "Ойролцоох кофе шопууд", q: "Ойрхон кофе шоп" },
-  { icon: "⛽", title: "Шатахуун", desc: "Хамгийн ойр шатахуун түгээх газар", q: "Ойрхон шатахуун" },
-  { icon: "💊", title: "24 цагийн эмийн сан", desc: "Шөнө ч ажилладаг эмийн сан", q: "24 цагийн эмийн сан" },
-  { icon: "🧴", title: "Барааны review", desc: "Гоо сайхны бараа, бусдын санал", q: "Гоо сайхны бараа санал болго" },
-  { icon: "🏋️", title: "Фитнесс", desc: "Ойрхон фитнесс заал", q: "Ойрхон фитнесс заал" },
+  { topic: "food", icon: "🍜", title: "Ойрхон хоол", desc: "Үнэлгээ сайтай хоолны газар", q: "Үнэлгээ сайтай хоолны газар" },
+  { topic: "cafe", icon: "☕", title: "Кофе шоп", desc: "Ойролцоох кофе шопууд", q: "Ойрхон кофе шоп" },
+  { topic: "fuel", icon: "⛽", title: "Шатахуун", desc: "Хамгийн ойр шатахуун түгээх газар", q: "Ойрхон шатахуун" },
+  { topic: "pharmacy", icon: "💊", title: "24 цагийн эмийн сан", desc: "Шөнө ч ажилладаг эмийн сан", q: "24 цагийн эмийн сан" },
+  { topic: "product:cosmetics", icon: "🧴", title: "Барааны review", desc: "Гоо сайхны бараа, бусдын санал", q: "Гоо сайхны бараа санал болго" },
+  { topic: "gym", icon: "🏋️", title: "Фитнесс", desc: "Ойрхон фитнесс заал", q: "Ойрхон фитнесс заал" },
 ];
 
 export default function ChatPage() {
@@ -494,6 +494,17 @@ export default function ChatPage() {
   }, [token, started]);
   const chosenTopics = (interests?.chosen ?? []).map(topicMeta).filter((t) => !!t);
   const suggestedTopics = (interests?.suggested ?? []).map(topicMeta).filter((t) => !!t);
+  const [showAllCards, setShowAllCards] = useState(false);
+  const covered = new Set([...chosenTopics, ...suggestedTopics].map((t) => t.id));
+  type StartCard = { key: string; kind: "chosen" | "suggested" | "starter"; icon: string; title: string; desc: string; q: string };
+  const startCards: StartCard[] = [
+    ...chosenTopics.map((t) => ({ key: t.id, kind: "chosen" as const, icon: t.emoji, title: topicLabel(t), desc: t.q, q: t.q })),
+    ...suggestedTopics.map((t) => ({ key: t.id, kind: "suggested" as const, icon: t.emoji, title: topicLabel(t), desc: t.q, q: t.q })),
+  ];
+  for (const c of STARTERS) {
+    if (startCards.length >= 6) break;
+    if (!covered.has(c.topic)) startCards.push({ key: c.title, kind: "starter", icon: c.icon, title: c.title, desc: c.desc, q: c.q });
+  }
   const lastUser = [...msgs].reverse().find((m) => m.role === "user" && !m.text.startsWith("📍") && m.text !== "Тийм" && m.text !== "Үгүй");
   // Бичиж байвал таарах санал, ярилцаж эхэлсэн бол дараагийн алхам, эс бөгөөс (hero-д) цагт тохирсон жишээ.
   const chips = input.trim() ? completeChips(input) : started ? followUpChips(lastUser?.text ?? null, tick) : [];
@@ -582,47 +593,35 @@ export default function ChatPage() {
             <StarBot className="star-glow animate-pop mx-auto block size-16" />
             <h1 className="mt-5 text-[26px] font-medium tracking-tight md:text-3xl">Сайн байна уу, {firstName}</h1>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-zinc-500">Юу хайж байна? Ойрхон газар, барааг бусдын review-д тулгуурлан санал болгоно.</p>
-            {(chosenTopics.length > 0 || suggestedTopics.length > 0) && (
-              <div className="mt-6 space-y-3 text-left">
-                {chosenTopics.length > 0 && (
-                  <div data-testid="my-interests">
-                    <div className="mb-1.5 flex items-center justify-between px-1">
-                      <p className="text-xs font-semibold text-zinc-500">Таны сонирхол</p>
-                      <a href="/me?tab=interests" className="text-xs font-semibold text-zinc-500 hover:text-brand">Засах</a>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {chosenTopics.map((t) => (
-                        <button key={t.id} type="button" data-testid="interest-chip" onClick={() => send(t.q)} className="app-card rounded-full px-3.5 py-2 text-sm font-medium transition hover:-translate-y-0.5">
-                          <span aria-hidden="true">{t.emoji}</span> {topicLabel(t)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {suggestedTopics.length > 0 && (
-                  <div data-testid="suggested-interests">
-                    <p className="mb-1.5 px-1 text-xs font-semibold text-zinc-500">Танд санал болгох</p>
-                    <div className="flex flex-wrap gap-2">
-                      {suggestedTopics.map((t) => (
-                        <button key={t.id} type="button" data-testid="suggested-chip" onClick={() => send(t.q)} className="rounded-full border border-dashed border-zinc-300 px-3.5 py-2 text-sm font-medium text-zinc-600 transition hover:border-brand hover:text-brand">
-                          <span aria-hidden="true">{t.emoji}</span> {topicLabel(t)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+            {/* Сонирхол ба жишээ картууд нэг сүлжээнд (эзэмшигч 2026-12-21: "сонирхол chat дээр гарахгүй, sync хийх"):
+                өөрөө сонгосон сонирхол эхэнд, дараа нь анзаарсан санал, үлдсэн зайг ерөнхий жишээгээр нөхнө (нийт ≥6). */}
+            {chosenTopics.length > 0 && (
+              <div data-testid="my-interests" className="mt-7 mb-2 flex items-center justify-between px-1 text-left">
+                <p className="text-xs font-semibold text-zinc-500">Таны сонирхол</p>
+                <a href="/me?tab=interests" className="text-xs font-semibold text-zinc-500 hover:text-brand">Засах</a>
               </div>
             )}
-            {/* Сонирхлын чип байвал утсанд 4 жишээ л үлдээнэ: эхний дэлгэц хэт урт болж байсан. */}
-            <div className="mt-7 grid grid-cols-2 gap-2.5 text-left sm:grid-cols-3">
-              {STARTERS.map((c, i) => (
-                <button key={c.title} type="button" data-testid="suggestion" onClick={() => send(c.q)} className={`${i >= 4 && (chosenTopics.length || suggestedTopics.length) ? "hidden sm:flex" : "flex"} app-card group flex-col items-start gap-1.5 p-3.5 text-left transition hover:-translate-y-0.5`}>
+            <div className={`${chosenTopics.length ? "" : "mt-7"} grid grid-cols-2 gap-2.5 text-left sm:grid-cols-3`}>
+              {startCards.map((c, i) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  data-testid={c.kind === "chosen" ? "interest-chip" : c.kind === "suggested" ? "suggested-chip" : "suggestion"}
+                  onClick={() => send(c.q)}
+                  className={`${i >= 6 && !showAllCards ? "hidden" : "flex"} app-card group relative flex-col items-start gap-1.5 p-3.5 text-left transition hover:-translate-y-0.5 ${c.kind === "suggested" ? "border-dashed" : ""}`}
+                >
+                  {c.kind === "suggested" && <span className="absolute right-2.5 top-2.5 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-brand">Танд</span>}
                   <span className="app-icon size-8 text-base" aria-hidden="true">{c.icon}</span>
-                  <span className="mt-1 text-[13px] font-semibold leading-snug">{c.title}</span>
+                  <span data-testid="card-title" className="mt-1 text-[13px] font-semibold leading-snug">{c.title}</span>
                   <span className="text-xs leading-snug text-zinc-500">{c.desc}</span>
                 </button>
               ))}
             </div>
+            {startCards.length > 6 && !showAllCards && (
+              <button type="button" data-testid="show-all-cards" onClick={() => setShowAllCards(true)} className="mx-auto mt-3 rounded-full px-4 py-2 text-sm font-semibold text-zinc-500 hover:text-brand">
+                Бүгдийг харах ({startCards.length - 6})
+              </button>
+            )}
           </div>
         )}
         <div className={`space-y-3 ${started ? "mt-4 flex-1" : ""}`} aria-live="polite">

@@ -70,12 +70,28 @@ test("сонирхол UI: профайл дээр сонгоход chat-ын э
   await expect(page.getByTestId("interests")).not.toContainText("Танд санал болгох");
 
   await page.goto("/chat");
-  await expect(page.getByTestId("my-interests").getByTestId("interest-chip")).toHaveText(["☕ Кофе"]);
-  await expect(page.getByTestId("suggested-interests").getByTestId("suggested-chip")).toHaveText(["💊 Эмийн сан"]);
+  // Сонирхол, санал, жишээ нэг сүлжээнд: сонгосон эхэнд, анзаарсан дараа нь, жишээ давхардахгүй (кофе, эмийн сан хасагдана).
+  await expect(page.getByTestId("my-interests")).toContainText("Таны сонирхол");
+  await expect(page.getByTestId("interest-chip").getByTestId("card-title")).toHaveText(["Кофе"]);
+  await expect(page.getByTestId("suggested-chip").getByTestId("card-title")).toHaveText(["Эмийн сан"]);
+  await expect(page.getByTestId("suggestion").getByTestId("card-title")).toHaveText(["Ойрхон хоол", "Шатахуун", "Барааны review", "Фитнесс"]);
   // Эхлээгүй chat доош гүйлгэгдэхгүй: мэндчилгээ толгойн ард орохгүй (эзэмшигчийн screenshot 2026-12-21).
   await page.waitForTimeout(800);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await expect(page.getByRole("heading", { name: /^Сайн байна уу/ })).toBeInViewport();
   await page.getByTestId("interest-chip").click();
   await expect(page.getByTestId("user-msg")).toHaveText(["Ойрхон кофе"]);
+});
+
+test("сонирхол олон бол эхний 6 карт харагдаж, \"Бүгдийг харах\" дарахад бүгд гарна", async ({ page }) => {
+  const { token } = await signUp(page.request, "Олон");
+  const topics = ["food", "cafe", "fuel", "gym", "bar", "cinema", "leisure", "product:skincare"];
+  await page.request.put("/api/me/interests", { headers: auth(token), data: { topics } });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/chat");
+  await expect(page.getByTestId("interest-chip")).toHaveCount(8);
+  await expect(page.getByTestId("interest-chip").filter({ visible: true })).toHaveCount(6);
+  await expect(page.getByTestId("suggestion")).toHaveCount(0);
+  await page.getByTestId("show-all-cards").click();
+  await expect(page.getByTestId("interest-chip").filter({ visible: true })).toHaveCount(8);
 });
