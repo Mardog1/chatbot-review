@@ -57,12 +57,28 @@ export default function PlacePage() {
   return (
     <Shell>
       <Link
-        href={fromChat ? "/chat" : from === "saved" ? "/me?tab=saved" : from === "me" ? "/me" : "/"}
+        href={
+          fromChat
+            ? "/chat"
+            : from === "community"
+              ? "/community"
+              : from === "saved"
+                ? "/me?tab=saved"
+                : from === "me"
+                  ? "/me"
+                  : "/"
+        }
         data-testid="back-link"
         className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-zinc-500 hover:text-brand"
       >
         <BackIcon width={16} height={16} />{" "}
-        {fromChat ? "Chat руу буцах" : from === "me" || from === "saved" ? "Профайл" : "Community"}
+        {fromChat
+          ? "Chat руу буцах"
+          : from === "me" || from === "saved"
+            ? "Профайл"
+            : from === "community"
+              ? "Community"
+              : "Home"}
       </Link>
       {missing && <p className="card mt-4 p-6 text-center text-zinc-500">Газар олдсонгүй.</p>}
       {data && meta && (
@@ -116,6 +132,13 @@ export default function PlacePage() {
               >
                 {data.place.saved ? "🔖 Хадгалсан" : "🔖 Хадгалах"}
               </button>
+              <Link
+                href={`/community?place=${id}`}
+                data-testid="discuss-place"
+                className="flex-1 rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-center text-sm font-bold text-zinc-700 transition hover:text-brand"
+              >
+                💬 Ярилцах
+              </Link>
             </div>
           </section>
           <h2 className="mt-6 text-lg font-semibold">Review ({data.reviews.length})</h2>

@@ -16,6 +16,16 @@
 
 ---
 
+### 2026-12-22 — Reddit шиг Community хэсэг; хуучин Community → Home
+
+- Хэн: Claude Code. Branch `claude/project-thread-h8mz9n` (`claude/project-thread-bxpsiv`, 6a6876f дээрээс, PR #5). Шийдвэр `docs/decisions/0021-community-posts.md`.
+- Яагаад: эзэмшигч (2026-12-22): нүүр хуудсыг "Home" гэж нэрлэх, газрыг магтах, шүүмжлэх, юу нь болж, юу нь болохгүй байсныг харуулах, амархан орж бичдэг Reddit шиг тусдаа хэсэг.
+- API: migration `014_community.sql` (schema `community`; 013 нь PR #4-ийнх), модуль `modules/community` (`GET/POST /posts`, `GET/DELETE /posts/:id`, `POST /posts/:id/vote`, `POST /posts/:id/comments`, `DELETE /comments/:id`, `POST /comments/:id/vote`, `GET /me/community`). Газрыг нэрээр хайх `GET /places/search` (`places/name-search.ts`, кирилл/латин).
+- Web: `/community`, `/community/[id]`, `components/community/*`, `lib/community.ts`; цэс Home, Chat, Community, Профайл; газрын хуудсанд "Ярилцах".
+- `/community/feed` API нь Home-ийн review урсгал хэвээр (нэрийг солиогүй).
+- Шалгасан: lint, typecheck, unit 8/8. E2E 96/96 (docker-гүй, api/web-ийг шууд ажиллуулсан). Эзэмшигчийн PC дээр ажиллуулаагүй.
+- Rollback хийх арга: PR-ийн merge commit-ийг `git revert -m 1`; `DROP SCHEMA community CASCADE` ба `schema_migrations`-аас `014_community.sql`-ийг хасна (бичсэн пост, сэтгэгдэл устна, эхлээд backup).
+
 ### 2026-12-22 — Code review: нэг стандарт, том файлуудыг хуваах, алдааны засвар
 
 - Хэн: Claude Code. Branch `claude/project-thread-bxpsiv` (`claude/project-thread-huwo5p`, 416f135 дээрээс). Шийдвэр `docs/decisions/0020-code-standard-biome.md`.

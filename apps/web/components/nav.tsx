@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth";
-import { ChatIcon, CommunityIcon, UserIcon } from "./icons";
+import { ChatIcon, CommunityIcon, HomeIcon, UserIcon } from "./icons";
 
 // Үндсэн цэс, профайл карт: бүх хуудасны хүрээ (shell.tsx) ба chat-ын зүүн цэс (chat-history.tsx) хоёул эндээс авна.
 
-const COMMUNITY = { href: "/", label: "Community", Icon: CommunityIcon };
+const HOME = { href: "/", label: "Home", Icon: HomeIcon };
+const COMMUNITY = { href: "/community", label: "Community", Icon: CommunityIcon };
 const CHAT = { href: "/chat", label: "Chat", Icon: ChatIcon };
 const PROFILE = { href: "/me", label: "Профайл", Icon: UserIcon };
 
@@ -16,7 +17,7 @@ const isActive = (href: string, path: string) => (href === "/" ? path === "/" : 
 /** Зүүн цэсний холбоосууд. `chatFirst`: chat хуудсанд Chat хамгийн дээр. */
 export function SideNav({ chatFirst }: { chatFirst?: boolean }) {
   const path = usePathname();
-  const items = chatFirst ? [CHAT, COMMUNITY, PROFILE] : [COMMUNITY, CHAT, PROFILE];
+  const items = chatFirst ? [CHAT, HOME, COMMUNITY, PROFILE] : [HOME, CHAT, COMMUNITY, PROFILE];
   return (
     <nav className="flex flex-col gap-0.5" aria-label="Үндсэн цэс">
       {items.map(({ href, label, Icon }) => {
@@ -43,7 +44,7 @@ export function BottomNav() {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] md:hidden">
       <div className="app-card mx-auto flex max-w-sm items-center justify-around p-1.5 shadow-xl shadow-teal-900/10">
-        {[COMMUNITY, CHAT, PROFILE].map(({ href, label, Icon }) => {
+        {[HOME, CHAT, COMMUNITY, PROFILE].map(({ href, label, Icon }) => {
           const active = isActive(href, path);
           return (
             <Link

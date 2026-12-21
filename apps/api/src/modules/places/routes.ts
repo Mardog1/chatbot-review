@@ -1,8 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { UB_CENTER } from "../../geo.js";
 import type { ReviewsService } from "../reviews/service.js";
 import type { OnInterest } from "../users/types.js";
 import type { AreasService } from "./areas.js";
+import type { NameSearch } from "./name-search.js";
 import { CATEGORIES, type PlacesService } from "./service.js";
 
 const PAGE_SIZE = 20;
@@ -20,6 +22,12 @@ const DevArea = z.object({
   lng: z.number(),
   label: z.string().max(200).optional(),
 });
+const SearchQuery = z.object({
+  q: z.string().trim().min(1).max(60),
+  lat: z.coerce.number().min(-90).max(90).default(UB_CENTER.lat),
+  lng: z.coerce.number().min(-180).max(180).default(UB_CENTER.lng),
+});
+const SEARCH_LIMIT = 8;
 const Id = z.object({ id: z.uuid() });
 
 const DevPlace = z.object({
@@ -37,6 +45,7 @@ export async function placesRoutes(
   app: FastifyInstance,
   opts: {
     places: PlacesService;
+    placeNames: NameSearch;
     areas: AreasService;
     reviews: ReviewsService;
     devSeed: boolean;
@@ -62,6 +71,19 @@ export async function placesRoutes(
       .object({ lat: z.coerce.number().min(-90).max(90), lng: z.coerce.number().min(-180).max(180) })
       .parse(req.query);
     return { area: await opts.areas.nearest(q) };
+  });
+
+  // Нэрээр хайх (кирилл, латин аль ч бичлэгээр): Community-д газар сонгоход.
+  app.get("/places/search", async (req) => {
+    const { q, lat, lng } = SearchQuery.parse(req.query);
+    const hits = await opts.placeNames.search(q, { lat, lng }, SEARCH_LIMIT);
+    const byId = await opts.places.getMany(hits.map((h) => h.id));
+    return {
+      items: hits.flatMap((h) => {
+        const p = byId.get(h.id);
+        return p ? [{ ...p, distanceM: h.distanceM }] : [];
+      }),
+    };
   });
 
   app.get("/places/:id", { preHandler: app.optionalAuth }, async (req, reply) => {
@@ -102,6 +124,7 @@ export async function placesRoutes(
       const p = DevPlace.parse(req.body);
       const id = await opts.places.upsert({ ...p, source: "test", attribution: "E2E test" });
       opts.areas.invalidate();
+      opts.placeNames.invalidate();
       return reply.code(201).send({ id });
     });
     // Overture import-ийн нэгтгэх логикийг E2E-д шалгах (интернэтгүй): нэг бичлэгийг mergeExternal-аар оруулна.
@@ -113,6 +136,7 @@ export async function placesRoutes(
       }).parse(req.body);
       const res = await opts.places.mergeExternal({ ...p, attribution: "E2E test" });
       opts.areas.invalidate();
+      opts.placeNames.invalidate();
       return reply.code(201).send(res);
     });
     // Suite эхлэхэд (e2e/global-setup.ts): хуучин туршилтын газар шинэ тестэд саад болохгүй (INCIDENTS 2026-12-19).
@@ -120,6 +144,7 @@ export async function placesRoutes(
       const removed = await opts.places.removeTestPlaces();
       const removedAreas = await opts.areas.removeTest();
       opts.areas.invalidate();
+      opts.placeNames.invalidate();
       return { removed, removedAreas };
     });
     app.post("/dev/areas", async (req, reply) => {

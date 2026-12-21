@@ -25,7 +25,7 @@ export function Shell({ children, sidebar }: { children: React.ReactNode; sideba
       </div>
     );
   }
-  // Бусад хуудас (Community, газар, профайл, бараа): chat-тай ижил "app" хүрээ (decision 0016).
+  // Бусад хуудас (Home, Community, газар, профайл, бараа): chat-тай ижил "app" хүрээ (decision 0016).
   // md+: зүүн цэс + бөөрөнхий самбар. Утсанд: дээд мөр (лого, горим, профайл) + доод навигаци.
   return (
     <div className="app-bg min-h-dvh md:pl-[264px]">
