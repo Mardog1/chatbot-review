@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { ReviewsService } from "../reviews/service.js";
 import type { AreasService } from "./areas.js";
+import { branchToInput } from "./branches.js";
 import { CATEGORIES, type Place, type PlacesService } from "./service.js";
 
 const ListQuery = z.object({
@@ -30,6 +31,7 @@ const DevPlace = z.object({
   lat: z.number(),
   lng: z.number(),
   address: z.string().max(300).optional(),
+  phone: z.string().max(40).optional(),
 });
 
 export async function placesRoutes(
@@ -98,10 +100,27 @@ export async function placesRoutes(
     });
     // Overture import-ийн нэгтгэх логикийг E2E-д шалгах (интернэтгүй): нэг бичлэгийг mergeExternal-аар оруулна.
     app.post("/dev/places-merge", async (req, reply) => {
-      const p = DevPlace.extend({ source: z.literal("test-overture"), phone: z.string().max(40).optional(), website: z.string().max(200).optional() }).parse(req.body);
+      const p = DevPlace.extend({ source: z.literal("test-overture"), phone: z.string().max(40).optional(), website: z.string().max(200).optional(), facebook: z.string().max(200).optional() }).parse(req.body);
       const res = await opts.places.mergeExternal({ ...p, attribution: "E2E test" });
       opts.areas.invalidate();
       return reply.code(201).send(res);
+    });
+    // Цэвэрлэх pipeline (decision 0018): брэндийн CSV мөрийг import-тэй ижил дүрмээр оруулна (source = brand:test-<домэйн>).
+    app.post("/dev/branch-row", async (req, reply) => {
+      const row = z.record(z.string(), z.string().max(400)).parse(req.body);
+      const input = branchToInput(row, "brand:test-");
+      if (typeof input === "string") return reply.code(422).send({ skipped: input });
+      const res = await opts.places.mergeExternal(input);
+      opts.areas.invalidate();
+      return reply.code(201).send(res);
+    });
+    app.get("/dev/merge-candidates", async (req) => {
+      const q = z.object({ placeId: z.uuid() }).parse(req.query);
+      return { items: (await opts.places.mergeCandidates({ limit: 500 })).filter((c) => c.placeId === q.placeId || c.targetId === q.placeId) };
+    });
+    app.post("/dev/merge-candidates/resolve", async (req) => {
+      const b = z.object({ placeId: z.uuid(), targetId: z.uuid(), decision: z.enum(["merge", "reject"]) }).parse(req.body);
+      return { result: await opts.places.resolveCandidate(b.placeId, b.targetId, b.decision, async (id) => !(await opts.reviews.stats([id])).has(id)) };
     });
     // Suite эхлэхэд (e2e/global-setup.ts): хуучин туршилтын газар шинэ тестэд саад болохгүй (INCIDENTS 2026-12-19).
     app.post("/dev/reset-test-places", async () => {

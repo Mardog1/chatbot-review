@@ -5,6 +5,7 @@
 import { loadConfig } from "../config.js";
 import { createDb, migrate } from "../db.js";
 import { createAreasService } from "../modules/places/areas.js";
+import { normalizeFacebook, normalizePhone } from "../modules/places/normalize.js";
 import { createPlacesService, type Category } from "../modules/places/service.js";
 import { join } from "node:path";
 import { BEAUTY_NAME, isKaraokeName, LEISURE_NAME, leisureKind, PC_GAME_NAME } from "./name-rules.js";
@@ -239,8 +240,10 @@ async function main() {
       attribution: "© OpenStreetMap contributors (ODbL)",
       kind: kindOf(t),
       openingHours: t.opening_hours ?? null,
-      phone: t.phone ?? t["contact:phone"] ?? null,
+      phone: normalizePhone(t.phone ?? t["contact:phone"] ?? null) ?? t.phone ?? t["contact:phone"] ?? null,
       website: t.website ?? t["contact:website"] ?? null,
+      facebook: normalizeFacebook(t["contact:facebook"] ?? null),
+      license: "ODbL-1.0",
     });
     saved++;
     byCat[cat] = (byCat[cat] ?? 0) + 1;

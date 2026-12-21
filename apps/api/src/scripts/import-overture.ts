@@ -18,6 +18,7 @@ import { loadConfig } from "../config.js";
 import pg from "pg";
 import { createDb, migrate } from "../db.js";
 import { createReviewsService } from "../modules/reviews/service.js";
+import { normalizeAddress, normalizeFacebook } from "../modules/places/normalize.js";
 import { createPlacesService } from "../modules/places/service.js";
 import { dedupeOverture, dropPiledPoints, formatPhone, keepRecord, overtureCategory, overtureKind, safeWebsite, type OvertureRecord } from "./overture-rules.js";
 
@@ -101,6 +102,7 @@ type Raw = {
   addresses?: { freeform?: string | null }[] | null;
   phones?: string[] | null;
   websites?: string[] | null;
+  socials?: string[] | null;
   operating_status?: string | null;
   bbox: { xmin: number; ymin: number };
 };
@@ -117,9 +119,10 @@ function toRecord(r: Raw): OvertureRecord | null {
     confidence: Number(r.confidence ?? 0),
     lat: Number(r.bbox.ymin),
     lng: Number(r.bbox.xmin),
-    address: address && address.length >= 4 ? address.slice(0, 300) : null,
+    address: normalizeAddress(address),
     phone: formatPhone(r.phones?.[0] ?? null),
     website: safeWebsite(r.websites?.[0] ?? null),
+    facebook: (r.socials ?? []).map(normalizeFacebook).find(Boolean) ?? null,
     closed: r.operating_status === "permanently_closed" || r.operating_status === "temporarily_closed",
   };
 }
@@ -139,7 +142,7 @@ async function main() {
         compressors,
         rowStart: g.start,
         rowEnd: g.end,
-        columns: ["id", "confidence", "names", "basic_category", "taxonomy", "addresses", "phones", "websites", "operating_status", "bbox"],
+        columns: ["id", "confidence", "names", "basic_category", "taxonomy", "addresses", "phones", "websites", "socials", "operating_status", "bbox"],
       }))) as Raw[];
       for (const r of rows) {
         if (r.bbox.xmin < W || r.bbox.xmin > E || r.bbox.ymin < S || r.bbox.ymin > N) continue;
@@ -203,6 +206,8 @@ async function main() {
       phone: r.phone,
       website: r.website,
       confidence: r.confidence,
+      facebook: r.facebook,
+      license: "CDLA-Permissive-2.0",
     }, { cleanup: CLEANUP, canRemove });
     if (res.relinked) {
       relinked++;

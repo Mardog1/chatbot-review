@@ -16,6 +16,17 @@
 
 ---
 
+### 2026-12-21 — Өгөгдөл цэвэрлэх pipeline (1-р шат) + сүлжээний салбарууд
+
+- Хэн: Claude Code. Branch `claude/project-thread-qf8jgi` (PR #1-ийн branch дээрээс). Decision `0018`.
+- Migration `013_source_fields_merge_queue.sql`: `place_sources`-д хаяг/утас/вэб/facebook/цаг/raw/лиценз; `places.facebook`; `places.merge_candidates` (шалгах дараалал).
+- `modules/places/normalize.ts` (утас, цаг, хаяг, FB), `branches.ts` (брэнд, CSV мөр → газар), `merge.ts` (`matchScore`, `brandNameMatch`), `service.ts` (`recompute` талбарын эрэмбэ, ATM/брэнд нэгтгэл, дараалал, `resolveCandidate`).
+- Скрипт: `import-branches.js` (`data/brand-branches.csv`, 611 УБ салбар), `review-merges.js`. Overture import Facebook холбоос, лиценз хадгална; OSM import утсыг стандартчилна. Dockerfile `data/`-г хуулна.
+- Web: газрын хуудсанд Facebook холбоос, "tdbm.mn (компанийн сайт)" эх сурвалж.
+- Яагаад: эзэмшигч "raw датаг цэвэрлэх" (2026-12-21), "Эхний шат (1-5)" сонгосон; өөрийн санг бусдад API-аар өгөх зорилго.
+- Шалгасан: `tsc` OK; E2E шинэ `data-cleaning.spec.ts` 2 тест; бүтэн suite 81/82 (gym.spec нэг удаа санамсаргүй байршлын давхцлаас унаж, дахин ажиллуулахад 7/7). Scratch DB: Overture 4 688 → салбар 12 нэгтгэл, 599 шинэ, дараалалд 1; дахин ажиллуулахад тоо тогтвортой.
+- Rollback хийх арга: commit-ыг `git revert`; migration 013 нь зөвхөн багана/хүснэгт нэмдэг (буцаахгүй байж болно). Салбарыг хасах: `DELETE FROM places.places WHERE source LIKE 'brand:%'` (нөөц авсны дараа).
+
 ### 2026-12-21 — Chat-ын эхний дэлгэц доош гүйлгэгдэхгүй
 
 - Хэн: Claude Code. Branch `claude/project-thread-huwo5p`, PR #1. Дэлгэрэнгүй `INCIDENTS.md` (2026-12-21).

@@ -18,6 +18,7 @@ export interface Place {
   open24Assumed?: boolean;
   phone?: string | null;
   website?: string | null;
+  facebook?: string | null;
   /** Мэдээллийн эх сурвалж: "osm", "overture" (газрын хуудсанд). */
   sources?: string[];
   /** Нэвтэрсэн хэрэглэгч хадгалсан эсэх (газрын хуудсанд). */

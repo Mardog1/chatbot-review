@@ -162,6 +162,21 @@ docker compose exec api node dist/scripts/import-overture.js
 Дүрэм өөрчлөгдсөний дараа өмнө тусдаа орсон давхардал, шүүлтэд орохгүй болсон газрыг цэвэрлэхэд:
 `-e CLEANUP=preview` (юу өөрчлөгдөхийг тоолж буцаана), дараа нь нөөц авч `-e CLEANUP=apply` (review-тэй газрыг устгахгүй).
 
+### Сүлжээний салбар ба өгөгдөл цэвэрлэх (decision 0018)
+
+Банк, эмийн сан, үүрэн холбооны компаниудын өөрийн сайтаас авсан салбарууд (`apps/api/data/brand-branches.csv`)
+OSM, Overture-ийн ДАРАА оруулна. Утас, цаг, хаягийг стандартчилж, УБ-ээс гадуурх, овоорсон цэгийг хасаж, брэндийн нэрээр
+(жишээ "ХХБ" = "Худалдаа хөгжлийн банк" = "TDB") 100 м дотор нэгтгэнэ. Талбар бүрийг эх сурвалжийн эрэмбээр сонгоно
+(брэндийн сайт > OSM > Overture). Эргэлзээтэй давхардал "шалгах дараалал"-д орно.
+
+```bash
+docker compose exec -e DRY_RUN=1 api node dist/scripts/import-branches.js   # тоо, жишээ л харах
+docker compose exec api node dist/scripts/import-branches.js
+docker compose exec api node dist/scripts/review-merges.js                  # шалгах дараалал (оноогоор)
+docker compose exec -e MERGE="<place_id>:<target_id>" api node dist/scripts/review-merges.js   # нэгтгэх
+docker compose exec -e REJECT="<place_id>:<target_id>" api node dist/scripts/review-merges.js  # татгалзах
+```
+
 ### Газрын зураг
 
 Анхдагчаар нээлттэй зураг (MapLibre + OpenFreeMap, OpenStreetMap өгөгдөл) ашиглана: key, төлбөр хэрэггүй.

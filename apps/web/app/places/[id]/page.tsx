@@ -13,7 +13,7 @@ import { RatingBadge } from "@/components/stars";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { accentStyle, categoryMeta } from "@/lib/categories";
-import { SOURCE_CREDIT, shortUrl } from "@/lib/sources";
+import { shortUrl, sourceCredit } from "@/lib/sources";
 import type { Place, Review } from "@/lib/types";
 
 export default function PlacePage() {
@@ -90,6 +90,11 @@ export default function PlacePage() {
                   🔗 {shortUrl(data.place.website)}
                 </a>
               )}
+              {data.place.facebook && (
+                <a data-testid="place-facebook" href={data.place.facebook} target="_blank" rel="noreferrer nofollow" className="inline-flex items-center gap-1 font-semibold text-brand hover:underline">
+                  Facebook
+                </a>
+              )}
             </div>
             <div className="space-y-3 px-5 pb-4">
               <MapLinks lat={data.place.lat} lng={data.place.lng} />
@@ -122,12 +127,12 @@ export default function PlacePage() {
             ))}
           </div>
           <p data-testid="place-sources" className="mt-6 text-center text-xs text-zinc-500">
-            {(data.place.sources ?? []).filter((s) => SOURCE_CREDIT[s]).length > 0
-              ? (data.place.sources ?? []).filter((s) => SOURCE_CREDIT[s]).map((s, i) => (
+            {(data.place.sources ?? []).filter((s) => sourceCredit(s)).length > 0
+              ? (data.place.sources ?? []).filter((s) => sourceCredit(s)).map((s, i) => (
                   <span key={s}>
                     {i > 0 && " · "}
-                    <a href={SOURCE_CREDIT[s]!.href} target="_blank" rel="noreferrer" className="underline">
-                      {SOURCE_CREDIT[s]!.label}
+                    <a href={sourceCredit(s)!.href} target="_blank" rel="noreferrer" className="underline">
+                      {sourceCredit(s)!.label}
                     </a>
                   </span>
                 ))
