@@ -211,7 +211,7 @@ export async function buildApp(config: Config) {
       return { items: await searchProducts({ query: q.q, category: q.category }) };
     });
   // Яаралтай тусламжийн AI давхар шалгалт; E2E-д Claude-гүй тул тэмдэгт хувилбар.
-  const triage = config.ANTHROPIC_API_KEY ? createTriage({ apiKey: config.ANTHROPIC_API_KEY, model: config.CLAUDE_MODEL }) : config.E2E_SEED ? fakeTriage : null;
+  const triage = config.ANTHROPIC_API_KEY ? createTriage({ apiKey: config.ANTHROPIC_API_KEY, model: config.CLAUDE_MODEL, log: (e) => app.log.warn({ triage: e }, "emergency triage failed") }) : config.E2E_SEED ? fakeTriage : null;
   await app.register(chatRoutes, { redis, search, resolveArea: (spans) => areas.resolve(spans), searchProducts, assistant, triage, perMinute: config.CHAT_PER_MIN, llmPerDay: config.CHAT_LLM_PER_DAY, onInterest });
 
   app.addHook("onClose", async () => {
