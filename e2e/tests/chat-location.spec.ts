@@ -112,13 +112,28 @@ test("chat: \"байршил буруу байна\" гэвэл хаана ба�
   await expect(lastBot(page).getByTestId("location-ask")).toBeVisible();
 });
 
-test("chat нээгдэхэд: байршил нээлттэй бол \"Та ... орчим байна уу?\" гэж асууж, Тийм гэвэл дахин асуухгүй", async ({ page, context }) => {
+test("chat нээгдэхэд: GPS нарийн бол дахин асуухгүй (байршил аль хэдийн өгсөн)", async ({ page, context }) => {
+  const w = uniqueAreaWord();
+  const point = areaPoint();
+  await seedArea(page.request, { name: `${w.cyr} хороолол`, kind: "neighbourhood", ...point });
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: point.latitude + 0.001, longitude: point.longitude, accuracy: 30 });
+  await signUp(page.request, "Нарийн");
+  await page.goto("/chat");
+  await expect(page.getByTestId("location-chip")).toHaveAttribute("data-source", "gps");
+  await expect(page.getByRole("heading", { name: /^Сайн байна уу/ })).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.getByTestId("bot-msg")).toHaveCount(0);
+  await expect(page.getByTestId("location-confirm")).toHaveCount(0);
+});
+
+test("chat нээгдэхэд: GPS ойролцоо (>1.5 км) бол \"Та ... орчим байна уу?\" гэж асууж, Тийм гэвэл дахин асуухгүй", async ({ page, context }) => {
   const w = uniqueAreaWord();
   const point = areaPoint();
   const area = `${w.cyr} хороолол`;
   await seedArea(page.request, { name: area, kind: "neighbourhood", ...point });
   await context.grantPermissions(["geolocation"]);
-  await context.setGeolocation({ latitude: point.latitude + 0.001, longitude: point.longitude });
+  await context.setGeolocation({ latitude: point.latitude + 0.001, longitude: point.longitude, accuracy: 3000 });
   await signUp(page.request, "Тийм");
 
   await page.goto("/chat");
@@ -141,7 +156,7 @@ test("chat нээгдэхэд: Үгүй гэвэл хаана байгааг а�
   const p2 = areaPoint();
   await seedArea(page.request, { name: `${w2.cyr} хороолол`, kind: "neighbourhood", ...p2 });
   await context.grantPermissions(["geolocation"]);
-  await context.setGeolocation(p2);
+  await context.setGeolocation({ ...p2, accuracy: 3000 });
   await signUp(page.request, "Үгүй");
 
   await page.goto("/chat");
@@ -277,7 +292,10 @@ test.describe("хөдөлж буй хэрэглэгч", () => {
     await context.setGeolocation(p);
     await signUp(page.request, "Хөдлөх");
     await page.goto("/chat");
-    await page.getByTestId("location-confirm").getByRole("button", { name: "Тийм" }).click();
+    // Нарийн GPS бол нээхэд асуухгүй (2026-12-21); ярилцаж эхэлсний дараа хөдөлбөл асууна.
+    await expect(page.getByTestId("location-chip")).toHaveAttribute("data-source", "gps");
+    await send(page, "Ойрхон кофе");
+    await expect(lastBot(page)).not.toContainText("Бичиж байна");
 
     await context.setGeolocation({ latitude: p.latitude + 0.05, longitude: p.longitude });
     await page.getByRole("button", { name: "📍 Миний ойролцоо" }).click();

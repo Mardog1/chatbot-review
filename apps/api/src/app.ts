@@ -12,6 +12,7 @@ import { authRoutes } from "./modules/auth/routes.js";
 import { AuthError, createAuthService } from "./modules/auth/service.js";
 import { loadKeys, verifyAccessToken } from "./modules/auth/tokens.js";
 import { createAssistant } from "./modules/chat/assistant.js";
+import { createTriage, fakeTriage } from "./modules/chat/triage.js";
 import { chatRoutes } from "./modules/chat/routes.js";
 import type { SearchPlaces, SearchProducts } from "./modules/chat/types.js";
 import { placesRoutes } from "./modules/places/routes.js";
@@ -209,7 +210,9 @@ export async function buildApp(config: Config) {
       const q = req.query as { q?: string; category?: ProductCategory };
       return { items: await searchProducts({ query: q.q, category: q.category }) };
     });
-  await app.register(chatRoutes, { redis, search, resolveArea: (spans) => areas.resolve(spans), searchProducts, assistant, perMinute: config.CHAT_PER_MIN, llmPerDay: config.CHAT_LLM_PER_DAY, onInterest });
+  // Яаралтай тусламжийн AI давхар шалгалт; E2E-д Claude-гүй тул тэмдэгт хувилбар.
+  const triage = config.ANTHROPIC_API_KEY ? createTriage({ apiKey: config.ANTHROPIC_API_KEY, model: config.CLAUDE_MODEL, log: (e) => app.log.warn({ triage: e }, "emergency triage failed") }) : config.E2E_SEED ? fakeTriage : null;
+  await app.register(chatRoutes, { redis, search, resolveArea: (spans) => areas.resolve(spans), searchProducts, assistant, triage, perMinute: config.CHAT_PER_MIN, llmPerDay: config.CHAT_LLM_PER_DAY, onInterest });
 
   app.addHook("onClose", async () => {
     await db.end();

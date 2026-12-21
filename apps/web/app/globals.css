@@ -22,7 +22,7 @@
 }
 
 body {
-  @apply bg-[#f4f8f7] text-ink antialiased;
+  @apply bg-[#eef3f1] text-ink antialiased;
   font-family: var(--font-sans);
 }
 
@@ -71,7 +71,7 @@ h1, h2, h3, .font-display {
 }
 /* Цэвэрхэн карт (2026-12-20, chat-ын жишээ загвартай ижил): нимгэн хүрээ, бага сүүдэр. */
 .card {
-  @apply rounded-2xl border border-[#e4e9e7] bg-white shadow-[0_1px_2px_rgba(11,31,29,0.03)];
+  @apply rounded-2xl border border-[#dbe4e0] bg-white shadow-[0_1px_2px_rgba(11,31,29,0.04),0_4px_14px_-8px_rgba(11,31,29,0.12)];
 }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
@@ -177,15 +177,34 @@ h1, h2, h3, .font-display {
 
 /* ── Chat-ын цэвэрхэн хүрээ (2026-12-20, хэрэглэгчийн жишээ зургийн дагуу) ──
    Саарал хуудас, цагаан зүүн цэс, цайвар үндсэн самбар, цагаан карт. Харанхуйд хар/бараан. */
-.app-bg { background-color: #eef1f0; }
-.app-side { background-color: #ffffff; }
-.app-panel { background-color: #f7f9f8; }
+/* 2026-12-21 (эзэмшигч: "цагаан горим хэт цагаан"): дэвсгэр, самбарыг зөөлөн ногоовтор саарал болгож,
+   цагаан картууд түүн дээр ялгарч харагдана. */
+.app-bg { background-color: #e3eae7; }
+.app-side { background-color: #f8fbfa; }
+.app-panel { background-color: #eef3f1; }
 .app-card {
   background-color: #ffffff;
-  border: 1px solid #e4e9e7;
+  border: 1px solid #dbe4e0;
   border-radius: 1rem;
+  box-shadow: 0 1px 2px rgba(11, 31, 29, 0.04), 0 4px 14px -8px rgba(11, 31, 29, 0.12);
 }
-.app-card:hover { border-color: #b7d9d2; }
+.app-card:hover { border-color: #a9d3ca; }
+
+/* Ботын хариу: цагаан хайрцаг биш, зөөлөн mint өнгөтэй бөмбөлөг (эзэмшигч: "ботын хүрээний өнгө жоохон онцгүй"). */
+.bot-bubble {
+  background: linear-gradient(180deg, #e9f6f2 0%, #e2f1ec 100%);
+  border: 1px solid #c9e6dd;
+  color: #0b1f1d;
+}
+.dark .bot-bubble {
+  background: linear-gradient(180deg, #26403b 0%, #223733 100%);
+  border-color: #33544d;
+  color: #e6f0ee;
+}
+
+/* Газрын карт: ангиллын өнгөөр зүүн талын зурвас (chat, жагсаалтад нүдэнд тусна). */
+.place-accent { border-left: 3px solid var(--accent, #14b8a6); }
+.place-accent:hover { box-shadow: 0 6px 18px -10px var(--accent, #14b8a6); }
 .app-icon {
   display: grid;
   place-items: center;
@@ -193,12 +212,18 @@ h1, h2, h3, .font-display {
   border-radius: 0.6rem;
   background: #ffffff;
 }
-/* Лого: dark горимд цагаан биш, цайвар teal (хар + цагаан + улбар шар хослолоос зайлсхийнэ). */
+/* Лого: dark горимд хурц neon teal (#5eead4) улбар шар одтой зөрчилдөж байсан (эзэмшигч 2026-12-21) →
+   зөөлөн, бүдэг sage-teal бичиг, од нь зөөлөн гэрэлтэлттэй.
+   Эзэмшигчийн дүрэм: dark-д цагаан бичиг + улбар шар од хослуулахгүй (design memory). */
 .logo-word { color: #12302c; }
-.dark .logo-word { color: #5eead4; }
+.dark .logo-word { color: #9ed3c8; }
+.dark .star-glow { filter: drop-shadow(0 0 6px rgba(245, 163, 11, 0.35)); }
 .dark .app-bg { background-color: #1f2224; }
 .dark .app-side { background-color: #27292c; }
 .dark .app-panel { background-color: #2b2e31; }
 .dark .app-card { background-color: #2e3134; border-color: #41464a; }
 .dark .app-card:hover { border-color: #5a6e6a; }
 .dark .app-icon { background: #2b2e31; border-color: #44494d; }
+
+/* .dark .card нь хүрээний өнгийг дардаг тул ангиллын зурвасыг дахин тавина. */
+.dark .place-accent { border-left-color: var(--accent, #14b8a6); }

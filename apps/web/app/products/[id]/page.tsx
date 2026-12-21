@@ -17,16 +17,15 @@ export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
   const { me, token, loading } = useAuth();
   const router = useRouter();
-  const [data, setData] = useState<{ product: Product; reviews: Review[] } | null>(null);
+  const [data, setData] = useState<{ product: Product; reviews: Review[]; myReview?: Review | null } | null>(null);
   const [missing, setMissing] = useState(false);
-  const [sheet, setSheet] = useState(false);
   const [fromChat, setFromChat] = useState(false);
   useEffect(() => {
     setFromChat(new URLSearchParams(window.location.search).get("from") === "chat");
   }, []);
 
   const load = useCallback(() => {
-    api<{ product: Product; reviews: Review[] }>(`/products/${id}`, { token })
+    api<{ product: Product; reviews: Review[]; myReview?: Review | null }>(`/products/${id}`, { token })
       .then(setData)
       .catch(() => setMissing(true));
   }, [id, token]);
@@ -57,23 +56,16 @@ export default function ProductPage() {
               <RatingBadge rating={data.product.rating} />
               <span className="text-xs text-zinc-400">Манай хэрэглэгчдийн үнэлгээ</span>
             </div>
-            <div className="px-5 pb-5">
-              <button
-                onClick={() => (me ? setSheet(true) : router.push(`/login?next=/products/${id}`))}
-                className="w-full rounded-xl bg-ink py-3 font-semibold text-white transition hover:bg-brand"
-              >
-                Review үлдээх
-              </button>
-            </div>
           </section>
           <h2 className="mt-6 text-lg font-semibold">Review ({data.reviews.length})</h2>
           <div className="mt-3 space-y-3">
-            {data.reviews.length === 0 && <p className="card p-6 text-center text-sm text-zinc-500">Анхны review-г та үлдээгээрэй!</p>}
-            {data.reviews.map((r) => (
+            <ReviewSheet inline existing={data.myReview ?? null} product={data.product} onDone={load} onNeedLogin={() => router.push(`/login?next=/products/${id}`)} />
+            {data.reviews.length === 0 && <p className="p-2 text-center text-sm text-zinc-500">Одоохондоо review алга. Анхных нь болоорой!</p>}
+            {/* Өөрийн review дээд талд "Таны review" хэсэгт байгаа тул жагсаалтад давхар харуулахгүй. */}
+            {data.reviews.filter((r) => !r.mine).map((r) => (
               <ReviewItem key={r.id} review={r} showPlace={false} />
             ))}
           </div>
-          {sheet && <ReviewSheet product={data.product} onClose={() => setSheet(false)} onDone={load} />}
         </>
       )}
     </Shell>

@@ -78,7 +78,9 @@ test("chat: ойрхон шатахуун → санал → нэргүй review
   await page.goto("/");
   await page.getByTestId("review").filter({ hasText: body }).getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
-  await expect(page.getByTestId("review").filter({ hasText: body })).toBeVisible();
+  // Өөрийн review жагсаалтад давхардахгүй, "Таны review" хэсэгт харагдана
+  await expect(page.getByTestId("my-review")).toContainText(body);
+  await expect(page.getByTestId("review").filter({ hasText: body })).toHaveCount(0);
 });
 
 test("community: нэвтэрсэн хэрэглэгч upvote хийж, буцаана", async ({ page }) => {
@@ -355,4 +357,18 @@ test("утас: ☰ цэснээс Community руу очиж, chat-ын эхлэ
   await page.getByTestId("chat-history-open").click();
   await page.getByTestId("chat-history-drawer").getByRole("link", { name: "Community" }).click();
   await expect(page).toHaveURL(/\/$/);
+});
+
+test("хадгалсан chat сэдвээрээ нэрлэгдэнэ: \"Үгүй\", байршлын хариуг гарчиг болгохгүй", async ({ page }) => {
+  await signUp(page.request, "Гарчиг");
+  await page.goto("/chat");
+  await send(page, "Үгүй");
+  await expect(page.getByTestId("user-msg")).toHaveCount(1);
+  await send(page, "Шөнийн дэлгүүр");
+  await expect(page.getByTestId("user-msg")).toHaveCount(2);
+  await expect(page.getByTestId("chat-header")).toContainText("Шөнийн дэлгүүр");
+  await page.getByTestId("new-chat").click();
+  await page.getByTestId("new-chat-keep").click();
+  await page.getByTestId("chat-history-open").click();
+  await expect(page.getByTestId("chat-history-drawer").getByTestId("chat-history-item")).toHaveText([/Шөнийн дэлгүүр/]);
 });

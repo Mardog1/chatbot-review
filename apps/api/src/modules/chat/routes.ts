@@ -4,7 +4,9 @@ import type { FastifyInstance } from "fastify";
 import type { Redis } from "ioredis";
 import { z } from "zod";
 import { words } from "../../lexicon/normalize.js";
+import { CRISIS_NUMBER, EMERGENCY_NUMBER, ER_HOSPITAL_NAMES, FIRE_NUMBER, emergencyKind, NOT_ER_PLACE } from "../../lexicon/emergency.js";
 import type { Assistant } from "./assistant.js";
+import type { Triage } from "./triage.js";
 import { gate, MAX_MESSAGE_CHARS } from "./gate.js";
 import { handleLocation, TYPE_LOCATION_HINT } from "./location.js";
 import { answerProductByRules, detectProductIntent } from "./products.js";
@@ -31,6 +33,8 @@ interface Opts {
   resolveArea: ResolveArea;
   searchProducts: SearchProducts;
   assistant: Assistant | null;
+  /** Яаралтай тусламжийн AI давхар шалгалт (Claude түлхүүр байвал). */
+  triage?: Triage | null;
   perMinute: number;
   llmPerDay: number;
   /** Асуултаас таньсан ангиллыг (текстгүй) хэрэглэгчийн сонирхлын дохио болгоно. */
@@ -74,8 +78,11 @@ export async function chatRoutes(app: FastifyInstance, opts: Opts) {
           emit({ t: "text", v: `Мессеж хэт урт байна. ${MAX_MESSAGE_CHARS} тэмдэгтээс богино бичнэ үү.` });
           return;
         }
+        // Яаралтай эсэх: эхлээд үгийн жагсаалт, таараагүй бол AI давхар шалгалт (эзэмшигч 2026-12-21).
+        const urgent = emergencyKind(last.content) ?? (opts.triage ? await opts.triage(last.content) : null);
         const g = gate(last.content);
-        if (g.kind === "reply") {
+        // "103" гэх мэт богино яаралтай мессежийг gate (жижиг яриа, утгагүй текст) хаахгүй.
+        if (g.kind === "reply" && !urgent) {
           emit({ t: "meta", source: "gate", reason: g.reason });
           emit({ t: "text", v: g.text });
           return;
@@ -84,6 +91,40 @@ export async function chatRoutes(app: FastifyInstance, opts: Opts) {
           if (e.t === "meta") source = e.source;
           emit(e);
         };
+        // Яаралтай тусламж: Claude, бусад дүрмээс өмнө (эзэмшигч 2026-12-21). Төрлөөр нь өөр хариу.
+        if (urgent) {
+          source = "rules";
+          emit({ t: "meta", source: "rules", reason: urgent === "medical" ? "emergency" : `emergency_${urgent}` });
+          if (urgent === "crisis") {
+            // Амиа хорлох бодол: газрын жагсаалт биш, тайван дэмжих хариу ба мэргэжлийн утас.
+            emit({ t: "text", v: `Танд одоо их хэцүү байгаа юм шиг байна, та ганцаараа биш. Сэтгэл зүйчтэй ярих бол ${CRISIS_NUMBER} утсаар 24 цагийн турш холбогдож болно. Яг одоо өөртөө хор хүргэх аюултай байвал ${EMERGENCY_NUMBER} руу залгаарай. Итгэдэг хүндээ хэлж, хажуудаа байлгаарай.` });
+            emit({ t: "emergency", number: CRISIS_NUMBER });
+            emit({ t: "emergency", number: EMERGENCY_NUMBER });
+            return;
+          }
+          if (urgent === "fire") {
+            emit({ t: "text", v: `🔥 Гал гарсан бол ${FIRE_NUMBER} руу шууд залгаж, бүх хүнийг гаргаад өөрөө аюулгүй газар гараарай. Хүн гэмтсэн бол ${EMERGENCY_NUMBER} руу залгана уу.` });
+            emit({ t: "emergency", number: FIRE_NUMBER });
+            emit({ t: "emergency", number: EMERGENCY_NUMBER });
+            return;
+          }
+          emit({ t: "text", v: `🚑 Яаралтай тусламж хэрэгтэй бол ${EMERGENCY_NUMBER} руу шууд залгаарай (түргэн тусламж, үнэгүй). Амь насанд аюултай бол хүлээлгүй залгана уу.` });
+          emit({ t: "emergency", number: EMERGENCY_NUMBER });
+          // Эхлээд яаралтай тусламжийн тасагтай томоохон эмнэлэг (нэрээр), олдохгүй бол шүд, гоо сайхан, нүд г.м.-ийг хассан эмнэлэг.
+          const er = (xs: Awaited<ReturnType<typeof opts.search>>) => xs.filter((p) => !NOT_ER_PLACE.test(p.name)).slice(0, 3);
+          let items = er(await opts.search({ location, category: "health", subtype: { kinds: [], names: ER_HOSPITAL_NAMES }, sort: "distance", limit: 15 }));
+          // Яаралтай тасагтай эсэхийг хэн ч баталгаажуулаагүй тул "яаралтай тусламжтай" гэж бүү хэл.
+          let label = `Ойрхон томоохон эмнэлэг (яаралтай тасагтай эсэхийг ${EMERGENCY_NUMBER}-аас лавлаарай):`;
+          if (!items.length) {
+            items = er(await opts.search({ location, category: "health", subtype: { kinds: ["hospital"], names: ["эмнэлэг", "hospital"] }, sort: "distance", limit: 20 }));
+            label = `Ойрхон эмнэлэг (яаралтай тусламж үзүүлдэг эсэхийг ${EMERGENCY_NUMBER}-аас лавлаарай):`;
+          }
+          if (items.length) {
+            emit({ t: "text", v: label });
+            emit({ t: "places", items });
+          }
+          return;
+        }
         // Бараа бүтээгдэхүүн: байршил, газрын дүрмийг алгасна ("гоо сайхны бараа" ≠ гоо сайхны дэлгүүр).
         const product = detectProductIntent(last.content);
         // Зөвхөн ангиллын нэр дамжина; chat-ын текст хадгалагдахгүй (decision 0007, 0017).

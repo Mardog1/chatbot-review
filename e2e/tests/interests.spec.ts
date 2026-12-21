@@ -31,6 +31,13 @@ test("сонирхол API: сонгосон харагдана, chat/хадга
   expect((await request.put(`/api/places/${id}/save`, { headers: auth(token) })).status()).toBe(200);
   await expect.poll(async () => (await interests(request, token)).suggested.sort()).toEqual(["bar", "gym"]);
 
+  // Review бичих (жин 3) шууд санал болно.
+  const p2 = randomUbPoint();
+  const hid = await seedPlace(request, { name: `E2E Сонирхол Эмнэлэг ${Date.now()}`, category: "health", latitude: p2.latitude, longitude: p2.longitude });
+  const rv = await request.post("/api/reviews", { headers: auth(token), data: { placeId: hid, rating: 5, body: "Сайн", consent: true } });
+  expect(rv.status()).toBe(201);
+  await expect.poll(async () => (await interests(request, token)).suggested.sort()).toEqual(["bar", "gym", "health"]);
+
   // Хувийн санал унтраавал анзаарсан дохио устаж, дахин цуглуулахгүй. Сонгосон хэвээр.
   await request.put("/api/me/personalize", { headers: auth(token), data: { on: false } });
   await ask(request, token, "Ойрхон караоке");
@@ -50,16 +57,41 @@ test("сонирхол UI: профайл дээр сонгоход chat-ын э
   await coffee.click();
   await expect(coffee).toHaveAttribute("aria-pressed", "true");
   await expect.poll(async () => (await interests(page.request, token)).chosen).toEqual(["cafe"]);
+  // Dark горимд сонгоогүй товчны бичиг уншигдана (.dark нь zinc-ийг урвуулдаг тул dark:text-zinc-300 бараан болж байсан).
+  await page.evaluate(() => document.documentElement.classList.add("dark"));
+  const off = page.getByTestId("topic").filter({ hasText: "Хоол" });
+  const lum = await off.evaluate((el) => {
+    const [r, g, b] = getComputedStyle(el).color.match(/\d+/g)!.map(Number);
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  });
+  expect(lum).toBeGreaterThan(140);
+  await page.evaluate(() => document.documentElement.classList.remove("dark"));
   // Анзаарсан санал профайл дээр харагдахгүй.
   await expect(page.getByTestId("interests")).not.toContainText("Танд санал болгох");
 
   await page.goto("/chat");
-  await expect(page.getByTestId("my-interests").getByTestId("interest-chip")).toHaveText(["☕ Кофе"]);
-  await expect(page.getByTestId("suggested-interests").getByTestId("suggested-chip")).toHaveText(["💊 Эмийн сан"]);
+  // Сонирхол, санал, жишээ нэг сүлжээнд: сонгосон эхэнд, анзаарсан дараа нь, жишээ давхардахгүй (кофе, эмийн сан хасагдана).
+  await expect(page.getByTestId("my-interests")).toContainText("Таны сонирхол");
+  await expect(page.getByTestId("interest-chip").getByTestId("card-title")).toHaveText(["Кофе"]);
+  await expect(page.getByTestId("suggested-chip").getByTestId("card-title")).toHaveText(["Эмийн сан"]);
+  await expect(page.getByTestId("suggestion").getByTestId("card-title")).toHaveText(["Ойрхон хоол", "Шатахуун", "Барааны review", "Фитнесс"]);
   // Эхлээгүй chat доош гүйлгэгдэхгүй: мэндчилгээ толгойн ард орохгүй (эзэмшигчийн screenshot 2026-12-21).
   await page.waitForTimeout(800);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await expect(page.getByRole("heading", { name: /^Сайн байна уу/ })).toBeInViewport();
   await page.getByTestId("interest-chip").click();
   await expect(page.getByTestId("user-msg")).toHaveText(["Ойрхон кофе"]);
+});
+
+test("сонирхол олон бол эхний 6 карт харагдаж, \"Бүгдийг харах\" дарахад бүгд гарна", async ({ page }) => {
+  const { token } = await signUp(page.request, "Олон");
+  const topics = ["food", "cafe", "fuel", "gym", "bar", "cinema", "leisure", "product:skincare"];
+  await page.request.put("/api/me/interests", { headers: auth(token), data: { topics } });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/chat");
+  await expect(page.getByTestId("interest-chip")).toHaveCount(8);
+  await expect(page.getByTestId("interest-chip").filter({ visible: true })).toHaveCount(6);
+  await expect(page.getByTestId("suggestion")).toHaveCount(0);
+  await page.getByTestId("show-all-cards").click();
+  await expect(page.getByTestId("interest-chip").filter({ visible: true })).toHaveCount(8);
 });

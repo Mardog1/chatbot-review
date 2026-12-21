@@ -18,6 +18,14 @@
 
 ---
 
+### 2026-12-21 — Dark горимд сонирхлын товчны бичиг уншигдахгүй; PC дээр Docker асахгүй
+
+- Хэн: Claude Code (PC шалгалтаар илэрсэн, 0c035a4 суулгасны дараа). Branch `claude/project-thread-huwo5p`, PR #1.
+- Шинж 1: /me "Сонирхол" болон chat-ын "Танд санал болгох" чип dark горимд бараан дэвсгэр дээр бараан бичигтэй.
+- Шалтгаан 1: `globals.css`-ийн `.dark` zinc өнгийг урвуулдаг (zinc-300 → бараан), гэтэл `dark:text-zinc-300`, `dark:border-zinc-700` нэмсэн тул давхар урвуулагдсан.
+- Засвар 1: тэр `dark:` классуудыг хассан; `interests.spec.ts`-д dark бичгийн тодролын шалгалт, review-ээс сонирхол анзаарах шалгалт нэмсэн. E2E 80/80.
+- Шинж 2: PC дээр Docker Desktop "sailor-ingest.sock / engine.sock ... cannot be accessed by the system" алдаагаар асахгүй (2026-12-20 диск дүүрэлтийн үлдэгдэл). Шийдэл: RC Docker-ийг хааж, `wsl --shutdown` хийгээд socket хавтсуудыг `*.stale-20261221` нэрээр сольсон (өгөгдөлд хүрээгүй). Нөөц `backups\full-before-012-20261221-224501.dump`, rollback image `:before-0c035a4`.
+
 ### 2026-12-21 — Chat-ын эхний дэлгэц доош гүйлгэгдэж, толгой мэндчилгээг дарсан
 
 - Хэн: Claude Code (эзэмшигч screenshot-оор мэдэгдсэн). Branch `claude/project-thread-huwo5p`, PR #1.

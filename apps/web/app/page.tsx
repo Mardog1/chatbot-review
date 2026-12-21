@@ -106,7 +106,7 @@ export default function Community() {
   return (
     <Shell>
       <section className="mt-4 flex items-center gap-4 py-4">
-        <StarBot className="size-12 shrink-0" />
+        <StarBot className="star-glow size-12 shrink-0" />
         <div className="min-w-0 flex-1">
           {me ? (
             <h1 className="text-2xl font-medium tracking-tight" data-testid="greeting">
