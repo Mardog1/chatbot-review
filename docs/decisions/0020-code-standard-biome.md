@@ -28,4 +28,12 @@ chat хуудас (форматласны дараа 1169 мөр) олон үү�
 ## Үр дагавар
 
 - Format-ын commit (`9e42792`) бараг бүх файлд хүрсэн. `git blame`-д алгасах: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
-- Нээлттэй branch-ууд зөрчилдөнө: эхлээд өөрийн branch дээр `biome.json`-той адил форматлаад дараа нь нэгтгэнэ.
+- Нээлттэй branch-ууд форматаас болж зөрчилдөнө. PR #4 дээр туршсан арга (зөрчил 5 файлд, жижиг болсон):
+
+  ```bash
+  git merge 416f135                                    # format-ын өмнөх төлөв хүртэл
+  git merge -s ours --no-commit 9e42792                # форматыг өөрийн код дээр ажиллуулах тул агуулгыг нь авахгүй
+  git checkout 9e42792 -- biome.json package.json pnpm-lock.yaml && pnpm install
+  pnpm exec biome check --write --linter-enabled=false . && git add -A && git commit
+  git merge claude/project-thread-bxpsiv               # эсвэл энэ PR нэгтгэгдсэн branch
+  ```
