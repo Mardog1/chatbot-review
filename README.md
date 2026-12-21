@@ -177,6 +177,16 @@ docker compose exec -e MERGE="<place_id>:<target_id>" api node dist/scripts/revi
 docker compose exec -e REJECT="<place_id>:<target_id>" api node dist/scripts/review-merges.js  # татгалзах
 ```
 
+### Хаагдсан газар (decision 0021)
+
+Газрыг устгахгүй, `status` тавина: `likely_closed`/`closed` нь хайлт, chat-аас нуугдана, `unverified` доош орно.
+Хэрэглэгч газрын хуудсанд "Хаагдсан" гэж мэдэгдэнэ (2 хүн → нуугдана). Import-ийн дараа:
+
+```bash
+docker compose exec api node dist/scripts/check-status.js                 # дохио бүрийн тоо, жишээ (хадгалахгүй)
+docker compose exec -e STATUS=apply api node dist/scripts/check-status.js # хадгална
+```
+
 ### Газрын зураг
 
 Анхдагчаар нээлттэй зураг (MapLibre + OpenFreeMap, OpenStreetMap өгөгдөл) ашиглана: key, төлбөр хэрэггүй.

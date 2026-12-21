@@ -31,6 +31,14 @@ export function randomUbPoint(): { latitude: number; longitude: number } {
 }
 
 /**
+ * randomUbPoint-ийн хүрээнээс 6+ км зайтай (УБ-ийн хилийн дотор) цэг: ATM гэх мэт бусад тестийн хайлтад
+ * саад болох газрыг энд үүсгэнэ (INCIDENTS 2026-12-22: data-cleaning-ийн ATM нь gym тестийн "ATM хаана байна"-г эвдсэн).
+ */
+export function isolatedUbPoint(): { latitude: number; longitude: number } {
+  return { latitude: 47.76 + Math.random() * 0.035, longitude: 107.1 + Math.random() * 0.18 };
+}
+
+/**
  * Байршлын нэр (area) үүсгэх тестэд: файл доторх дуудлага бүр өөр ~2.8×3 км нүд авна.
  * Area-ийн "хамгийн ойр" хайлт 2 км-т ажилладаг тул санамсаргүй цэг давхцаж өөр тестийн нэр гарч ирж болдог байсан.
  */

@@ -139,6 +139,16 @@ export function createReviewsService(db: Db, deps: { displayName: (accountId: st
       );
     },
 
+    /** Газар бүрийн хамгийн сүүлийн review-ийн огноо: шинэ review нь газар ажиллаж байгааг илтгэнэ (decision 0021). */
+    async lastReviewAt(placeIds: string[]): Promise<Map<string, Date>> {
+      if (!placeIds.length) return new Map();
+      const r = await db.query<{ place_id: string; at: Date }>(
+        "SELECT place_id, max(created_at) AS at FROM reviews.reviews WHERE place_id = ANY($1::uuid[]) GROUP BY place_id",
+        [placeIds],
+      );
+      return new Map(r.rows.map((x) => [x.place_id, new Date(x.at)]));
+    },
+
     /** Газар эсвэл барааны жагсаалтад дундаж үнэлгээг нэмнэ (review-гүй бол null). */
     async withRatings<T extends { id: string }>(items: T[]): Promise<(T & { rating: Stats | null })[]> {
       const stats = await service.stats(items.map((x) => x.id));

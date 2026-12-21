@@ -16,6 +16,17 @@
 
 ---
 
+### 2026-12-22 — Хаагдсан газрыг илрүүлж нуух (decision 0021) + PR #5-тай нэгтгэсэн
+
+- Хэн: Claude Code. Branch `claude/project-thread-qf8jgi` (PR #4). Base `416f135`, дараа нь PR #5 (`claude/project-thread-bxpsiv`)-ийг 0020-ийн аргаар нэгтгэсэн.
+- Migration `014_place_status.sql`: `places.status` (open/unverified/likely_closed/closed), `status_reason`, `status_at`; `places.place_reports`.
+- `modules/places/status.ts` (дүрэм, цэвэр функц), `status-service.ts` (дахин тооцох, мэдэгдэл), `reviews.lastReviewAt`.
+- `nearby`, `list` нь likely_closed/closed-ыг нууж, unverified-ыг доош эрэмбэлнэ. `POST /places/:id/report` (нэвтэрсэн), газрын хуудсанд анхааруулга ба "Ажиллаж байна / Хаагдсан" товч.
+- `import-osm`: `out center meta`, `raw = { tags, ts }`. Скрипт `check-status.js` (`STATUS=apply`).
+- Яагаад: эзэмшигч "хаагдсан газруудын мэдээлэл их байна" (2026-12-21). Устгахгүй, буцаах боломжтой status.
+- Шалгасан: unit 13/13 (`test/place-status.test.ts`), E2E шинэ `place-status.spec.ts` 2 тест. Sandbox-ын туршилтын бааз (Overture + брэнд, 5,287 газар): open 3,911, unverified:weak_confidence 1,376, нуугдах 0. OSM-ийн дохиог PC дээр хэмжинэ.
+- Rollback хийх арга: commit-ыг `git revert`; status-ийг `UPDATE places.places SET status='open'` (migration 014 нь багана/хүснэгт нэмдэг).
+
 ### 2026-12-22 — Code review: нэг стандарт, том файлуудыг хуваах, алдааны засвар
 
 - Хэн: Claude Code. Branch `claude/project-thread-bxpsiv` (`claude/project-thread-huwo5p`, 416f135 дээрээс). Шийдвэр `docs/decisions/0020-code-standard-biome.md`.

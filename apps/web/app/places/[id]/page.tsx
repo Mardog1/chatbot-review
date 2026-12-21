@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { BackIcon, PinIcon } from "@/components/icons";
 import { MapLinks } from "@/components/map-links";
 import { PlaceMap } from "@/components/place-map";
+import { PlaceReport, PlaceStatusBanner } from "@/components/place-status";
 import { ReviewItem } from "@/components/review-item";
 import { ReviewSheet } from "@/components/review-sheet";
 import { Shell } from "@/components/shell";
@@ -20,7 +21,12 @@ export default function PlacePage() {
   const { id } = useParams<{ id: string }>();
   const { me, token, loading } = useAuth();
   const router = useRouter();
-  const [data, setData] = useState<{ place: Place; reviews: Review[]; myReview?: Review | null } | null>(null);
+  const [data, setData] = useState<{
+    place: Place;
+    reviews: Review[];
+    myReview?: Review | null;
+    myReport?: "closed" | "open" | null;
+  } | null>(null);
   const [missing, setMissing] = useState(false);
   // Chat-аас ирсэн бол chat руу, профайлаас (хадгалсан, миний review) бол профайл руу буцна.
   const [from, setFrom] = useState<string | null>(null);
@@ -43,8 +49,28 @@ export default function PlacePage() {
     }
   };
 
+  const [reporting, setReporting] = useState(false);
+  const report = async (kind: "closed" | "open") => {
+    if (!me) return router.push(`/login?next=/places/${id}`);
+    setReporting(true);
+    try {
+      const r = await api<{ status: Place["status"]; myReport: "closed" | "open" }>(`/places/${id}/report`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ kind }),
+      });
+      setData((d) => (d ? { ...d, myReport: r.myReport, place: { ...d.place, status: r.status } } : d));
+    } catch {
+    } finally {
+      setReporting(false);
+    }
+  };
+
   const load = useCallback(() => {
-    api<{ place: Place; reviews: Review[]; myReview?: Review | null }>(`/places/${id}`, { token })
+    api<{ place: Place; reviews: Review[]; myReview?: Review | null; myReport?: "closed" | "open" | null }>(
+      `/places/${id}`,
+      { token },
+    )
       .then(setData)
       .catch(() => setMissing(true));
   }, [id, token]);
@@ -112,6 +138,7 @@ export default function PlacePage() {
                 </a>
               )}
             </div>
+            <PlaceStatusBanner status={data.place.status} />
             <div className="space-y-3 px-5 pb-4">
               <MapLinks lat={data.place.lat} lng={data.place.lng} />
               <PlaceMap places={[data.place]} height={220} zoom={16} />
@@ -128,6 +155,7 @@ export default function PlacePage() {
                 {data.place.saved ? "🔖 Хадгалсан" : "🔖 Хадгалах"}
               </button>
             </div>
+            <PlaceReport myReport={data.myReport ?? null} busy={reporting} onReport={report} />
           </section>
           <h2 className="mt-6 text-lg font-semibold">Review ({data.reviews.length})</h2>
           <div className="mt-3 space-y-3">

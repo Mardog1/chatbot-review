@@ -1,0 +1,181 @@
+// Газрын status-ийг (open / unverified / likely_closed / closed) дохионоос тооцож хадгална (decision 0021).
+// Хэрэглэгчийн "хаагдсан / ажиллаж байна" мэдэгдлийг хадгална. Газрыг устгахгүй.
+import type { Db } from "../../db.js";
+import { distanceM } from "../../geo.js";
+import { BRANDS } from "./branches.js";
+import { brandNameMatch } from "./merge.js";
+import { BRANCH_NAME, decideStatus, type PlaceStatus, type StatusSource } from "./status.js";
+
+/** Брэндийн жагсаалт "ачаалагдсан" гэж үзэх доод тоо: цөөн мөртэй бол дутуу жагсаалтаар газрыг нуухгүй. */
+const BRAND_LIST_MIN = 10;
+/** Брэндийн нэртэй газраас энэ зайд албан ёсны салбар байхгүй бол жагсаалтад алга гэж үзнэ. */
+const BRAND_NEAR_M = 300;
+/** Эх сурвалжийн сүүлийн татлагаас ийм хугацаагаар хоцорсон бичлэг "татлагад ороогүй". */
+const STALE_MS = 86_400_000;
+/** Хуучрах эсэхийг зөвхөн бүтэн татлага хийдэг эх сурвалжид шалгана (curated, test гараар нэмэгддэг). */
+const tracksStaleness = (source: string) => source === "osm" || source === "overture" || source.startsWith("brand:");
+
+export interface StatusChange {
+  id: string;
+  name: string;
+  from: PlaceStatus;
+  to: PlaceStatus;
+  reason: string;
+}
+
+export interface RefreshResult {
+  /** "status:reason" → тоо (бүх шалгасан газар). */
+  counts: Record<string, number>;
+  changes: StatusChange[];
+}
+
+type LastReviewAt = (placeIds: string[]) => Promise<Map<string, Date>>;
+
+const isAtm = (kind: string | null, name: string) => kind === "atm" || /\batm\b/i.test(name);
+
+export function createPlaceStatusService(db: Db, deps: { lastReviewAt: LastReviewAt }) {
+  const svc = {
+    /**
+     * Status-ийг дахин тооцно. ids өгвөл зөвхөн тэднийг, үгүй бол бүх газрыг.
+     * apply=false (урьдчилан харах) үед юу өөрчлөгдөхийг буцаана, хадгалахгүй.
+     */
+    async refresh(opts: { ids?: string[]; apply: boolean; now?: Date }): Promise<RefreshResult> {
+      const now = opts.now ?? new Date();
+      const filter = opts.ids ? "WHERE p.id = ANY($1::uuid[])" : "";
+      const args = opts.ids ? [opts.ids] : [];
+      const places = (
+        await db.query<{
+          id: string;
+          name: string;
+          category: string;
+          lat: number;
+          lng: number;
+          kind: string | null;
+          status: PlaceStatus;
+          status_reason: string | null;
+        }>(
+          `SELECT p.id, p.name, p.category, p.lat, p.lng, p.kind, p.status, p.status_reason FROM places.places p ${filter}`,
+          args,
+        )
+      ).rows;
+      if (!places.length) return { counts: {}, changes: [] };
+      const ids = places.map((p) => p.id);
+
+      const latest = new Map(
+        (
+          await db.query<{ source: string; at: Date }>(
+            "SELECT source, max(seen_at) AS at FROM places.place_sources GROUP BY source",
+          )
+        ).rows.map((r) => [r.source, new Date(r.at).getTime()]),
+      );
+      const sources = new Map<string, StatusSource[]>();
+      for (const s of (
+        await db.query<{ place_id: string; source: string; confidence: number | null; raw: unknown; seen_at: Date }>(
+          "SELECT place_id, source, confidence, raw, seen_at FROM places.place_sources WHERE place_id = ANY($1::uuid[])",
+          [ids],
+        )
+      ).rows) {
+        const newest = latest.get(s.source) ?? 0;
+        const stale = tracksStaleness(s.source) && newest - new Date(s.seen_at).getTime() > STALE_MS;
+        const list = sources.get(s.place_id) ?? [];
+        list.push({ source: s.source, confidence: s.confidence, raw: s.raw, stale });
+        sources.set(s.place_id, list);
+      }
+
+      const reports = new Map(
+        (
+          await db.query<{ place_id: string; closed: string; open: string; last_closed: Date | null }>(
+            `SELECT place_id, count(*) FILTER (WHERE kind = 'closed') AS closed, count(*) FILTER (WHERE kind = 'open') AS open,
+               max(created_at) FILTER (WHERE kind = 'closed') AS last_closed
+             FROM places.place_reports WHERE place_id = ANY($1::uuid[]) GROUP BY place_id`,
+            [ids],
+          )
+        ).rows.map((r) => [
+          r.place_id,
+          {
+            closed: Number(r.closed),
+            open: Number(r.open),
+            lastClosedAt: r.last_closed ? new Date(r.last_closed) : null,
+          },
+        ]),
+      );
+      const lastReview = await deps.lastReviewAt(ids);
+
+      // Брэндийн албан ёсны салбарууд (брэнд эх сурвалжтай газрууд), брэнд бүрээр.
+      const brandPlaces = (
+        await db.query<{ source: string; lat: number; lng: number; atm: boolean }>(
+          `SELECT s.source, p.lat, p.lng, (coalesce(p.kind, '') = 'atm' OR p.name ~* '\\matm\\M') AS atm
+           FROM places.place_sources s JOIN places.places p ON p.id = s.place_id WHERE s.source LIKE 'brand:%'`,
+        )
+      ).rows;
+      const byBrand = new Map<string, typeof brandPlaces>();
+      for (const b of brandPlaces) {
+        const dom = b.source.replace(/^brand:/, "");
+        const list = byBrand.get(dom) ?? [];
+        list.push(b);
+        byBrand.set(dom, list);
+      }
+      const notInBrandList = (p: (typeof places)[number], own: StatusSource[]) => {
+        if (own.some((s) => s.source.startsWith("brand:")) || !BRANCH_NAME.test(p.name)) return false;
+        const atm = isAtm(p.kind, p.name);
+        for (const [dom, b] of Object.entries(BRANDS)) {
+          if (b.category !== p.category || !brandNameMatch(p.name, b.aliases)) continue;
+          const list = (byBrand.get(dom) ?? []).filter((x) => x.atm === atm);
+          // Тухайн төрлийн (салбар / ATM) жагсаалт бүрэн биш бол шийдэхгүй.
+          if (list.length < BRAND_LIST_MIN) return false;
+          return !list.some((x) => distanceM(x, p) <= BRAND_NEAR_M);
+        }
+        return false;
+      };
+
+      const counts: Record<string, number> = {};
+      const changes: StatusChange[] = [];
+      for (const p of places) {
+        const own = sources.get(p.id) ?? [];
+        const r = decideStatus({
+          name: p.name,
+          sources: own,
+          lastReviewAt: lastReview.get(p.id) ?? null,
+          reports: reports.get(p.id) ?? { closed: 0, open: 0, lastClosedAt: null },
+          notInBrandList: notInBrandList(p, own),
+          now,
+        });
+        const key = `${r.status}:${r.reason}`;
+        counts[key] = (counts[key] ?? 0) + 1;
+        if (r.status !== p.status || (r.reason !== p.status_reason && r.status !== "open"))
+          changes.push({ id: p.id, name: p.name, from: p.status, to: r.status, reason: r.reason });
+      }
+      if (opts.apply && changes.length)
+        await db.query(
+          `UPDATE places.places p SET status = c.status, status_reason = c.reason, status_at = now()
+           FROM unnest($1::uuid[], $2::text[], $3::text[]) AS c(id, status, reason) WHERE p.id = c.id`,
+          [changes.map((c) => c.id), changes.map((c) => c.to), changes.map((c) => c.reason)],
+        );
+      return { counts, changes };
+    },
+
+    /** Хэрэглэгчийн мэдэгдэл (нэг хүн нэг газарт нэг санал, сүүлийнх нь хүчинтэй), дараа нь status-ийг шууд дахин тооцно. */
+    async report(placeId: string, accountId: string, kind: "closed" | "open"): Promise<PlaceStatus> {
+      await db.query(
+        `INSERT INTO places.place_reports (place_id, account_id, kind) VALUES ($1, $2, $3)
+         ON CONFLICT (place_id, account_id) DO UPDATE SET kind = EXCLUDED.kind, created_at = now()`,
+        [placeId, accountId, kind],
+      );
+      await svc.refresh({ ids: [placeId], apply: true });
+      const r = await db.query<{ status: PlaceStatus }>("SELECT status FROM places.places WHERE id = $1", [placeId]);
+      return r.rows[0]!.status;
+    },
+
+    async myReport(placeId: string, accountId: string | undefined): Promise<"closed" | "open" | null> {
+      if (!accountId) return null;
+      const r = await db.query<{ kind: "closed" | "open" }>(
+        "SELECT kind FROM places.place_reports WHERE place_id = $1 AND account_id = $2",
+        [placeId, accountId],
+      );
+      return r.rows[0]?.kind ?? null;
+    },
+  };
+  return svc;
+}
+
+export type PlaceStatusService = ReturnType<typeof createPlaceStatusService>;

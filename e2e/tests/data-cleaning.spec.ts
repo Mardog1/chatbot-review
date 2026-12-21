@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { randomUbPoint } from "./helpers";
+import { isolatedUbPoint } from "./helpers";
 
 // Өгөгдөл цэвэрлэх pipeline (decision 0018): брэндийн сайтын салбар → стандартчилах → OSM газартай брэндийн нэрээр
 // нэгтгэх → талбарыг эх сурвалжийн эрэмбээр сонгох; эргэлзээтэй давхардал шалгах дараалалд орно.
 test("Салбарын мөр цэвэрлэгдэж, OSM-ийн газартай нэгтгэгдэн брэндийн мэдээллээр баяжина", async ({ page }) => {
-  const p = randomUbPoint();
+  const p = isolatedUbPoint();
   const n = Date.now() % 100000;
   const osm = await page.request.post("/api/dev/places", {
     data: {
@@ -63,7 +63,7 @@ test("Салбарын мөр цэвэрлэгдэж, OSM-ийн газарта�
 });
 
 test("Эргэлзээтэй давхардал шалгах дараалалд орж, эзэмшигч батлахад нэгтгэгдэнэ", async ({ page }) => {
-  const p = randomUbPoint();
+  const p = isolatedUbPoint();
   const n = Date.now() % 100000;
   const osm = await page.request.post("/api/dev/places", {
     data: {

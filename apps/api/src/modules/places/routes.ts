@@ -5,6 +5,7 @@ import type { OnInterest } from "../users/types.js";
 import type { AreasService } from "./areas.js";
 import { branchToInput } from "./branches.js";
 import { CATEGORIES, type PlacesService } from "./service.js";
+import type { PlaceStatusService } from "./status-service.js";
 
 const PAGE_SIZE = 20;
 const ListQuery = z.object({
@@ -33,12 +34,15 @@ const DevPlace = z.object({
   lng: z.number(),
   address: z.string().max(300).optional(),
   phone: z.string().max(40).optional(),
+  /** Эх сурвалжийн анхны бичлэг (OSM tag, Overture operating_status): хаагдсан эсэхийн дүрмийг шалгахад. */
+  raw: z.record(z.string(), z.unknown()).optional(),
 });
 
 export async function placesRoutes(
   app: FastifyInstance,
   opts: {
     places: PlacesService;
+    placeStatus: PlaceStatusService;
     areas: AreasService;
     reviews: ReviewsService;
     devSeed: boolean;
@@ -77,7 +81,18 @@ export async function placesRoutes(
     const saved = req.accountId ? await opts.places.isSaved(req.accountId, id) : false;
     // Өөрийн review (жагсаалтын эхний 20-д ороогүй байж болно): хуудсан дээр засах боломж өгнө (эзэмшигч 2026-12-21).
     const myReview = await opts.reviews.mine(id, req.accountId);
-    return { place: { ...withRating, sources, saved }, reviews, myReview };
+    const myReport = await opts.placeStatus.myReport(id, req.accountId);
+    return { place: { ...withRating, sources, saved }, reviews, myReview, myReport };
+  });
+
+  // "Энэ газар хаагдсан" / "ажиллаж байна" мэдэгдэл (эзэмшигч 2026-12-21, decision 0021). Нэг хүн газрыг нууж чадахгүй:
+  // 1 мэдэгдэл → баталгаагүй (доош), 2 → хаагдсан байж магадгүй (нуугдана), 3 → хаагдсан. Шинэ review буцааж нээнэ.
+  app.post("/places/:id/report", { preHandler: app.requireAuth }, async (req, reply) => {
+    const { id } = Id.parse(req.params);
+    const { kind } = z.object({ kind: z.enum(["closed", "open"]) }).parse(req.body);
+    if (!(await opts.places.get(id))) return reply.code(404).send({ error: "not_found" });
+    const status = await opts.placeStatus.report(id, req.accountId!, kind);
+    return { status, myReport: kind };
   });
 
   // Газар хадгалах / хадгалснаа болих (эзэмшигчийн хүсэлт 2026-12-20).
@@ -154,6 +169,11 @@ export async function placesRoutes(
       const removedAreas = await opts.areas.removeTest();
       opts.areas.invalidate();
       return { removed, removedAreas };
+    });
+    // Status-ийг дахин тооцно (import-ийн дараах `check-status` скрипттэй ижил), зөвхөн өгсөн газруудад.
+    app.post("/dev/places-status/refresh", async (req) => {
+      const { ids } = z.object({ ids: z.array(z.uuid()).min(1).max(50) }).parse(req.body);
+      return opts.placeStatus.refresh({ ids, apply: true });
     });
     app.post("/dev/areas", async (req, reply) => {
       const a = DevArea.parse(req.body);

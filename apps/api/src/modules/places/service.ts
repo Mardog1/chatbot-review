@@ -2,6 +2,7 @@ import type { Db } from "../../db.js";
 import { CATEGORIES, type Category } from "../../lexicon/intents.js";
 import { BRANDS } from "./branches.js";
 import { brandNameMatch, distanceM, MERGE_RADIUS_M, matchScore, REVIEW_SCORE, sameName, shouldMerge } from "./merge.js";
+import type { PlaceStatus } from "./status.js";
 
 export { CATEGORIES, type Category };
 
@@ -23,6 +24,9 @@ export interface Place {
   facebook?: string | null;
   /** OSM хэлбэрийн цагийн хуваарь (газрын хуудсанд). */
   openingHours?: string | null;
+  /** Ажиллаж байгаа эсэх (decision 0021); зөвхөн get()-д. */
+  status?: PlaceStatus;
+  statusReason?: string | null;
 }
 
 export interface PlaceInput {
@@ -100,6 +104,8 @@ interface Row {
   phone?: string | null;
   website?: string | null;
   facebook?: string | null;
+  status?: PlaceStatus;
+  status_reason?: string | null;
 }
 
 const toPlace = (r: Row): Place => ({
@@ -121,6 +127,7 @@ const toPlace = (r: Row): Place => ({
         openingHours: r.opening_hours ?? null,
       }
     : {}),
+  ...(r.status !== undefined ? { status: r.status, statusReason: r.status_reason ?? null } : {}),
 });
 
 // Haversine (метр). ~300 хэрэглэгч, UB-ийн хэдэн мянган газарт PostGIS шаардлагагүй;
@@ -156,6 +163,11 @@ const isOpen24 = (oh: string | null, name: string) => {
 const OPEN24_SQL = `replace(lower(coalesce(opening_hours, '')), ' ', '') IN ('24/7', 'mo-su00:00-24:00', 'mo-su00:00-23:59')
   OR lower(coalesce(opening_hours, '')) LIKE '24/7%'
   OR lower(name) LIKE 'gs25%' OR lower(name) LIKE 'gs 25%' OR lower(name) LIKE 'cu %' OR lower(name) = 'cu' OR lower(name) LIKE 'circle k%'`;
+
+/** Хайлт, жагсаалтад харагдах газрууд: хаагдсан (магадгүй) газрыг нууна (decision 0021). */
+const VISIBLE_SQL = "status IN ('open', 'unverified')";
+/** Баталгаагүй газрыг зайгаар хоёр дахин хол мэт эрэмбэлнэ: ойрхон баталгаатай газар түрүүлж гарна. */
+const RANK_SQL = "distance_m * CASE WHEN status = 'unverified' THEN 2 ELSE 1 END";
 
 /** LIKE-д тусгай тэмдэгтүүдийг хасна. */
 const likeSafe = (s: string) => [...s.toLowerCase()].filter((c) => c !== "%" && c !== "_" && c !== "\\").join("");
@@ -501,7 +513,7 @@ export function createPlacesService(db: Db) {
 
     async get(id: string): Promise<Place | null> {
       const r = await db.query<Row>(
-        "SELECT id, name, category, lat, lng, address, attribution, opening_hours, phone, website, facebook FROM places.places WHERE id = $1",
+        "SELECT id, name, category, lat, lng, address, attribution, opening_hours, phone, website, facebook, status, status_reason FROM places.places WHERE id = $1",
         [id],
       );
       return r.rows[0] ? toPlace(r.rows[0]) : null;
@@ -568,7 +580,7 @@ export function createPlacesService(db: Db) {
         radius,
         limit + 10,
       ];
-      let where = "lat BETWEEN $3 AND $4 AND lng BETWEEN $5 AND $6";
+      let where = `lat BETWEEN $3 AND $4 AND lng BETWEEN $5 AND $6 AND ${VISIBLE_SQL}`;
       if (opts.category) {
         params.push(opts.category);
         where += ` AND category = $${params.length}`;
@@ -586,9 +598,9 @@ export function createPlacesService(db: Db) {
       if (opts.open24) where += ` AND (${OPEN24_SQL})`;
       const r = await db.query<Row>(
         `SELECT * FROM (
-           SELECT id, name, category, lat, lng, address, attribution, opening_hours, ${DIST} AS distance_m
+           SELECT id, name, category, lat, lng, address, attribution, opening_hours, status, ${DIST} AS distance_m
            FROM places.places WHERE ${where}
-         ) t WHERE distance_m <= $7 ORDER BY distance_m LIMIT $8`,
+         ) t WHERE distance_m <= $7 ORDER BY ${RANK_SQL} LIMIT $8`,
         params,
       );
       return dedupe(r.rows.map(toPlace)).slice(0, limit);
@@ -597,7 +609,7 @@ export function createPlacesService(db: Db) {
     /** Ангиллаар жагсаана (нэрээр, cursor pagination). */
     async list(opts: { category?: Category; after?: string; limit?: number }): Promise<Place[]> {
       const params: unknown[] = [Math.min(opts.limit ?? 20, 50)];
-      const conds: string[] = [];
+      const conds: string[] = [VISIBLE_SQL];
       if (opts.category) {
         params.push(opts.category);
         conds.push(`category = $${params.length}`);
@@ -610,7 +622,7 @@ export function createPlacesService(db: Db) {
       }
       const r = await db.query<Row>(
         `SELECT id, name, category, lat, lng, address, attribution, opening_hours FROM places.places
-         ${conds.length ? `WHERE ${conds.join(" AND ")}` : ""} ORDER BY lower(name), id::text LIMIT $1`,
+         WHERE ${conds.join(" AND ")} ORDER BY lower(name), id::text LIMIT $1`,
         params,
       );
       return r.rows.map(toPlace);
