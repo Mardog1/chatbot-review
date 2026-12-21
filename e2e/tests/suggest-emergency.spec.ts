@@ -6,6 +6,11 @@ test("санал: бичсэн утгаар гарна, \"хаана\" мэт е
   const p = randomUbPoint();
   const hospital = `E2E Эмнэлэг ${Date.now()}`;
   await seedPlace(page.request, { name: hospital, category: "health", ...p });
+  // Яаралтай үед шүд, гоо сайхны "эмнэлэг" гарахгүй
+  const dentist = `E2E Шүдний эмнэлэг ${Date.now()}`;
+  const beauty = `E2E Beauty Clinic эмнэлэг ${Date.now()}`;
+  await seedPlace(page.request, { name: dentist, category: "health", ...p });
+  await seedPlace(page.request, { name: beauty, category: "health", ...p });
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ ...p, accuracy: 20 });
   await signUp(page.request, "Яаралтай");
@@ -18,13 +23,18 @@ test("санал: бичсэн утгаар гарна, \"хаана\" мэт е
 
   await input.fill("bi tsus aldaad baina haana");
   await expect(page.getByTestId("suggestion").filter({ hasText: "🚑 103 руу залгах" })).toHaveCount(1);
-  await expect(page.getByTestId("suggestion").filter({ hasText: "Хамгийн ойрхон эмнэлэг" })).toHaveCount(1);
+  await expect(page.getByTestId("suggestion").filter({ hasText: "Яаралтай эмнэлэг" })).toHaveCount(1);
 
   await page.getByRole("button", { name: "Илгээх" }).click();
   const bot = page.getByTestId("bot-msg").last();
   await expect(bot).toContainText("103 руу шууд залгаарай");
   await expect(bot.getByTestId("emergency-call")).toHaveAttribute("href", "tel:103");
   await expect(bot.getByTestId("place-card").filter({ hasText: hospital })).toHaveCount(1);
+  await expect(bot.getByTestId("place-card").filter({ hasText: dentist })).toHaveCount(0);
+  await expect(bot.getByTestId("place-card").filter({ hasText: beauty })).toHaveCount(0);
+  // Хариултын дараах санал: хоол, гоо сайхны бараа биш, яаралтай тусламжийн товчнууд
+  await expect(page.getByTestId("suggestion").filter({ hasText: "103 руу залгах" })).toHaveCount(1);
+  await expect(page.getByTestId("suggestion").filter({ hasText: "Гоо сайхны бараа" })).toHaveCount(0);
 });
 
 test("цусны шинжилгээ бол яаралтай гэж үзэхгүй", async ({ request }) => {
@@ -34,4 +44,18 @@ test("цусны шинжилгээ бол яаралтай гэж үзэхгү�
     data: { messages: [{ role: "user", content: "цусны шинжилгээ өгөх эмнэлэг" }], location: { lat: 47.9186, lng: 106.9177 } },
   });
   expect(await res.text()).not.toContain('"emergency"');
+});
+
+// PC дээрх шалгалт (2026-12-21): олон хувилгаант үг танигдахгүй, "яаралтай" дангаараа буруу таарч байсан.
+const YES = ["цус алдаж байна", "хордчихлоо", "ухаан алдчихлаа", "хүн ухаан алдаад уначихлаа", "амьсгалж чадахгүй байна", "машин мөргөчихлөө", "гар хугарчихлаа", "хөлөө хугалчихлаа", "цээж хатгаад байна", "татаж унаад байна", "103", "түргэн дуудах", "turgen duudah", "цусны даралт ихэссэн ухаан алдах гээд байна"];
+const NO = ["гэмтлийн эмнэлэг хаана", "утас засвар яаралтай", "яаралтай мөнгө солих", "103-р сургууль хаана", "осолгүй жолоодлогын курс", "амьсгалын дасгал", "цусны даралт хэмжих"];
+test("яаралтай тусламж: олон хувилгаант үгийг танина, хамаагүй \"яаралтай\"-д 103 гаргахгүй", async ({ request }) => {
+  const { token } = await signUp(request, "Хүснэгт");
+  const ask = async (content: string) =>
+    (await (await request.post("/api/chat", {
+      headers: { authorization: `Bearer ${token}` },
+      data: { messages: [{ role: "user", content }], location: { lat: 47.9186, lng: 106.9177 } },
+    })).text()).includes('"reason":"emergency"');
+  for (const t of YES) expect(await ask(t), t).toBe(true);
+  for (const t of NO) expect(await ask(t), t).toBe(false);
 });

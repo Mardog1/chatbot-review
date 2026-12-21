@@ -20,6 +20,8 @@ export function skeleton(input: string): string {
     .trim();
 }
 
+import { isEmergency } from "./emergency";
+
 type Cat = "food" | "cafe" | "fuel" | "beauty" | "cinema" | "shop" | "pharmacy" | "gym" | "bar" | "health" | "auto" | "bank" | "service" | "game" | "karaoke" | "leisure" | "place" | "product";
 interface Sug {
   text: string;
@@ -113,14 +115,11 @@ export function placeholder(tick: number): string {
 const STOP = new Set(["bi", "ta", "bid", "haana", "hana", "haa", "bain", "baina", "baigaa", "bna", "oir", "oirhon", "oirhn", "yamar", "ve", "be", "gazar", "gazr", "sain", "hamgiin", "ene", "ter", "nadad", "nad", "hereg", "heregtei", "uu", "yu", "yuu", "ali", "bol", "ch", "l", "geh", "med", "medeh", "hus", "huseh", "sanal", "bolgo"]);
 
 /** Яаралтай тусламж (api `lexicon/emergency.ts`-тэй ижил санаа): эхлээд 103, дараа нь эмнэлэг. */
-const URGENT = ["tsus", "gemt", "osol", "ambulans", "ambulance", "yaraltai", "yaaraltai", "uhaangui", "hordson", "hordlog", "tulegd", "hugarsan", "amisgaa", "amisgal", "103"];
-const NOT_URGENT = ["shinjilg", "daralt", "donor"];
+/** Яаралтай тусламж (цус алдах, ухаан алдах, осол ...): api-тай ижил дүрэм, `lib/emergency.ts`. */
 export function isUrgent(input: string): boolean {
-  const ws = skeleton(input).split(" ");
-  if (ws.some((w) => NOT_URGENT.some((k) => w.startsWith(k)))) return false;
-  return ws.some((w) => URGENT.some((k) => w.startsWith(k)) || (w.length >= 4 && URGENT.some((k) => k.length >= 4 && k.startsWith(w))));
+  return isEmergency(input);
 }
-export const URGENT_CHIPS = ["🚑 103 руу залгах", "🏥 Хамгийн ойрхон эмнэлэг", "💊 Ойрхон эмийн сан"];
+export const URGENT_CHIPS = ["🚑 103 руу залгах", "🏥 Яаралтай эмнэлэг", "💊 Ойрхон эмийн сан"];
 
 /** Бичиж байх үед: бичсэн үгэнд таарах саналууд (кирилл, латин). Бүх утгатай үгийг тооцно, зөвхөн сүүлийнхийг биш. */
 export function completeChips(input: string, h = new Date().getHours()): string[] {
@@ -166,6 +165,8 @@ const LABEL: Record<Exclude<Cat, "place">, string> = {
 
 /** Хариултын дараа: сүүлийн асуултын ангиллаар дараагийн алхам. */
 export function followUpChips(lastUserText: string | null, tick: number): string[] {
+  // Яаралтай асуултын дараа хоол, гоо сайхны санал гаргахгүй.
+  if (lastUserText && isUrgent(lastUserText)) return URGENT_CHIPS;
   const cat = lastUserText ? catOf(lastUserText) : null;
   if (cat === "product") return ["🧴 Гоо сайхны бараа санал болго", "⭐ Бараанд review үлдээх", "❓ Барааны review яаж хийх вэ?", ...defaultChips(tick).slice(2, 3)];
   if (!cat || cat === "place") return defaultChips(tick).slice(0, 3).concat("📍 Байршил буруу байна");

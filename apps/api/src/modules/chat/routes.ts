@@ -4,7 +4,7 @@ import type { FastifyInstance } from "fastify";
 import type { Redis } from "ioredis";
 import { z } from "zod";
 import { words } from "../../lexicon/normalize.js";
-import { EMERGENCY_NUMBER, isEmergency } from "../../lexicon/emergency.js";
+import { EMERGENCY_NUMBER, isEmergency, NOT_ER_PLACE } from "../../lexicon/emergency.js";
 import type { Assistant } from "./assistant.js";
 import { gate, MAX_MESSAGE_CHARS } from "./gate.js";
 import { handleLocation, TYPE_LOCATION_HINT } from "./location.js";
@@ -76,7 +76,8 @@ export async function chatRoutes(app: FastifyInstance, opts: Opts) {
           return;
         }
         const g = gate(last.content);
-        if (g.kind === "reply") {
+        // "103" гэх мэт богино яаралтай мессежийг gate (жижиг яриа, утгагүй текст) хаахгүй.
+        if (g.kind === "reply" && !isEmergency(last.content)) {
           emit({ t: "meta", source: "gate", reason: g.reason });
           emit({ t: "text", v: g.text });
           return;
@@ -91,7 +92,10 @@ export async function chatRoutes(app: FastifyInstance, opts: Opts) {
           emit({ t: "meta", source: "rules", reason: "emergency" });
           emit({ t: "text", v: `🚑 Яаралтай тусламж хэрэгтэй бол ${EMERGENCY_NUMBER} руу шууд залгаарай (түргэн тусламж, үнэгүй). Амь насанд аюултай бол хүлээлгүй залгана уу.` });
           emit({ t: "emergency", number: EMERGENCY_NUMBER });
-          const items = await opts.search({ location, category: "health", sort: "distance", limit: 3 });
+          // Шүд, гоо сайхны "эмнэлэг"-ийг хасна; эхлээд hospital/clinic төрлөөс, олдохгүй бол бүх эмнэлгээс.
+          const er = (xs: Awaited<ReturnType<typeof opts.search>>) => xs.filter((p) => !NOT_ER_PLACE.test(p.name)).slice(0, 3);
+          let items = er(await opts.search({ location, category: "health", subtype: { kinds: ["hospital", "clinic", "doctors"], names: ["эмнэлэг", "hospital"] }, sort: "distance", limit: 15 }));
+          if (!items.length) items = er(await opts.search({ location, category: "health", sort: "distance", limit: 15 }));
           if (items.length) {
             emit({ t: "text", v: "Хамгийн ойрхон эмнэлэг:" });
             emit({ t: "places", items });
