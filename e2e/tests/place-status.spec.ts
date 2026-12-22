@@ -108,13 +108,21 @@ test("эх сурвалжийн tag (OSM disused) ба нэрэнд 'хаагд�
     raw: { tags: { amenity: "cafe" }, ts: new Date().toISOString() },
     ...at(0.0015),
   });
+  // Монголоос гарсан сүлжээ (Circle K, эзэмшигч 2026-12-22).
+  const circleK = await seed(page.request, {
+    sourceId: `circlek-${n}`,
+    name: `Circle K E2E ${n}`,
+    category: "cafe",
+    ...at(0.0003),
+  });
   const refresh = await page.request.post("/api/dev/places-status/refresh", {
-    data: { ids: [disused, marked, old, fresh] },
+    data: { ids: [disused, marked, old, fresh, circleK] },
   });
   expect(refresh.status()).toBe(200);
   expect((await refresh.json()).counts).toEqual({
     "closed:osm_disused": 1,
     "closed:name_marker": 1,
+    "closed:brand_defunct": 1,
     "unverified:old_osm_edit": 1,
     "open:ok": 1,
   });
@@ -122,6 +130,7 @@ test("эх сурвалжийн tag (OSM disused) ба нэрэнд 'хаагд�
   const names = await nearbyNames(page.request, p);
   expect(names).not.toContain(`E2E Хуучин кафе ${n}`);
   expect(names).not.toContain(`E2E Сонгино кафе (хаагдсан) ${n}`);
+  expect(names).not.toContain(`Circle K E2E ${n}`);
   // Баталгаагүй нь ~110 м зайтай ч ~170 м зайтай баталгаатай газрын дараа гарна (зайг 2 дахин тооцно).
   expect(names.indexOf(`E2E Шинэ кафе ${n}`)).toBeGreaterThanOrEqual(0);
   expect(names.indexOf(`E2E Шинэ кафе ${n}`)).toBeLessThan(names.indexOf(`Удаан засваргүй E2E кафе ${n}`));

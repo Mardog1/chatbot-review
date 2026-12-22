@@ -153,7 +153,7 @@ const dedupe = (list: Place[]) =>
   );
 
 /** 24 цаг ажилладаг сүлжээ (UB-д GS25, CU дэлгүүрүүд ихэвчлэн 24 цаг; OSM-д цаг бичигдээгүй байдаг). */
-const CHAINS_24 = ["gs25", "gs 25", "cu ", "circle k"];
+const CHAINS_24 = ["gs25", "gs 25", "cu "];
 const isOpen24 = (oh: string | null, name: string) => {
   const h = (oh ?? "").toLowerCase().replace(/ /g, "");
   if (h.startsWith("24/7") || h === "mo-su00:00-24:00" || h === "mo-su00:00-23:59") return true;
@@ -162,7 +162,7 @@ const isOpen24 = (oh: string | null, name: string) => {
 };
 const OPEN24_SQL = `replace(lower(coalesce(opening_hours, '')), ' ', '') IN ('24/7', 'mo-su00:00-24:00', 'mo-su00:00-23:59')
   OR lower(coalesce(opening_hours, '')) LIKE '24/7%'
-  OR lower(name) LIKE 'gs25%' OR lower(name) LIKE 'gs 25%' OR lower(name) LIKE 'cu %' OR lower(name) = 'cu' OR lower(name) LIKE 'circle k%'`;
+  OR lower(name) LIKE 'gs25%' OR lower(name) LIKE 'gs 25%' OR lower(name) LIKE 'cu %' OR lower(name) = 'cu'`;
 
 /** Хайлт, жагсаалтад харагдах газрууд: хаагдсан (магадгүй) газрыг нууна (decision 0021). */
 export const VISIBLE_SQL = "status IN ('open', 'unverified')";

@@ -16,6 +16,15 @@
 
 ---
 
+### 2026-12-22 — Circle K: Монголоос гарсан сүлжээг хаагдсан гэж тооцох
+
+- Хэн: Claude Code. Branch `claude/project-thread-qf8jgi`. Decision `0021` шинэчлэл 3.
+- `status.ts` `DEFUNCT_BRANDS` → `closed:brand_defunct` (хайлт, chat-аас нуугдана). `service.ts` 24 цагийн сүлжээнээс, `intents.ts` дэд төрлөөс Circle K хасав.
+- Яагаад: эзэмшигч "Circle K хаагдаад удаж байна" (2026-12-22); CU 2022 онд 12 салбарыг нь авсан (ikon.mn/n/2hni).
+- Шалгасан: unit 46/46, E2E `place-status.spec.ts`.
+- PC дээр: `check-status.js` урьдчилан харж, дараа нь `STATUS=apply`.
+- Rollback хийх арга: `git revert`, дараа нь `check-status.js` STATUS=apply.
+
 ### 2026-12-22 — Backend: HTTP стандарт, security шалгалт ба засвар (decision 0027)
 
 - Хэн: Claude Code. Branch `claude/project-thread-5n3swi` (`main`, b408059 дээрээс).
