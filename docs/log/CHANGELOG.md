@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-22 — Санал, хариулах товч нэвтрэлт сэргээгдэхийг хүлээнэ
+
+- Хэн: Claude Code. Branch `claude/project-thread-h8mz9n` (`claude/project-thread-huwo5p`, 86bfc4c дээрээс).
+- Юу өөрчлөгдсөн: `vote-buttons.tsx`, `comment-item.tsx` (`disabled={loading}`), шинэ E2E тест.
+- Яагаад: PR #7-гийн INCIDENTS бичлэгт үлдсэн гэж тэмдэглэсэн хэсгийг шалгасан; алдаа давтагдаагүй, урьдчилан сэргийлсэн.
+- Шалгасан: lint, typecheck, unit, community E2E.
+- Rollback хийх арга: PR-ийн merge commit-ийг `git revert -m 1`; бааз өөрчлөгдөөгүй.
+
 ### 2026-12-22 — Log-ийн стандарт, monitoring, restart-гүй тохиргоо
 
 - Хэн: Claude Code. Branch `claude/project-thread-y7x1hx` (`claude/project-thread-huwo5p`, 93c4856 дээрээс). Шийдвэр `docs/decisions/0024-observability-runtime-config.md`.

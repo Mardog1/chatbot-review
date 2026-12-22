@@ -28,7 +28,7 @@ export function CommentItem({
   onPosted: (c: PostComment) => void;
   onDeleted: () => void;
 }) {
-  const { me } = useAuth();
+  const { me, loading } = useAuth();
   const router = useRouter();
   const t = useT();
   const pathname = usePathname();
@@ -55,6 +55,7 @@ export function CommentItem({
             <VoteButtons path={`/comments/${comment.id}`} score={comment.score} myVote={comment.myVote} />
             <button
               type="button"
+              disabled={loading}
               onClick={() => (me ? setReplying((v) => !v) : router.push(`/login?next=${encodeURIComponent(pathname)}`))}
               className="rounded-full px-3 py-2 text-xs font-bold text-zinc-600 transition hover:bg-zinc-100"
             >
