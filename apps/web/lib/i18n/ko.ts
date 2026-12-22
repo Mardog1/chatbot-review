@@ -158,7 +158,7 @@ export const ko: Messages = {
     directionsShort: "길찾기 →",
     mapDisabled: "지도를 사용할 수 없어요 (Google 지도 키가 설정되지 않았어요).",
     yourLocation: "내 위치",
-    dataCredit: "장소 데이터 © OpenStreetMap contributors (ODbL), © Overture Maps Foundation",
+    dataCredit: "장소 데이터 © OpenStreetMap contributors (ODbL), © Overture Maps Foundation, Foursquare",
     // Газар ажиллаж байгаа эсэх (decision 0021)
     status: {
       unverified: "확인되지 않은 정보예요. 가기 전에 전화로 확인해 주세요.",

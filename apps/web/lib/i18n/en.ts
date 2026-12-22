@@ -158,7 +158,7 @@ export const en: Messages = {
     directionsShort: "Directions →",
     mapDisabled: "The map isn't available (no Google Maps key is set).",
     yourLocation: "Your location",
-    dataCredit: "Place data © OpenStreetMap contributors (ODbL), © Overture Maps Foundation",
+    dataCredit: "Place data © OpenStreetMap contributors (ODbL), © Overture Maps Foundation, Foursquare",
     // Газар ажиллаж байгаа эсэх (decision 0021)
     status: {
       unverified: "Not confirmed. Please call before you go.",

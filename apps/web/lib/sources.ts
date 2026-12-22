@@ -7,6 +7,10 @@ export const SOURCE_CREDIT: Record<string, { label: string; href: string }> = {
     label: "© Overture Maps Foundation (CDLA-Permissive-2.0)",
     href: "https://docs.overturemaps.org/attribution/",
   },
+  foursquare: {
+    label: "Foursquare Open Source Places (Apache-2.0)",
+    href: "https://opensource.foursquare.com/os-places/",
+  },
 };
 
 /** Сүлжээ компанийн сайтаас авсан салбар (source = "brand:<домэйн>", decision 0018). */

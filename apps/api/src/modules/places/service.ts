@@ -80,21 +80,23 @@ export interface MergeCandidate {
 }
 
 /** Талбар бүрийг аль эх сурвалжаас авах давуу эрэмбэ (decision 0018). Брэнд = компанийн өөрийн сайт. */
-type SourceKind = "brand" | "osm" | "overture";
+type SourceKind = "brand" | "osm" | "overture" | "foursquare";
 const sourceKind = (source: string): SourceKind =>
   source.startsWith("brand:") || source === "test-brand"
     ? "brand"
     : source === "overture" || source === "test-overture"
       ? "overture"
-      : "osm";
+      : source === "foursquare" || source === "test-foursquare"
+        ? "foursquare"
+        : "osm";
 const FIELD_PRIORITY: Record<"coords" | "name" | "contact" | "facebook", SourceKind[]> = {
   // Салбарын координатыг компани өөрөө тавьсан нь хамгийн зөв; OSM-ийг хүмүүс газар дээр нь засдаг; Overture (FB) хамгийн сул.
-  coords: ["brand", "osm", "overture"],
+  coords: ["brand", "osm", "overture", "foursquare"],
   // Брэндийн албан ёсны нэр ("ХХБ Баянцээл салбар") нь OSM-ийн ерөнхий "Худалдаа хөгжлийн банк"-аас тодорхой.
-  name: ["brand", "osm", "overture"],
+  name: ["brand", "osm", "overture", "foursquare"],
   // Утас, цаг, вэб, хаягийг компани өөрөө шинэчилдэг.
-  contact: ["brand", "osm", "overture"],
-  facebook: ["overture", "brand", "osm"],
+  contact: ["brand", "osm", "overture", "foursquare"],
+  facebook: ["overture", "brand", "osm", "foursquare"],
 };
 
 /** Эх сурвалжийн бичлэг бүр (газрын хуудсанд "Мэдээллийн эх сурвалж"-д). */
@@ -343,7 +345,7 @@ export function createPlacesService(db: Db) {
     /** Зөвхөн E2E (E2E_SEED): өмнөх ажиллуулалтаас үлдсэн туршилтын газрыг (source='test') цэвэрлэнэ. */
     async removeTestPlaces(): Promise<number> {
       const r = await db.query(
-        "DELETE FROM places.places WHERE source IN ('test', 'test-overture') OR source LIKE 'brand:test-%'",
+        "DELETE FROM places.places WHERE source IN ('test', 'test-overture', 'test-foursquare') OR source LIKE 'brand:test-%'",
       );
       return r.rowCount ?? 0;
     },

@@ -16,6 +16,15 @@
 
 ---
 
+### 2026-12-23 — Foursquare эх сурвалж: оруулах script (анхдагч нь туршилт)
+
+- Хэн: Claude Code
+- Commit / PR: branch `claude/project-thread-bsehzp` → `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `fetch-foursquare.ts` (Hugging Face → `data/foursquare-ub.csv`, 3,981 мөр), `foursquare-rules.ts`, `import-foursquare.ts` (`IMPORT=apply` өгөхгүй бол санд бичихгүй). `status.ts`: `foursquare_only`, `foursquare_closed`; Foursquare "хоёр эх сурвалж"-ийн баталгаанд орохгүй. Нүүр, газрын хуудас, chat-ын эх сурвалжийн мөрөнд Foursquare нэмэв. Decision 0029.
+- Яагаад: Overture-д байхгүй ~1,750 газар бий, гэхдээ нээлттэй эсэх нь баталгаагүй тул "Шалгаагүй" болгож доор эрэмбэлнэ (эзэмшигч хаагдсан газар санал болгохоос болгоомжилдог).
+- Шалгасан: format, lint, typecheck, unit (`foursquare.test.ts`), E2E `foursquare.spec.ts` (CI). Overture-ийн 4,688 газартай түр санд: туршилтын өмнө, дараа сан ижил; apply → 614 нэгтгэсэн, 1,757 шинэ бүгд `unverified`; давтахад шинэ 0. Үндсэн санд ОРУУЛААГҮЙ.
+- Rollback хийх арга: import хийгээгүй бол PR-ийг revert. Import хийсэн бол эхлээд өмнөх DB нөөцийг сэргээнэ (decision 0029).
+
 ### 2026-12-22 — Брэндийн import: нэг газарт нэг салбар, ойр нь түрүүлнэ
 
 - Хэн: Claude Code

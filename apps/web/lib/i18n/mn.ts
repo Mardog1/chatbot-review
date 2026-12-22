@@ -158,7 +158,7 @@ export const mn = {
     directionsShort: "Чиглэл →",
     mapDisabled: "Газрын зураг идэвхжээгүй байна (Google Maps түлхүүр тохируулаагүй).",
     yourLocation: "Таны байршил",
-    dataCredit: "Газрын мэдээлэл © OpenStreetMap contributors (ODbL), © Overture Maps Foundation",
+    dataCredit: "Газрын мэдээлэл © OpenStreetMap contributors (ODbL), © Overture Maps Foundation, Foursquare",
     // Газар ажиллаж байгаа эсэх (decision 0021)
     status: {
       unverified: "Мэдээлэл баталгаажаагүй. Очихоосоо өмнө утсаар лавлаарай.",

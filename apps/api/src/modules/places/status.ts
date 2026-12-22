@@ -94,6 +94,18 @@ export function sourceClosed(s: StatusSource, now: Date): string | null {
   return null;
 }
 
+/** Foursquare хаагдсан гэж тэмдэглэсэн. Өөр эх сурвалжтай газрыг нуухад хангалтгүй: огноо нь буруу байх нь бий (decision 0029). */
+function foursquareClosed(s: StatusSource): boolean {
+  if (kindOf(s.source) !== "foursquare") return false;
+  const raw = asObj(s.raw);
+  return (
+    !!raw?.date_closed ||
+    String(raw?.unresolved_flags ?? "")
+      .split("|")
+      .includes("closed")
+  );
+}
+
 /** OSM бичлэгийн сүүлийн засварын огноо (Overpass "out meta"-ийн timestamp). */
 function osmEditedAt(s: StatusSource): Date | null {
   const ts = asObj(s.raw)?.ts;
@@ -107,9 +119,11 @@ const kindOf = (source: string) =>
     ? "brand"
     : source === "overture" || source === "test-overture"
       ? "overture"
-      : source === "user"
-        ? "user"
-        : "osm";
+      : source === "foursquare" || source === "test-foursquare"
+        ? "foursquare"
+        : source === "user"
+          ? "user"
+          : "osm";
 
 /**
  * Дүрмийн дараалал (эхний таарсан нь хүчинтэй):
@@ -119,7 +133,9 @@ const kindOf = (source: string) =>
  * 4. Брэндийн салбар боловч албан ёсны жагсаалтад алга → likely_closed.
  * 5. Бүх эх сурвалжийн сүүлийн татлагад ороогүй → unverified (нуухгүй: import-ийн шүүлтээс гарсан ч байж болно, PC 2026-12-22).
  * 6. 1 хүн "хаагдсан" гэсэн → unverified (нэг хүн газрыг нууж чадахгүй).
- * 7. Ганц эх сурвалж, сүүлийн жилд review-гүй, утас/вэб/цаггүй, сүлжээ биш, мөн Overture итгэлцүүр < 0.6 эсвэл
+ * 7. Foursquare (decision 0029): зөвхөн тэнд байгаа → unverified; хаагдсан тэмдэглэгээтэй бол өөр эх сурвалжтай газар
+ *    unverified, зөвхөн Foursquare-д байгаа нь likely_closed. "Ажиллаж байна" мэдэгдэл, жилийн доторх review давамгай.
+ * 8. Ганц эх сурвалж, сүүлийн жилд review-гүй, утас/вэб/цаггүй, сүлжээ биш, мөн Overture итгэлцүүр < 0.6 эсвэл
  *    OSM 6+ жил засваргүй → unverified. (PC: зөвхөн "6 жил" дохиогоор DB-ийн тал нь доош орж, Петровис ч орсон.)
  */
 export function decideStatus(i: StatusInput): StatusResult {
@@ -146,8 +162,20 @@ export function decideStatus(i: StatusInput): StatusResult {
   if (i.reports.closed >= 1 && netClosed > 0) return { status: "unverified", reason: "user_report" };
 
   const reviewedThisYear = i.lastReviewAt && now - i.lastReviewAt.getTime() <= 365 * DAY;
-  if (i.sources.length === 1 && !reviewedThisYear && i.reports.open === 0 && i.thin && !i.chain) {
-    const s = i.sources[0]!;
+  const foursquare = i.sources.filter((s) => kindOf(s.source) === "foursquare");
+  const others = i.sources.filter((s) => kindOf(s.source) !== "foursquare");
+  if (foursquare.length && !reviewedThisYear && i.reports.open === 0) {
+    // Нэг газарт хаагдсан ба нээлттэй хоёр мөр таарвал (хуучин ба шинэ бичлэг) нээлттэйг нь дагана.
+    const closed = foursquare.every(foursquareClosed);
+    if (!others.length)
+      return closed
+        ? { status: "likely_closed", reason: "foursquare_closed" }
+        : { status: "unverified", reason: "foursquare_only" };
+    if (closed && !others.some((s) => kindOf(s.source) === "brand"))
+      return { status: "unverified", reason: "foursquare_closed" };
+  }
+  if (others.length === 1 && !reviewedThisYear && i.reports.open === 0 && i.thin && !i.chain) {
+    const s = others[0]!;
     const k = kindOf(s.source);
     if (k === "overture" && s.confidence != null && s.confidence < WEAK_CONFIDENCE)
       return { status: "unverified", reason: "weak_confidence" };
@@ -217,7 +245,7 @@ export interface VerifiedInput {
 /**
  * Газар ажиллаж байгааг батлах дохио (decision 0028). Аль нь ч үгүй бол null: chat "залгаж лавлаарай" гэж тэмдэглэнэ.
  * 1. Сүүлийн 180 хоногт review. 2. "Ажиллаж байна" мэдэгдэл "хаагдсан"-аас олон. 3. Компанийн албан ёсны салбарын жагсаалт.
- * 4. Хоёр өөр гадаад эх сурвалж (OSM + Overture) ба утастай.
+ * 4. Хоёр өөр гадаад эх сурвалж (OSM + Overture) ба утастай. Foursquare тооцогдохгүй: олон мөр нь хуучин (decision 0029).
  */
 export function decideVerified(i: VerifiedInput): string | null {
   if (i.status !== "open") return null;
@@ -225,7 +253,7 @@ export function decideVerified(i: VerifiedInput): string | null {
     return "recent_review";
   if (i.reports.open > 0 && i.reports.open > i.reports.closed) return "user_open";
   if (i.sources.some((s) => kindOf(s.source) === "brand")) return "brand_list";
-  const kinds = new Set(i.sources.map((s) => kindOf(s.source)).filter((k) => k !== "user"));
+  const kinds = new Set(i.sources.map((s) => kindOf(s.source)).filter((k) => k !== "user" && k !== "foursquare"));
   if (kinds.size >= 2 && i.hasPhone) return "multi_source_contact";
   return null;
 }
