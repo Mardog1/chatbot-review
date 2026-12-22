@@ -10,6 +10,9 @@ import { BRANCH_NAME, decideStatus, type PlaceStatus, type StatusSource } from "
 const BRAND_LIST_MIN = 10;
 /** Брэндийн нэртэй газраас энэ зайд албан ёсны салбар байхгүй бол жагсаалтад алга гэж үзнэ. */
 const BRAND_NEAR_M = 300;
+/** Ижил нэртэй ийм олон газар байвал сүлжээ гэж үзнэ. */
+const CHAIN_MIN = 3;
+const CHAIN_WORD_MIN = 5;
 /** Эх сурвалжийн сүүлийн татлагаас ийм хугацаагаар хоцорсон бичлэг "татлагад ороогүй". */
 const STALE_MS = 86_400_000;
 /** Хуучрах эсэхийг зөвхөн бүтэн татлага хийдэг эх сурвалжид шалгана (curated, test гараар нэмэгддэг). */
@@ -53,8 +56,11 @@ export function createPlaceStatusService(db: Db, deps: { lastReviewAt: LastRevie
           kind: string | null;
           status: PlaceStatus;
           status_reason: string | null;
+          thin: boolean;
         }>(
-          `SELECT p.id, p.name, p.category, p.lat, p.lng, p.kind, p.status, p.status_reason FROM places.places p ${filter}`,
+          `SELECT p.id, p.name, p.category, p.lat, p.lng, p.kind, p.status, p.status_reason,
+             (p.phone IS NULL AND p.website IS NULL AND p.opening_hours IS NULL) AS thin
+           FROM places.places p ${filter}`,
           args,
         )
       ).rows;
@@ -100,6 +106,29 @@ export function createPlaceStatusService(db: Db, deps: { lastReviewAt: LastRevie
         ]),
       );
       const lastReview = await deps.lastReviewAt(ids);
+      // Сүлжээ: бүх сан дахь ижил нэртэй (жижиг үсгээр) 3+ газар.
+      const chainNames = new Set(
+        (
+          await db.query<{ n: string }>(
+            "SELECT lower(trim(name)) AS n FROM places.places GROUP BY 1 HAVING count(*) >= $1",
+            [CHAIN_MIN],
+          )
+        ).rows.map((r) => r.n),
+      );
+      // Ижил ангилалд эхний үг нь 5+ газарт давтагдах ("Петровис Зайсан", "Петровис 12" ...) мөн сүлжээ.
+      const chainWords = new Set(
+        (
+          await db.query<{ k: string }>(
+            `SELECT category || ':' || split_part(lower(trim(name)), ' ', 1) AS k FROM places.places
+             WHERE length(split_part(trim(name), ' ', 1)) >= 3 GROUP BY 1 HAVING count(*) >= $1`,
+            [CHAIN_WORD_MIN],
+          )
+        ).rows.map((r) => r.k),
+      );
+      const chainWord = (name: string, category: string) =>
+        chainWords.has(`${category}:${name.trim().toLowerCase().split(" ")[0]}`);
+      const brandNamed = (name: string, category: string) =>
+        Object.values(BRANDS).some((b) => b.category === category && brandNameMatch(name, b.aliases));
 
       // Брэндийн албан ёсны салбарууд (брэнд эх сурвалжтай газрууд), брэнд бүрээр.
       const brandPlaces = (
@@ -138,6 +167,12 @@ export function createPlaceStatusService(db: Db, deps: { lastReviewAt: LastRevie
           lastReviewAt: lastReview.get(p.id) ?? null,
           reports: reports.get(p.id) ?? { closed: 0, open: 0, lastClosedAt: null },
           notInBrandList: notInBrandList(p, own),
+          thin: p.thin,
+          chain:
+            chainNames.has(p.name.trim().toLowerCase()) ||
+            chainWord(p.name, p.category) ||
+            brandNamed(p.name, p.category) ||
+            own.some((s) => s.source.startsWith("brand:")),
           now,
         });
         const key = `${r.status}:${r.reason}`;

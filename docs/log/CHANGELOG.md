@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-22 — Хаагдсан газрын дүрмийг нарийсгасан (0021 шинэчлэл)
+
+- Хэн: Claude Code. Branch `claude/project-thread-qf8jgi` (huwo5p `c276e17` дээрээс).
+- PC-ийн урьдчилсан харалт: 5,445 газар (сангийн тал) доош орох, ажиллаж буй 54 газар нуугдах байсан тул apply хийгээгүй.
+- `status.ts`: татлагаас унасан → `unverified` (нуухгүй); "6 жил засваргүй", "сул итгэлцүүр" нь зөвхөн утас/вэб/цаггүй, сүлжээ биш газарт. `status-service.ts`: сүлжээ илрүүлэх (ижил нэр 3+, эхний үг 5+, брэнд).
+- Шалгасан: unit 15/15; sandbox-ын Overture бааз unverified 1,376 → 151.
+- Rollback хийх арга: commit-ыг `git revert` (бааз өөрчлөгдөхгүй, status-ийг `check-status.js` дахин тооцно).
+
 ### 2026-12-22 — Санал, хариулах товч нэвтрэлт сэргээгдэхийг хүлээнэ
 
 - Хэн: Claude Code. Branch `claude/project-thread-h8mz9n` (`claude/project-thread-huwo5p`, 86bfc4c дээрээс).
@@ -44,7 +52,6 @@
 - "bowling" гэж латинаар бичихэд танигддаггүй байсныг зассан (INCIDENTS).
 - Шалгасан: lint, typecheck, unit 30/30, E2E 110/110 (docker-гүй; шинэ `languages.spec.ts` 10 тест). 360 ба 1280 px дэлгэц хэл бүрээр: хэвтээ гулгалт, орчуулагдаагүй текст алга. Жинхэнэ Claude-аар, эзэмшигчийн PC дээр шалгаагүй.
 - Rollback хийх арга: PR-ийн merge commit-ийг `git revert -m 1`. Бааз өөрчлөгдөөгүй; cookie `lang` нь хор хөнөөлгүй.
-
 ### 2026-12-22 — Reddit шиг Community хэсэг; хуучин Community → Home
 
 - Хэн: Claude Code. Branch `claude/project-thread-h8mz9n` (`claude/project-thread-bxpsiv`, 6a6876f дээрээс, PR #5). Шийдвэр `docs/decisions/0022-community-posts.md`.
