@@ -18,6 +18,18 @@
 
 ---
 
+### 2026-12-22 — Redis унавал бүх хүсэлт 500; хэрэглэгч гарсан ч Claude хариулсаар байдаг
+
+- Хэн илрүүлсэн / зассан: Claude Code. Branch `claude/project-thread-y7x1hx`. Орчин: local (E2E stack).
+- Шинж тэмдэг: (1) Redis зогсоход API-ийн хүсэлт бүр ~7 секундийн дараа 500. (2) Хариулт дундуур хуудаснаас гарахад сервер
+  Claude-ийн хариултыг дуустал авч, төлсөөр байсан.
+- Үндсэн шалтгаан: (1) rate limiter Redis-ийн алдааг шууд дамжуулдаг, ioredis дахин холбогдохыг хүлээдэг.
+  (2) `/chat` холболт хаагдсаныг ажигладаггүй, Claude-ийн stream-д `signal` дамжуулаагүй.
+- Засвар: `docs/decisions/0026-degrade-without-redis.md`; `chat/routes.ts` → `assistant.ts` `AbortSignal`.
+- Rollback хийсэн эсэх: үгүй.
+- Дахин гаргахгүйн тулд: `counter.test.ts`, `chat-cancel.test.ts`, CI-д `e2e/redis-down.sh`.
+- Тайлбар: өмнөх бичлэг дэх "яаралтай шалгалт өдрийн хязгаарт тооцогддоггүй" нь одоо зориудын шийдвэр (0026).
+
 ### 2026-12-22 — Өөр хүний тавьсан нууц үг баталгаажсан бүртгэлд үлдэж болдог
 
 - Хэн илрүүлсэн / зассан: Claude Code (PR #5-ын code review). Branch `claude/project-thread-bxpsiv`. Орчин: local (E2E stack).

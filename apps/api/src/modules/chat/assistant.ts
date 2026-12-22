@@ -114,6 +114,8 @@ export function createAssistant(opts: AssistantOpts) {
     tools: { search: SearchPlaces; searchProducts: SearchProducts },
     lang: Lang,
     emit: (e: ChatEvent) => void,
+    /** Хэрэглэгч гарвал зогсооно: үргэлжлүүлбэл хэн ч уншихгүй хариултад төлнө. */
+    signal?: AbortSignal,
   ): Promise<void> {
     const { search, searchProducts } = tools;
     const messages: Anthropic.MessageParam[] = history.map((m) => ({ role: m.role, content: m.content }));
@@ -121,21 +123,27 @@ export function createAssistant(opts: AssistantOpts) {
 
     const model = opts.model();
     for (let turn = 0; turn < 3; turn++) {
+      signal?.throwIfAborted();
       const started = performance.now();
       const report = (call: Pick<LlmCall, "outcome" | "usage">) =>
         opts.onCall?.({ purpose: "chat", seconds: (performance.now() - started) / 1000, ...call });
-      const stream = client.messages.stream({
-        model,
-        max_tokens: 1024,
-        output_config: { effort: "low" },
-        cache_control: { type: "ephemeral" },
-        system: SYSTEM + languageRule(lang),
-        tools: TOOLS,
-        messages,
-      });
+      const stream = client.messages.stream(
+        {
+          model,
+          max_tokens: 1024,
+          output_config: { effort: "low" },
+          cache_control: { type: "ephemeral" },
+          system: SYSTEM + languageRule(lang),
+          tools: TOOLS,
+          messages,
+        },
+        { signal },
+      );
       stream.on("text", (delta) => emit({ t: "text", v: delta }));
       const msg = await stream.finalMessage().catch((err: unknown) => {
-        report({ outcome: "error" });
+        // Зогсоох хүртэл зарцуулсан token ч төлбөртэй.
+        if (signal?.aborted) report({ outcome: "cancelled", usage: stream.currentMessage?.usage });
+        else report({ outcome: "error" });
         throw err;
       });
       report({ outcome: msg.stop_reason === "refusal" ? "refusal" : "ok", usage: msg.usage });

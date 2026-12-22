@@ -43,6 +43,8 @@ jobs:
         env:
           CI: "true"
           GRAFANA_URL: http://localhost:3001
+      - name: Redis outage check
+        run: bash e2e/redis-down.sh
       - name: Container logs
         if: failure()
         run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml --profile monitoring logs --no-color --tail=200

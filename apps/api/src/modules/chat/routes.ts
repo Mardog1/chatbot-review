@@ -33,12 +33,17 @@ export async function chatRoutes(app: FastifyInstance, deps: AnswerDeps & { metr
       .header("content-type", "application/x-ndjson; charset=utf-8")
       .header("cache-control", "no-store")
       .header("x-accel-buffering", "no");
+    const left = new AbortController();
+    reply.raw.once("close", () => {
+      if (!reply.raw.writableFinished) left.abort();
+    });
     const started = performance.now();
     let source = "gate";
     let reason: string | undefined;
-    let outcome: "ok" | "error" = "ok";
+    let outcome: "ok" | "error" | "cancelled" = "ok";
     let firstTextMs: number | undefined;
     const emit = (e: ChatEvent) => {
+      if (left.signal.aborted) return;
       if (e.t === "meta") ({ source, reason } = e);
       if (e.t === "text" && firstTextMs === undefined) {
         firstTextMs = Math.round(performance.now() - started);
@@ -48,8 +53,12 @@ export async function chatRoutes(app: FastifyInstance, deps: AnswerDeps & { metr
     };
 
     // Хариуг хүлээлгэлгүй урсгана: доорх нь reply.send(out)-той зэрэг үргэлжилнэ.
-    void answerQuestion(deps, { accountId, messages, location: location ?? null, lang }, emit)
+    void answerQuestion(deps, { accountId, messages, location: location ?? null, lang, signal: left.signal }, emit)
       .catch((err: unknown) => {
+        if (left.signal.aborted) {
+          outcome = "cancelled";
+          return;
+        }
         outcome = "error";
         // Алдааны текст, stack-гүй: Claude-ийн алдаанд хүсэлтийн агуулга орж болзошгүй.
         const { type, status, code } = serializeError(err);

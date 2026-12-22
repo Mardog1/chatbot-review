@@ -5,7 +5,8 @@ import type { Db } from "../db.js";
 /** Claude-ийн нэг дуудлагын үр дүн (агуулгагүй). */
 export interface LlmCall {
   purpose: "chat" | "triage";
-  outcome: "ok" | "refusal" | "error";
+  /** cancelled: хэрэглэгч хариу дуусахаас өмнө гарсан. */
+  outcome: "ok" | "refusal" | "error" | "cancelled";
   seconds: number;
   usage?: {
     input_tokens: number;

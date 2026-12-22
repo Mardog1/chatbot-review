@@ -27,10 +27,10 @@ export async function systemRoutes(
   app.get("/readyz", { config: { rateLimit: false } }, async (_req, reply) => {
     try {
       await db.query("SELECT 1");
-      await redis.ping();
-      return { status: "ready" };
     } catch {
       return reply.code(503).send({ status: "not_ready" });
     }
+    // Redis-гүй ч хүсэлтэд хариулна (counter.ts), тиймээс instance-ийг хасах шалтгаан биш.
+    return { status: redis.status === "ready" ? "ready" : "degraded" };
   });
 }
