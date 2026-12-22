@@ -62,6 +62,60 @@ test("Салбарын мөр цэвэрлэгдэж, OSM-ийн газарта�
   await expect(page.getByTestId("place-sources")).toContainText("tdbm.mn (компанийн сайт)");
 });
 
+test("Брэндийн салбар: нөхцөлтэй нэр, 300 м хүртэл зөрүү, оператор салбар (service) ба OSM утасны дэлгүүр (shop) нэгтгэгдэнэ", async ({
+  page,
+}) => {
+  const p = isolatedUbPoint();
+  const n = Date.now() % 100000;
+  const seed = async (data: Record<string, unknown>) =>
+    (await (await page.request.post("/api/dev/places", { data })).json()).id as string;
+  // OSM: "Төрийн банкны ... салбар" (нөхцөлтэй), брэндийн сайтын цэгээс ~220 м.
+  const bankId = await seed({
+    sourceId: `sb-${n}`,
+    name: `Төрийн банкны E2E${n} салбар`,
+    category: "bank",
+    kind: "bank",
+    lat: p.latitude,
+    lng: p.longitude,
+  });
+  // OSM shop=mobile_phone → "shop".
+  const shopId = await seed({
+    sourceId: `sky-${n}`,
+    name: `Скайтел E2E${n}`,
+    category: "shop",
+    lat: p.latitude + 0.01,
+    lng: p.longitude,
+  });
+  const row = (over: Record<string, string>) => ({
+    kind: "bank",
+    lng: String(p.longitude),
+    address: "Баянгол дүүрэг",
+    phone: "1800-1888",
+    opening_hours: "",
+    source_url: "https://example.test",
+    ...over,
+  });
+  const bank = await page.request.post("/api/dev/branch-row", {
+    data: row({
+      source: "statebank.mn",
+      source_id: `e2e-sb-${n}`,
+      name: `Төрийн банк E2E${n}`,
+      lat: String(p.latitude + 0.002),
+    }),
+  });
+  expect(await bank.json()).toMatchObject({ id: bankId, merged: true });
+  const sky = await page.request.post("/api/dev/branch-row", {
+    data: row({
+      source: "skytel.mn",
+      source_id: `e2e-sky-${n}`,
+      name: `Скайтел E2E${n} салбар`,
+      kind: "telecom",
+      lat: String(p.latitude + 0.0101),
+    }),
+  });
+  expect(await sky.json()).toMatchObject({ id: shopId, merged: true });
+});
+
 test("Эргэлзээтэй давхардал шалгах дараалалд орж, эзэмшигч батлахад нэгтгэгдэнэ", async ({ page }) => {
   const p = isolatedUbPoint();
   const n = Date.now() % 100000;

@@ -1,7 +1,17 @@
 import type { Db } from "../../db.js";
 import { CATEGORIES, type Category } from "../../lexicon/intents.js";
 import { BRANDS } from "./branches.js";
-import { brandNameMatch, distanceM, MERGE_RADIUS_M, matchScore, REVIEW_SCORE, sameName, shouldMerge } from "./merge.js";
+import {
+  BRAND_MERGE_RADIUS_M,
+  brandNameMatch,
+  compatibleCategory,
+  distanceM,
+  MERGE_RADIUS_M,
+  matchScore,
+  REVIEW_SCORE,
+  sameName,
+  shouldMerge,
+} from "./merge.js";
 import type { PlaceStatus } from "./status.js";
 
 export { CATEGORIES, type Category };
@@ -206,8 +216,8 @@ export function createPlacesService(db: Db) {
       ],
     );
   /** Хүрээн доторх өөр эх сурвалжийн газрууд (зайтай нь). */
-  const nearbyOthers = async (p: PlaceInput, excludeId?: string) => {
-    const d = MERGE_RADIUS_M / 111_320;
+  const nearbyOthers = async (p: PlaceInput, excludeId?: string, radius = MERGE_RADIUS_M) => {
+    const d = radius / 111_320;
     const dLng = d / Math.cos((p.lat * Math.PI) / 180);
     const near = await db.query<{
       id: string;
@@ -230,10 +240,14 @@ export function createPlacesService(db: Db) {
   };
   /** 150 м дотор нэр, ангилал нийцэх өөр эх сурвалжийн газар. */
   const findTarget = async (p: PlaceInput): Promise<string | null> => {
-    const near = await nearbyOthers(p);
-    // Сүлжээний салбар: брэндийн нэрээр эхэлсэн, ижил ангилал, 100 м дотор, ATM нь зөвхөн ATM-тай.
+    const near = await nearbyOthers(p, undefined, BRAND_MERGE_RADIUS_M);
+    // Сүлжээний салбар: брэндийн нэртэй, нийцэх ангилал, 300 м дотор, ATM нь зөвхөн ATM-тай.
     const isBrandMatch = (c: (typeof near)[number]) => {
-      if (c.category !== p.category || c.dist > 100 || (c.kind === "atm") !== (p.kind === "atm")) return false;
+      // Утасны операторын салбар: брэндийн жагсаалтад "service", OSM shop=mobile_phone-д "shop".
+      const operator = (x: string) => x === "service" || x === "shop";
+      const catOk = compatibleCategory(c.category, p.category) || (operator(c.category) && operator(p.category));
+      if (!catOk || c.dist > BRAND_MERGE_RADIUS_M) return false;
+      if ((c.kind === "atm") !== (p.kind === "atm")) return false;
       // Шинэ бичлэг брэндийн салбар бол OSM/Overture-ийн "XacBank"-тай; эсвэл шинэ Overture бичлэг брэндийн салбартай.
       if (p.aliases?.length && brandNameMatch(c.name, p.aliases)) return true;
       const brandSrc = c.srcs.find((x) => sourceKind(x) === "brand");
