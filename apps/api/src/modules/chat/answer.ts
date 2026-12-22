@@ -26,6 +26,8 @@ export interface AnswerDeps {
   searchProducts: SearchProducts;
   /** null: Claude түлхүүргүй, зөвхөн Gate + дүрмээр хариулна. */
   assistant: Assistant | null;
+  /** false: Claude-г түр унтраасан (тохиргоо CHAT_LLM_ENABLED), түлхүүргүй адил ажиллана. Байхгүй бол true. */
+  llmEnabled?: () => boolean;
   /** Яаралтай тусламжийн AI давхар шалгалт (Claude түлхүүр байвал). */
   triage: Triage | null;
   limits: ChatLimits;
@@ -79,7 +81,8 @@ function read(q: Question): Reading {
  * Нэг асуултад хариулна. Дараалал: Gate → яаралтай → бараа → байршил → газрын дүрэм → Claude.
  * Эхэнд байгаа нь хямд (token-гүй), тодорхой; дараагийнх руу зөвхөн хариулж чадаагүй үед л шилжинэ.
  */
-export async function answerQuestion(deps: AnswerDeps, q: Question, emit: (e: ChatEvent) => void): Promise<void> {
+export async function answerQuestion(all: AnswerDeps, q: Question, emit: (e: ChatEvent) => void): Promise<void> {
+  const deps = (all.llmEnabled?.() ?? true) ? all : { ...all, assistant: null };
   const raw = q.messages[q.messages.length - 1]!.content;
   const r = read(q);
   const { msg, text } = r;

@@ -21,7 +21,8 @@ Chatbot газар санал болгож, review-г chat-аар цуглуул
 - Дэлгэц, chat-ын шинэ текстийг кодонд шууд бичихгүй: `apps/web/lib/i18n/`, `apps/api/src/i18n/chat/`-ийн таван хэлний файл бүрт нэмнэ (`mn.ts` эх, дутвал typecheck унана). `emergency-foreign.ts` api, web хоёрт ижил байна.
 - Модуль бүр (`apps/api/src/modules/<нэр>`) өөрийн PostgreSQL schema-тай. Өөр модулийн хүснэгтэд шууд хандахгүй, interface эсвэл event ашиглана.
 - Шинэ migration: `apps/api/migrations/NNN_<нэр>.sql`, өмнөхийг засахгүй.
-- Нууц үг, token, OTP, chat-ын агуулгыг log-д бичихгүй.
+- Log: `docs/logging.md`-ийн стандартаар (`event` заавал). Нууц үг, token, OTP, chat-ын агуулга, хайлтын үг, байршил, email-ийг log, metric-ийн label-д бичихгүй.
+- Тохируулж болох утгыг кодод хатуу бичихгүй: `docs/configuration.md`. Нууц утга зөвхөн env-д.
 - Шинэ боломж бүрт `e2e/tests`-д E2E test нэмнэ.
 - Хараалын үг, intent-ийн түлхүүр үгийг `apps/api/src/lexicon/`-д skeleton (латин) хэлбэрээр нэмнэ.
 - `E2E_SEED=true`-г production-д хэзээ ч асаахгүй.

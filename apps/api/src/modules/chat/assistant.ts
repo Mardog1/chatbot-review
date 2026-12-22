@@ -3,6 +3,7 @@ import { z } from "zod";
 import { CHAT_MESSAGES } from "../../i18n/chat/index.js";
 import type { Lang } from "../../i18n/lang.js";
 import { PRODUCT_CATEGORIES } from "../../lexicon/products.js";
+import type { LlmCall } from "../../observability/metrics.js";
 import { CATEGORIES } from "../places/service.js";
 import type { ChatEvent, ChatMessage, Location, SearchPlaces, SearchProducts, Suggestion } from "./types.js";
 
@@ -99,7 +100,9 @@ function languageRule(lang: Lang): string {
 
 export interface AssistantOpts {
   apiKey: string;
-  model: string;
+  /** Дуудлага бүрт уншина: ажиллаж байх үед өөрчлөгдөж болно. */
+  model: () => string;
+  onCall?: (call: LlmCall) => void;
 }
 
 export function createAssistant(opts: AssistantOpts) {
@@ -116,9 +119,13 @@ export function createAssistant(opts: AssistantOpts) {
     const messages: Anthropic.MessageParam[] = history.map((m) => ({ role: m.role, content: m.content }));
     let shownPlaces = false;
 
+    const model = opts.model();
     for (let turn = 0; turn < 3; turn++) {
+      const started = performance.now();
+      const report = (call: Pick<LlmCall, "outcome" | "usage">) =>
+        opts.onCall?.({ purpose: "chat", seconds: (performance.now() - started) / 1000, ...call });
       const stream = client.messages.stream({
-        model: opts.model,
+        model,
         max_tokens: 1024,
         output_config: { effort: "low" },
         cache_control: { type: "ephemeral" },
@@ -127,7 +134,11 @@ export function createAssistant(opts: AssistantOpts) {
         messages,
       });
       stream.on("text", (delta) => emit({ t: "text", v: delta }));
-      const msg = await stream.finalMessage();
+      const msg = await stream.finalMessage().catch((err: unknown) => {
+        report({ outcome: "error" });
+        throw err;
+      });
+      report({ outcome: msg.stop_reason === "refusal" ? "refusal" : "ok", usage: msg.usage });
 
       if (msg.stop_reason === "refusal") {
         emit({ t: "text", v: CHAT_MESSAGES[lang].refused });

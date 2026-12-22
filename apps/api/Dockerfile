@@ -9,7 +9,8 @@ COPY apps/api apps/api
 RUN pnpm --filter api build && pnpm --filter api deploy --prod --legacy /out && cp -r apps/api/dist apps/api/migrations apps/api/data /out/
 
 FROM node:22-alpine
-ENV NODE_ENV=production
+# Node-ийн анхааруулгыг index.ts стандарт log-оор бичнэ (энгийн текстээр давхар гаргахгүй).
+ENV NODE_ENV=production NODE_NO_WARNINGS=1
 WORKDIR /app
 COPY --from=build /out /app
 USER node

@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
 import "./globals.css";
+import { ErrorReporter } from "@/components/error-reporter";
 import { AuthProvider } from "@/lib/auth";
 import { LangProvider } from "@/lib/i18n";
 import { DICTIONARIES } from "@/lib/i18n/dictionaries";
@@ -33,6 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
+        <ErrorReporter />
         <LangProvider initial={lang}>
           <AuthProvider>
             <LocationProvider>{children}</LocationProvider>

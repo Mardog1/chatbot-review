@@ -17,7 +17,7 @@ const MODES: { id: PostFilter; emoji: string; label: "doPraise" | "doCritique" |
 
 /** Пост бичих: гурван товчны аль нэгийг дармагц нээгдэнэ. `place`: газрын хуудаснаас ирсэн бол сонгосон байна. */
 export function Composer({ place: preset, onPosted }: { place: PostPlace | null; onPosted: (p: Post) => void }) {
-  const { me, token } = useAuth();
+  const { me, token, loading } = useAuth();
   const router = useRouter();
   const t = useT();
   const pathname = usePathname();
@@ -95,6 +95,8 @@ export function Composer({ place: preset, onPosted }: { place: PostPlace | null;
             key={m.id}
             type="button"
             aria-pressed={mode === m.id}
+            // Нэвтрэлт сэргээгдэж дуустал: эс бөгөөс нэвтэрсэн хүнийг login руу шилжүүлнэ.
+            disabled={loading}
             onClick={() => open(m.id)}
             className={`rounded-xl border px-1 py-2 text-[13px] font-bold leading-tight transition ${
               mode === m.id
