@@ -391,13 +391,15 @@ test('хариу бичигдэж байхад гарвал асуулт үлд�
   await expect(page.getByTestId("chat-cut")).toHaveCount(0);
 });
 
-test("утас: ☰ цэснээс Community руу очиж, chat-ын эхлэлд 6 санал карт байна", async ({ page }) => {
+test("утас: ☰ цэснээс Home, Community руу очиж, chat-ын эхлэлд 6 санал карт байна", async ({ page }) => {
   await signUp(page.request, "Цэс");
   await page.goto("/chat");
   await expect(page.getByTestId("suggestion")).toHaveCount(6);
   await page.getByTestId("chat-history-open").click();
-  await page.getByTestId("chat-history-drawer").getByRole("link", { name: "Community" }).click();
+  await page.getByTestId("chat-history-drawer").getByRole("link", { name: "Home" }).click();
   await expect(page).toHaveURL(/\/$/);
+  await page.getByRole("link", { name: "Community" }).click();
+  await expect(page).toHaveURL(/\/community$/);
 });
 
 test('хадгалсан chat сэдвээрээ нэрлэгдэнэ: "Үгүй", байршлын хариуг гарчиг болгохгүй', async ({ page }) => {

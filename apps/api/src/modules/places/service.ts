@@ -165,7 +165,7 @@ const OPEN24_SQL = `replace(lower(coalesce(opening_hours, '')), ' ', '') IN ('24
   OR lower(name) LIKE 'gs25%' OR lower(name) LIKE 'gs 25%' OR lower(name) LIKE 'cu %' OR lower(name) = 'cu' OR lower(name) LIKE 'circle k%'`;
 
 /** Хайлт, жагсаалтад харагдах газрууд: хаагдсан (магадгүй) газрыг нууна (decision 0021). */
-const VISIBLE_SQL = "status IN ('open', 'unverified')";
+export const VISIBLE_SQL = "status IN ('open', 'unverified')";
 /** Баталгаагүй газрыг зайгаар хоёр дахин хол мэт эрэмбэлнэ: ойрхон баталгаатай газар түрүүлж гарна. */
 const RANK_SQL = "distance_m * CASE WHEN status = 'unverified' THEN 2 ELSE 1 END";
 

@@ -18,11 +18,11 @@ import { readJson, writeJson } from "@/lib/storage";
 import type { Place, Review } from "@/lib/types";
 
 type Tab = "feed" | "places";
-const VIEW_KEY = "community:view";
+const VIEW_KEY = "home:view";
 type SavedView = { tab: Tab; category: Category | null; showAll: boolean; view: "list" | "map"; y: number };
 
-// Community: нэвтрэхгүйгээр үзэж болно. Upvote, review бичихэд нэвтэрнэ.
-export default function Community() {
+// Home: шинэ review, газрууд. Нэвтрэхгүйгээр үзэж болно. Upvote, review бичихэд нэвтэрнэ.
+export default function Home() {
   const { me, token, loading } = useAuth();
   const [tab, setTab] = useState<Tab>("feed");
   const [category, setCategory] = useState<Category | null>(null);

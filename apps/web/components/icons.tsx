@@ -30,9 +30,15 @@ export const ChatIcon = (p: P) => (
     <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
   </svg>
 );
-export const CommunityIcon = (p: P) => (
+export const HomeIcon = (p: P) => (
   <svg aria-hidden="true" {...base(p)}>
     <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1Z" />
+  </svg>
+);
+export const CommunityIcon = (p: P) => (
+  <svg aria-hidden="true" {...base(p)}>
+    <path d="M14 4H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h1v3l4-3h4a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z" />
+    <path d="M19 9a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-4-3h-3" />
   </svg>
 );
 export const UserIcon = (p: P) => (

@@ -48,6 +48,16 @@ test('"Хаагдсан" мэдэгдэл: нэг хүн нууж чадахгү
   });
   expect(res.status()).toBe(200);
   expect((await res.json()).status).toBe("likely_closed");
+  // Community-д газар сонгох нэрийн хайлтад ч гарахгүй
+  await seed(page.request, {
+    sourceId: `x-${n}`,
+    name: `E2E Шинэчлэл ${n}`,
+    category: "cafe",
+    lat: p.latitude,
+    lng: p.longitude,
+  });
+  const found = await (await request.get(`/api/places/search?q=${encodeURIComponent(name)}`)).json();
+  expect(found.items).toEqual([]);
   expect(await nearbyNames(page.request, p)).not.toContain(name);
   await page.reload();
   await expect(page.getByTestId("place-status")).toHaveAttribute("data-status", "likely_closed");
