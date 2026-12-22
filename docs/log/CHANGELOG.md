@@ -16,6 +16,14 @@
 
 ---
 
+### 2026-12-22 — Monitoring PC дээр суусан; диск, log-ийн график засвар
+
+- Хэн: Claude Code. Branch `claude/project-thread-y7x1hx` (`claude/project-thread-huwo5p`, e7c9756 дээрээс).
+- Deploy: эзэмшигчийн PC-ийн үндсэн stack дээр `docker compose --profile monitoring up -d` (e7c9756). Log, metric Windows дээр ажиллаж байна.
+- Дискний самбар, alert Docker-ийн диск ба төслийн хавтасны дискнээс илүү дүүрсэнийг нь харна (INCIDENTS 2026-12-22).
+- "Log хайх"-ын дээд график зураасаас багана болсон: давхарласан зураас warn байхгүй үед ч улбар шараар харагддаг байсан.
+- Rollback хийх арга: `git revert`, дараа нь `docker compose --profile monitoring restart grafana`.
+
 ### 2026-12-22 — Redis унасан үед апп ажиллана; гарсан хэрэглэгчийн Claude хариулт зогсоно (decision 0026)
 
 - Хэн: Claude Code. Branch `claude/project-thread-y7x1hx` (`claude/project-thread-huwo5p`, 08c6a5e дээрээс).

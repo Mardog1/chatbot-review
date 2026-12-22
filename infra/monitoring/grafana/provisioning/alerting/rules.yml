@@ -170,7 +170,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: Дискний 10%-иас бага зай үлдсэн
+          summary: Дискний (Docker эсвэл төслийн хавтасны диск) 10%-иас бага зай үлдсэн
         data:
           - refId: A
             relativeTimeRange:
@@ -179,7 +179,7 @@ groups:
             datasourceUid: prometheus
             model:
               refId: A
-              expr: min(node_filesystem_avail_bytes{mountpoint="/etc/hosts"} / node_filesystem_size_bytes{mountpoint="/etc/hosts"})
+              expr: min(node_filesystem_avail_bytes{mountpoint=~"/etc/hosts|/etc/alloy/config.alloy"} / node_filesystem_size_bytes{mountpoint=~"/etc/hosts|/etc/alloy/config.alloy"})
               instant: true
           - refId: C
             datasourceUid: __expr__
