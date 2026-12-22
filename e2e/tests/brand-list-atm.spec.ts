@@ -28,7 +28,7 @@ test("Албан жагсаалтад байхгүй банкны салбар �
   const far = { lat: 47.99, lng: 106.75 };
   const seed = async (name: string, kind: string, dx: number) => {
     const res = await page.request.post("/api/dev/places", {
-      data: { sourceId: `${kind}-${n}`, name, category: "bank", kind, lat: far.lat, lng: far.lng + dx },
+      data: { sourceId: `${kind}-${n}-${dx}`, name, category: "bank", kind, lat: far.lat, lng: far.lng + dx },
     });
     expect(res.status()).toBe(201);
     return ((await res.json()) as { id: string }).id;
