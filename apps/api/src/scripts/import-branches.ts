@@ -10,7 +10,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadConfig } from "../config.js";
-import { createDb, migrate } from "../db.js";
+import { createDb, type Db, migrate } from "../db.js";
 import { BRANDS, branchToInput, parseCsv } from "../modules/places/branches.js";
 import { piledIndexes } from "../modules/places/normalize.js";
 import { createPlacesService, type PlaceInput } from "../modules/places/service.js";
@@ -42,11 +42,15 @@ async function main() {
   if (DRY) {
     for (const r of clean.slice(0, 15))
       console.log(`  ${r.name} | ${r.phone} | ${r.openingHours ?? `(${r.raw.opening_hours})`} | ${r.address}`);
-    return;
   }
 
   const config = loadConfig();
   const db = createDb(config.DATABASE_URL);
+  if (DRY) {
+    await preview(db, clean);
+    await db.end();
+    return;
+  }
   await migrate(db, join(import.meta.dirname, "..", "..", "migrations"));
   const places = createPlacesService(db);
   const out = { merged: 0, added: 0, updated: 0 };
@@ -60,6 +64,34 @@ async function main() {
   console.log(`Одоо байгаа газартай нэгтгэсэн: ${out.merged}, шинээр нэмсэн: ${out.added}, шинэчилсэн: ${out.updated}`);
   console.log(`Шалгах дараалалд байгаа эргэлзээтэй давхардал: ${pending.length} (node dist/scripts/review-merges.js)`);
   await db.end();
+}
+
+/**
+ * DRY_RUN: санд бичихгүйгээр брэнд бүрээр хэдэн салбар одоо байгаа газартай нэгтгэгдэх, хэд нь шинэ болохыг тоолно.
+ * Бодит import нэг газарт нэг брэндийн нэг л салбар нийлүүлдэг тул тоо бага зэрэг зөрж болно.
+ */
+async function preview(db: Db, rows: PlaceInput[]) {
+  const places = createPlacesService(db);
+  const by = new Map<string, { known: number; match: number; new: number; sample: string[] }>();
+  for (const r of rows) {
+    const res = await places.previewMerge(r);
+    const b = by.get(r.source) ?? { known: 0, match: 0, new: 0, sample: [] };
+    b[res.kind]++;
+    if (res.kind === "match" && b.sample.length < 3) {
+      const t = await db.query<{ name: string }>("SELECT name FROM places.places WHERE id = $1", [res.id]);
+      b.sample.push(`${r.name} → ${t.rows[0]?.name}`);
+    }
+    by.set(r.source, b);
+  }
+  const sum = { known: 0, match: 0, new: 0 };
+  for (const [src, b] of by) {
+    console.log(`${src}: өмнө орсон ${b.known}, нэгтгэгдэх ${b.match}, шинэ ${b.new}`);
+    for (const s of b.sample) console.log(`    ${s}`);
+    sum.known += b.known;
+    sum.match += b.match;
+    sum.new += b.new;
+  }
+  console.log(`Нийт (DRY_RUN, санд бичээгүй): өмнө орсон ${sum.known}, нэгтгэгдэх ${sum.match}, шинэ ${sum.new}`);
 }
 
 if (process.argv[1]?.endsWith("import-branches.js") || process.argv[1]?.endsWith("import-branches.ts")) {
