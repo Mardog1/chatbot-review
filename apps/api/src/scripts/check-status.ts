@@ -22,6 +22,8 @@ async function main() {
   const total = Object.values(res.counts).reduce((a, b) => a + b, 0);
   console.log(`Шалгасан газар: ${total}`);
   for (const [k, n] of Object.entries(res.counts).sort((a, b) => b[1] - a[1])) console.log(`  ${k}\t${n}`);
+  console.log("Баталгаатай дохио (decision 0028):");
+  for (const [k, n] of Object.entries(res.verified).sort((a, b) => b[1] - a[1])) console.log(`  ${k}\t${n}`);
   console.log(`Өөрчлөгдөх: ${res.changes.length}${apply ? " (хадгалсан)" : " (STATUS=apply-аар хадгална)"}`);
   const byReason = new Map<string, string[]>();
   for (const c of res.changes) {

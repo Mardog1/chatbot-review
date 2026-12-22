@@ -54,6 +54,7 @@ export const zh: ChatMessages = {
     topRated: (label) => `你附近评价高的${label}：`,
     nearest: (label) => `离你最近的${label}：`,
     askReview: "如果你去过其中的地点，欢迎写条点评，会对其他人很有帮助 🙌",
+    unverifiedNote: '标有"未核实"的地点近期没有营业的迹象，可能已关闭。出发前请先打电话确认 📞',
     repairWhat: "需要修什么？例如：“修车”“修手机”“修电脑”“修鞋”“补胎”。",
     none24: (label) =>
       `我们的数据里附近没有24小时营业的${label} 😕 目前登记了营业时间的地点还不多。如果你知道，欢迎在点评里告诉大家。`,

@@ -40,6 +40,15 @@ export function PlaceCard({
             </span>
           )}
           <span>{t.category[meta.id]}</span>
+          {place.verified === false && (
+            <span
+              data-testid="unverified"
+              title={t.place.unverifiedTitle}
+              className="rounded-full bg-amber-50 px-1.5 py-0.5 font-bold text-amber-800"
+            >
+              {t.place.unverified}
+            </span>
+          )}
           {place.open24 && (
             <span data-testid="open24" className="rounded-full bg-indigo-50 px-1.5 py-0.5 font-bold text-indigo-700">
               {place.open24Assumed ? t.place.usually24 : "🌙 24/7"}
@@ -47,6 +56,16 @@ export function PlaceCard({
           )}
         </div>
       </Link>
+      {place.verified === false && place.phone && (
+        <a
+          data-testid="call-place"
+          href={`tel:${place.phone.replace(/\s/g, "")}`}
+          aria-label={`${t.place.unverifiedTitle}: ${place.phone}`}
+          className="flex shrink-0 items-center rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-bold text-brand transition hover:bg-teal-50"
+        >
+          {t.place.call}
+        </a>
+      )}
       {onReview && (
         <button
           type="button"

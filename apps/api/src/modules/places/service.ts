@@ -24,8 +24,10 @@ export interface Place {
   facebook?: string | null;
   /** OSM хэлбэрийн цагийн хуваарь (газрын хуудсанд). */
   openingHours?: string | null;
-  /** Ажиллаж байгаа эсэх (decision 0021); зөвхөн get()-д. */
+  /** Ажиллаж байгаа эсэх (decision 0021); get(), nearby()-д. */
   status?: PlaceStatus;
+  /** Ажиллаж байгааг батлах дохиотой (decision 0028): шинэ review, "ажиллаж байна", брэндийн жагсаалт, 2 эх сурвалж + утас. */
+  verified?: boolean;
   statusReason?: string | null;
 }
 
@@ -106,6 +108,7 @@ interface Row {
   facebook?: string | null;
   status?: PlaceStatus;
   status_reason?: string | null;
+  verified?: boolean;
 }
 
 const toPlace = (r: Row): Place => ({
@@ -128,6 +131,7 @@ const toPlace = (r: Row): Place => ({
       }
     : {}),
   ...(r.status !== undefined ? { status: r.status, statusReason: r.status_reason ?? null } : {}),
+  ...(r.verified !== undefined ? { verified: r.verified } : {}),
 });
 
 // Haversine (метр). ~300 хэрэглэгч, UB-ийн хэдэн мянган газарт PostGIS шаардлагагүй;
@@ -166,8 +170,8 @@ const OPEN24_SQL = `replace(lower(coalesce(opening_hours, '')), ' ', '') IN ('24
 
 /** Хайлт, жагсаалтад харагдах газрууд: хаагдсан (магадгүй) газрыг нууна (decision 0021). */
 export const VISIBLE_SQL = "status IN ('open', 'unverified')";
-/** Баталгаагүй газрыг зайгаар хоёр дахин хол мэт эрэмбэлнэ: ойрхон баталгаатай газар түрүүлж гарна. */
-const RANK_SQL = "distance_m * CASE WHEN status = 'unverified' THEN 2 ELSE 1 END";
+// Баталгаатай (decision 0028) ×1, энгийн ×1.5, баталгаагүй ×3: 1 км-ийн баталгаатай газар 1.4 км-ийн энгийнээс түрүүлнэ.
+const RANK_SQL = "distance_m * CASE WHEN status = 'unverified' THEN 3 WHEN verified_at IS NOT NULL THEN 1 ELSE 1.5 END";
 
 /** LIKE-д тусгай тэмдэгтүүдийг хасна. */
 const likeSafe = (s: string) => [...s.toLowerCase()].filter((c) => c !== "%" && c !== "_" && c !== "\\").join("");
@@ -513,7 +517,7 @@ export function createPlacesService(db: Db) {
 
     async get(id: string): Promise<Place | null> {
       const r = await db.query<Row>(
-        "SELECT id, name, category, lat, lng, address, attribution, opening_hours, phone, website, facebook, status, status_reason FROM places.places WHERE id = $1",
+        "SELECT id, name, category, lat, lng, address, attribution, opening_hours, phone, website, facebook, status, status_reason, (verified_at IS NOT NULL) AS verified FROM places.places WHERE id = $1",
         [id],
       );
       return r.rows[0] ? toPlace(r.rows[0]) : null;
@@ -598,7 +602,8 @@ export function createPlacesService(db: Db) {
       if (opts.open24) where += ` AND (${OPEN24_SQL})`;
       const r = await db.query<Row>(
         `SELECT * FROM (
-           SELECT id, name, category, lat, lng, address, attribution, opening_hours, status, ${DIST} AS distance_m
+           SELECT id, name, category, lat, lng, address, attribution, opening_hours, status, verified_at,
+             (verified_at IS NOT NULL) AS verified, phone, website, facebook, ${DIST} AS distance_m
            FROM places.places WHERE ${where}
          ) t WHERE distance_m <= $7 ORDER BY ${RANK_SQL} LIMIT $8`,
         params,

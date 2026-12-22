@@ -131,7 +131,7 @@ test("эх сурвалжийн tag (OSM disused) ба нэрэнд 'хаагд�
   expect(names).not.toContain(`E2E Хуучин кафе ${n}`);
   expect(names).not.toContain(`E2E Сонгино кафе (хаагдсан) ${n}`);
   expect(names).not.toContain(`Circle K E2E ${n}`);
-  // Баталгаагүй нь ~110 м зайтай ч ~170 м зайтай баталгаатай газрын дараа гарна (зайг 2 дахин тооцно).
+  // Баталгаагүй нь ~110 м зайтай ч ~170 м зайтай нээлттэй газрын дараа гарна (зайг ×3, нээлттэйг ×1.5, баталгаатайг ×1; decision 0028).
   expect(names.indexOf(`E2E Шинэ кафе ${n}`)).toBeGreaterThanOrEqual(0);
   expect(names.indexOf(`E2E Шинэ кафе ${n}`)).toBeLessThan(names.indexOf(`Удаан засваргүй E2E кафе ${n}`));
 
@@ -139,4 +139,52 @@ test("эх сурвалжийн tag (OSM disused) ба нэрэнд 'хаагд�
   await expect(page.getByTestId("place-status")).toHaveAttribute("data-status", "closed");
   await page.goto(`/places/${old}`);
   await expect(page.getByTestId("place-status")).toHaveAttribute("data-status", "unverified");
+});
+
+test('chat: "ажиллаж байна" гэж батлагдсан газар эхэнд, баталгаагүй нь "Шалгаагүй" тэмдэг, 📞 товч, сануулгатай (decision 0028)', async ({
+  page,
+  context,
+  request,
+}) => {
+  const p = isolatedUbPoint();
+  const n = Date.now();
+  const near = `E2E Шалгаагүй кафе ${n}`;
+  const far = `E2E Баталгаатай кафе ${n}`;
+  await seed(page.request, {
+    sourceId: `unv-${n}`,
+    name: near,
+    category: "cafe",
+    phone: "9911 0001",
+    lat: p.latitude + 0.001,
+    lng: p.longitude,
+  });
+  const farId = await seed(page.request, {
+    sourceId: `ver-${n}`,
+    name: far,
+    category: "cafe",
+    lat: p.latitude + 0.0013,
+    lng: p.longitude,
+  });
+  // Хэрэглэгч "ажиллаж байна" гэж батална: ~145 м-ийн баталгаатай газар ~110 м-ийн шалгаагүйгээс түрүүлнэ.
+  const u = await signUp(request, "Баталгаа");
+  const r = await request.post(`/api/places/${farId}/report`, {
+    headers: { ...CSRF, authorization: `Bearer ${u.token}` },
+    data: { kind: "open" },
+  });
+  expect(r.status()).toBe(200);
+
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(p);
+  await signUp(page.request, "Чат");
+  await page.goto("/chat");
+  await page.getByTestId("chat-input").fill("Ойрхон кофе шоп");
+  await page.getByRole("button", { name: "Илгээх" }).click();
+  const bot = page.getByTestId("bot-msg").last();
+  const cards = bot.getByTestId("place-card");
+  await expect(cards.first()).toContainText(far);
+  await expect(cards.first().getByTestId("unverified")).toHaveCount(0);
+  const nearCard = cards.filter({ hasText: near });
+  await expect(nearCard.getByTestId("unverified")).toBeVisible();
+  await expect(nearCard.getByTestId("call-place")).toHaveAttribute("href", "tel:99110001");
+  await expect(bot).toContainText("Очихоосоо өмнө залгаж лавлаарай");
 });

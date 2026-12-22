@@ -201,3 +201,31 @@ export const STATUS_LABEL: Record<PlaceStatus, string | null> = {
   likely_closed: "Хаагдсан байж магадгүй",
   closed: "Хаагдсан",
 };
+
+/** Сүүлийн хэдэн хоногийн review газар ажиллаж байгааг "баталгаажуулна" (decision 0028). */
+export const VERIFIED_REVIEW_DAYS = 180;
+
+export interface VerifiedInput {
+  status: PlaceStatus;
+  lastReviewAt: Date | null;
+  reports: { closed: number; open: number };
+  sources: StatusSource[];
+  hasPhone: boolean;
+  now: Date;
+}
+
+/**
+ * Газар ажиллаж байгааг батлах дохио (decision 0028). Аль нь ч үгүй бол null: chat "залгаж лавлаарай" гэж тэмдэглэнэ.
+ * 1. Сүүлийн 180 хоногт review. 2. "Ажиллаж байна" мэдэгдэл "хаагдсан"-аас олон. 3. Компанийн албан ёсны салбарын жагсаалт.
+ * 4. Хоёр өөр гадаад эх сурвалж (OSM + Overture) ба утастай.
+ */
+export function decideVerified(i: VerifiedInput): string | null {
+  if (i.status !== "open") return null;
+  if (i.lastReviewAt && i.now.getTime() - i.lastReviewAt.getTime() <= VERIFIED_REVIEW_DAYS * DAY)
+    return "recent_review";
+  if (i.reports.open > 0 && i.reports.open > i.reports.closed) return "user_open";
+  if (i.sources.some((s) => kindOf(s.source) === "brand")) return "brand_list";
+  const kinds = new Set(i.sources.map((s) => kindOf(s.source)).filter((k) => k !== "user"));
+  if (kinds.size >= 2 && i.hasPhone) return "multi_source_contact";
+  return null;
+}
