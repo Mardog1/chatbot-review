@@ -319,7 +319,6 @@ const SUBTYPES: (Subtype & { keys: string[] })[] = [
   },
   { category: "shop", keys: ["gs", "gs25"], kinds: [], names: ["gs25", "gs 25"] },
   { category: "shop", keys: ["cu"], kinds: [], names: ["cu "] },
-  { category: "shop", keys: ["circle"], kinds: [], names: ["circle k"] },
   {
     category: "shop",
     keys: ["hunsni", "huns", "supermarket", "market", "mart"],

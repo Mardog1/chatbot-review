@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { chainKey, closedByName, decideStatus, osmClosedTag, type StatusInput } from "../src/modules/places/status.js";
+import {
+  chainKey,
+  closedByName,
+  decideStatus,
+  defunctBrand,
+  osmClosedTag,
+  type StatusInput,
+} from "../src/modules/places/status.js";
 
 const now = new Date("2026-12-21T00:00:00Z");
 const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000);
@@ -98,4 +105,10 @@ test("chainKey: нэрийн хувилбарууд нэг сүлжээ", () => 
   assert.equal(chainKey("Khudaldaa Khegjiliin bank ATM"), chainKey("Hudaldaa Hogjiliin Bank ATM"));
   assert.notEqual(chainKey("Голомт банк"), k);
   assert.equal(chainKey("АТМ"), null);
+});
+
+test("defunctBrand: Монголоос гарсан Circle K хаагдсан, сүлжээ биш үг хамаарахгүй", () => {
+  for (const n of ["Circle K", "Circle-K Зайсан", "circle k 24", "Сёркл К"]) assert.ok(defunctBrand(n), n);
+  for (const n of ["Circle Fitness", "CU Зайсан", "GS25"]) assert.ok(!defunctBrand(n), n);
+  assert.deepEqual(decideStatus(base({ name: "Circle K Сансар" })), { status: "closed", reason: "brand_defunct" });
 });

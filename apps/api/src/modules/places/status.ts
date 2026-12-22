@@ -45,6 +45,16 @@ export const WEAK_CONFIDENCE = 0.6;
 const CLOSED_NAME =
   /(хаагдсан|хаасан|түр хаалттай|нүүсэн|үйл ажиллагаа зогс|\bclosed\b|permanently closed|\bmoved\b|\(old\)|хуучин байр)/i;
 
+/**
+ * Монголд үйл ажиллагаагаа зогсоосон сүлжээ. Эх сурвалж (OSM, Overture) хуучин салбаруудыг одоо ч агуулдаг.
+ * Circle K: 12 салбарыг CU 2022 онд шилжүүлэн авсан (ikon.mn/n/2hni), эзэмшигч 2026-12-22 "хаагдаад удаж байна" гэсэн.
+ */
+const DEFUNCT_BRANDS = [/^\s*circle\s*-?\s*k\b/i, /^\s*сёркл\s*к/i, /^\s*сиркл\s*к/i];
+
+export function defunctBrand(name: string): boolean {
+  return DEFUNCT_BRANDS.some((re) => re.test(name));
+}
+
 export function closedByName(name: string): boolean {
   return CLOSED_NAME.test(name);
 }
@@ -105,7 +115,7 @@ const kindOf = (source: string) =>
  * Дүрмийн дараалал (эхний таарсан нь хүчинтэй):
  * 1. Сүүлийн 90 хоногийн review нь сүүлийн "хаагдсан" мэдэгдлээс шинэ → open.
  * 2. 3+ хүн "хаагдсан" гэж, "ажиллаж байна"-аас олон → closed; 2 хүн → likely_closed.
- * 3. Нэрэнд "хаагдсан", эсвэл эх сурвалжийн tag → closed.
+ * 3. Нэрэнд "хаагдсан", Монголоос гарсан сүлжээ (Circle K), эсвэл эх сурвалжийн tag → closed.
  * 4. Брэндийн салбар боловч албан ёсны жагсаалтад алга → likely_closed.
  * 5. Бүх эх сурвалжийн сүүлийн татлагад ороогүй → unverified (нуухгүй: import-ийн шүүлтээс гарсан ч байж болно, PC 2026-12-22).
  * 6. 1 хүн "хаагдсан" гэсэн → unverified (нэг хүн газрыг нууж чадахгүй).
@@ -123,6 +133,7 @@ export function decideStatus(i: StatusInput): StatusResult {
   if (i.reports.closed >= 2 && netClosed > 0) return { status: "likely_closed", reason: "user_reports" };
 
   if (closedByName(i.name)) return { status: "closed", reason: "name_marker" };
+  if (defunctBrand(i.name)) return { status: "closed", reason: "brand_defunct" };
   for (const s of i.sources) {
     const r = sourceClosed(s, i.now);
     if (r) return { status: "closed", reason: r };
