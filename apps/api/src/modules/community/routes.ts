@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { hasProfanity } from "../../lexicon/profanity.js";
+import type { LimitWrites } from "../../write-limit.js";
 import type { PlacesService } from "../places/service.js";
 import type { CommunityService, Post } from "./service.js";
 
@@ -37,7 +38,7 @@ const Id = z.object({ id: z.uuid() });
 /** Community: газрын талаарх пост, сэтгэгдэл, санал. Унших нь нээлттэй, бичих, санал өгөхөд нэвтэрнэ. */
 export async function communityRoutes(
   app: FastifyInstance,
-  opts: { community: CommunityService; places: PlacesService },
+  opts: { community: CommunityService; places: PlacesService; limitWrites: LimitWrites },
 ) {
   const { community, places } = opts;
 
@@ -84,7 +85,7 @@ export async function communityRoutes(
     return reply.code(204).send();
   });
 
-  app.post("/posts/:id/vote", { preHandler: app.requireAuth }, async (req) => {
+  app.post("/posts/:id/vote", { preHandler: [app.requireAuth, opts.limitWrites] }, async (req) => {
     const { value } = VoteBody.parse(req.body);
     return community.vote("post", Id.parse(req.params).id, req.accountId!, value);
   });
@@ -107,7 +108,7 @@ export async function communityRoutes(
     return reply.code(204).send();
   });
 
-  app.post("/comments/:id/vote", { preHandler: app.requireAuth }, async (req) => {
+  app.post("/comments/:id/vote", { preHandler: [app.requireAuth, opts.limitWrites] }, async (req) => {
     const { value } = VoteBody.parse(req.body);
     return community.vote("comment", Id.parse(req.params).id, req.accountId!, value);
   });

@@ -1,8 +1,9 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { hasProfanity } from "../../lexicon/profanity.js";
+import type { LimitWrites } from "../../write-limit.js";
 import type { ReviewsService } from "../reviews/service.js";
-import { type CatalogService, PRODUCT_CATEGORIES } from "./service.js";
+import { type CatalogService, PRODUCT_CATEGORIES, productKey } from "./service.js";
 
 const ListQuery = z.object({
   q: z.string().trim().max(60).optional(),
@@ -10,13 +11,17 @@ const ListQuery = z.object({
 });
 const Id = z.object({ id: z.uuid() });
 const CreateBody = z.object({
-  name: z.string().trim().min(2).max(120),
+  // Түлхүүргүй нэр ("!!!") бүгд нэг бараа болно.
+  name: z.string().trim().min(2).max(120).refine(productKey),
   brand: z.string().trim().max(60).optional(),
   category: z.enum(PRODUCT_CATEGORIES).default("other"),
 });
 
 /** Бараа бүтээгдэхүүн: хайх, үзэх (нэвтрэхгүйгээр), нэмэх (нэвтэрсэн, review үлдээхдээ). */
-export async function catalogRoutes(app: FastifyInstance, opts: { catalog: CatalogService; reviews: ReviewsService }) {
+export async function catalogRoutes(
+  app: FastifyInstance,
+  opts: { catalog: CatalogService; reviews: ReviewsService; limitWrites: LimitWrites },
+) {
   app.get("/products", async (req, reply) => {
     const q = ListQuery.parse(req.query);
     const items = await opts.reviews.withRatings(
@@ -37,7 +42,7 @@ export async function catalogRoutes(app: FastifyInstance, opts: { catalog: Catal
   });
 
   // Ижил нэртэй (кирилл/латин, том/жижиг ялгахгүй) бараа байвал түүнийг буцаана.
-  app.post("/products", { preHandler: app.requireAuth }, async (req, reply) => {
+  app.post("/products", { preHandler: [app.requireAuth, opts.limitWrites] }, async (req, reply) => {
     const b = CreateBody.parse(req.body);
     if (hasProfanity(b.name) || (b.brand && hasProfanity(b.brand))) return reply.code(400).send({ error: "profanity" });
     const { product, created } = await opts.catalog.findOrCreate({ ...b, createdBy: req.accountId! });

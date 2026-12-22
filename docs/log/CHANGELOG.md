@@ -16,6 +16,20 @@
 
 ---
 
+### 2026-12-22 — Backend: HTTP стандарт, security шалгалт ба засвар (decision 0027)
+
+- Хэн: Claude Code. Branch `claude/project-thread-5n3swi` (`main`, b408059 дээрээс).
+- Яагаад: эзэмшигч backend тест хийж, HTTP стандарт болон security-г сайн шалгахыг хүссэн. Олдсон алдаанууд: INCIDENTS 2026-12-22.
+- API: олон пост зэрэг илгээхэд гацдаг алдаа, NUL тэмдэгтийн 500, email тус бүрийн нэвтрэлт/кодын хязгаар, хэрэглэгчийн бичих хязгаар,
+  405/415/`Retry-After`/`WWW-Authenticate`/`no-store`, тогтмол алдааны код, CSP, нэрийн шалгалт, `/chat` бие 96 KB.
+- Бараа: солонгос, япон, хятад нэрүүд тусдаа бараа болно (migration 018).
+- Тохиргоо: `LOGIN_PER_ACCOUNT_15MIN`, `WRITES_PER_10MIN`. `APP_ENV` local биш үед аюултай анхдагч утгатай бол API асахгүй.
+- Review засахад 201 биш 200 буцаана.
+- Баримт: `docs/http-api.md`.
+- Шалгасан: lint, typecheck, unit 45/45, E2E 138 давсан, 1 алгассан (monitoring), `redis-down.sh`; 400 зэрэг хүсэлт 0 алдаа.
+  `pnpm audit` 0. Жинхэнэ Claude түлхүүр, PC дээр шалгаагүй.
+- Rollback хийх арга: PR-ийн merge commit-ийг `git revert -m 1`; migration 018-ыг буцаах шаардлагагүй.
+
 ### 2026-12-22 — Monitoring PC дээр суусан; диск, log-ийн график засвар
 
 - Хэн: Claude Code. Branch `claude/project-thread-y7x1hx` (`claude/project-thread-huwo5p`, e7c9756 дээрээс).

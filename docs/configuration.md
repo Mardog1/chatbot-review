@@ -19,6 +19,8 @@ docker compose exec api node dist/scripts/config.js history                # х�
 | `LOG_LEVEL`                 | `info`             | Log-ийн түвшин                                                                |
 | `RATE_LIMIT_GLOBAL_PER_MIN` | `120`              | Нэг IP-ээс минутад ирэх хүсэлт                                                |
 | `RATE_LIMIT_AUTH_PER_MIN`   | `10`               | Нэг IP-ээс минутад нэвтрэх, бүртгүүлэх оролдлого                              |
+| `LOGIN_PER_ACCOUNT_15MIN`   | `30`               | Нэг email-ээр 15 минутад нэвтрэх оролдлого (бүх IP-ээс нийлээд)               |
+| `WRITES_PER_10MIN`          | `120`              | Нэг хэрэглэгч 10 минутад бараа, review, санал, мэдэгдэл бичих тоо             |
 | `CHAT_PER_MIN`              | `20`               | Нэг хэрэглэгчийн минутад бичих мессеж                                         |
 | `CHAT_LLM_PER_DAY`          | `100`              | Нэг хэрэглэгчид өдөрт Claude-ээр хариулах тоо                                 |
 | `CHAT_LLM_ENABLED`          | `true`             | `false`: Claude-ийн хариултыг унтраана. Яаралтай тусламжийн AI шалгалт хэвээр |
@@ -30,6 +32,12 @@ docker compose exec api node dist/scripts/config.js history                # х�
 Холболтын хаяг, түлхүүр, порт: `DATABASE_URL`, `REDIS_URL`, `SMTP_*`, `MAIL_FROM`, `ANTHROPIC_API_KEY`, `JWT_PRIVATE_KEY`,
 `OTP_PEPPER`, `COOKIE_SECURE`, `WEB_PORT`, `APP_ENV`, `APP_VERSION`. `.env`-д бичээд `docker compose up -d` (дахин build хэрэггүй).
 **Нууц утгыг баазад хийдэггүй**: команд ч зөвшөөрөхгүй.
+
+## Production-д гаргахад
+
+`APP_ENV=production` тавина. `APP_ENV` нь `local`, `dev`, `e2e`-ээс өөр үед доорх утга аюултай бол API асахгүй, аль нь болохыг log-д хэлнэ:
+`OTP_PEPPER` (жишээ утга биш, санамсаргүй), `JWT_PRIVATE_KEY` (заавал), `COOKIE_SECURE=true`, `E2E_SEED=false`.
+Баазын `chatbot:chatbot` нууц үг, `GRAFANA_ADMIN_PASSWORD`-ийг гараар солино (автоматаар шалгахгүй).
 
 ## Шинэ тохиргоо нэмэх
 

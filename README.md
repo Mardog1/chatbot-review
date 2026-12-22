@@ -215,7 +215,7 @@ docker compose exec api node dist/scripts/config.js                        # т�
 ```
 
 Дэлгэрэнгүй: [`docs/monitoring.md`](docs/monitoring.md), [`docs/configuration.md`](docs/configuration.md),
-log-ийн стандарт [`docs/logging.md`](docs/logging.md).
+log-ийн стандарт [`docs/logging.md`](docs/logging.md), HTTP API-ийн стандарт [`docs/http-api.md`](docs/http-api.md).
 
 ### E2E test
 

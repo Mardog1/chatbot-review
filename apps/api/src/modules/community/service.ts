@@ -110,8 +110,8 @@ const myVoteSql = (table: "post_votes" | "comment_votes", idExpr: string) =>
 const POST_SELECT = `SELECT p.*, ${myVoteSql("post_votes", "p.id")} FROM community.posts p`;
 
 export function createCommunityService(db: Db, deps: { displayName: (accountId: string) => Promise<string | null> }) {
-  const hasConsent = async (accountId: string) =>
-    Boolean((await db.query("SELECT 1 FROM community.consents WHERE account_id = $1", [accountId])).rowCount);
+  const hasConsent = async (accountId: string, q: Queryable = db) =>
+    Boolean((await q.query("SELECT 1 FROM community.consents WHERE account_id = $1", [accountId])).rowCount);
 
   /** Бичихээс өмнө: хадгалах зөвшөөрөл (анх удаа), спамын хязгаар. */
   const beforeWrite = async (tx: Queryable, accountId: string, consent: boolean, table: "posts" | "comments") => {
@@ -120,13 +120,15 @@ export function createCommunityService(db: Db, deps: { displayName: (accountId: 
         "INSERT INTO community.consents (account_id, version) VALUES ($1, $2) ON CONFLICT (account_id) DO NOTHING",
         [accountId, COMMUNITY_CONSENT_VERSION],
       );
-    } else if (!(await hasConsent(accountId))) throw new HttpError(400, "consent_required");
+    } else if (!(await hasConsent(accountId, tx))) throw new HttpError(400, "consent_required");
+    // Нэг хэрэглэгчийн зэрэг илгээсэн хүсэлтүүдийг дараалуулна, эс бөгөөс бүгд хуучин тоог хараад хязгаарыг давна.
+    await tx.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`community:${accountId}`]);
     const recent = await tx.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM community.${table}
        WHERE account_id = $1 AND created_at > now() - make_interval(mins => $2)`,
       [accountId, WINDOW_MIN],
     );
-    if (recent.rows[0]!.n >= MAX_RECENT[table]) throw new HttpError(429, "community_rate_limited");
+    if (recent.rows[0]!.n >= MAX_RECENT[table]) throw new HttpError(429, "community_rate_limited", WINDOW_MIN * 60);
   };
 
   const findPost = async (id: string, viewer?: string): Promise<PostRow | null> => {
@@ -164,7 +166,7 @@ export function createCommunityService(db: Db, deps: { displayName: (accountId: 
     });
 
   return {
-    hasConsent,
+    hasConsent: (accountId: string) => hasConsent(accountId),
     vote,
 
     async listPosts(opts: {

@@ -1,6 +1,7 @@
 import { PassThrough } from "node:stream";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { HttpError } from "../../errors.js";
 import { CHAT_MESSAGES } from "../../i18n/chat/index.js";
 import { LANGS, replyLang } from "../../i18n/lang.js";
 import type { Metrics } from "../../observability/metrics.js";
@@ -8,6 +9,8 @@ import { serializeError } from "../../observability/scrub.js";
 import { type AnswerDeps, answerQuestion } from "./answer.js";
 import type { ChatEvent } from "./types.js";
 
+/** 12 мессеж × 2000 тэмдэгт × 3 байт (япон, хятад, солонгос; кирилл 2) багтана. */
+const BODY_LIMIT = 96 * 1024;
 const Body = z.object({
   messages: z
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(2000) }))
@@ -22,10 +25,11 @@ const Body = z.object({
  * Chat-ын агуулгыг серверт хадгалахгүй, log-д бичихгүй (зөвхөн хариулсан эх сурвалж: gate/rules/llm).
  */
 export async function chatRoutes(app: FastifyInstance, deps: AnswerDeps & { metrics: Metrics }) {
-  app.post("/chat", { preHandler: app.requireAuth, config: { rateLimit: false } }, async (req, reply) => {
+  const route = { preHandler: app.requireAuth, bodyLimit: BODY_LIMIT, config: { rateLimit: false as const } };
+  app.post("/chat", route, async (req, reply) => {
     const { messages, location, lang } = Body.parse(req.body);
     const accountId = req.accountId!;
-    if (!(await deps.limits.allowMessage(accountId))) return reply.code(429).send({ error: "chat_rate_limited" });
+    if (!(await deps.limits.allowMessage(accountId))) throw new HttpError(429, "chat_rate_limited", 60);
     if (messages[messages.length - 1]!.role !== "user") return reply.code(400).send({ error: "validation" });
 
     const out = new PassThrough();

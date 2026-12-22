@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { UB_CENTER } from "../../geo.js";
+import type { LimitWrites } from "../../write-limit.js";
 import type { ReviewsService } from "../reviews/service.js";
 import type { OnInterest } from "../users/types.js";
 import type { AreasService } from "./areas.js";
@@ -56,6 +57,7 @@ export async function placesRoutes(
     reviews: ReviewsService;
     devSeed: boolean;
     onInterest: OnInterest;
+    limitWrites: LimitWrites;
   },
 ) {
   // Нээлттэй (нэвтрэхгүйгээр). CDN/browser 60 секунд cache хийж болно.
@@ -109,7 +111,7 @@ export async function placesRoutes(
 
   // "Энэ газар хаагдсан" / "ажиллаж байна" мэдэгдэл (эзэмшигч 2026-12-21, decision 0021). Нэг хүн газрыг нууж чадахгүй:
   // 1 мэдэгдэл → баталгаагүй (доош), 2 → хаагдсан байж магадгүй (нуугдана), 3 → хаагдсан. Шинэ review буцааж нээнэ.
-  app.post("/places/:id/report", { preHandler: app.requireAuth }, async (req, reply) => {
+  app.post("/places/:id/report", { preHandler: [app.requireAuth, opts.limitWrites] }, async (req, reply) => {
     const { id } = Id.parse(req.params);
     const { kind } = z.object({ kind: z.enum(["closed", "open"]) }).parse(req.body);
     if (!(await opts.places.get(id))) return reply.code(404).send({ error: "not_found" });
@@ -118,7 +120,7 @@ export async function placesRoutes(
   });
 
   // Газар хадгалах / хадгалснаа болих (эзэмшигчийн хүсэлт 2026-12-20).
-  app.put("/places/:id/save", { preHandler: app.requireAuth }, async (req, reply) => {
+  app.put("/places/:id/save", { preHandler: [app.requireAuth, opts.limitWrites] }, async (req, reply) => {
     const { id } = Id.parse(req.params);
     const place = await opts.places.get(id);
     if (!place) return reply.code(404).send({ error: "not_found" });
