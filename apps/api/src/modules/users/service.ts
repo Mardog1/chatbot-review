@@ -5,9 +5,9 @@ export function createUsersService(db: Db): UserProfiles & {
   getMe(accountId: string): Promise<{ id: string; displayName: string } | null>;
 } {
   return {
-    async createProfile(accountId, displayName) {
+    async setProfile(accountId, displayName) {
       await db.query(
-        "INSERT INTO users.profiles (account_id, display_name) VALUES ($1, $2) ON CONFLICT (account_id) DO NOTHING",
+        "INSERT INTO users.profiles (account_id, display_name) VALUES ($1, $2) ON CONFLICT (account_id) DO UPDATE SET display_name = EXCLUDED.display_name",
         [accountId, displayName],
       );
     },

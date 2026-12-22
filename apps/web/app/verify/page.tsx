@@ -2,10 +2,10 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { api, errorText } from "@/lib/api";
+import { ApiError, api, errorText } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useLang } from "@/lib/i18n";
-import { Button, Card, ErrorText, Field } from "../ui";
+import { Button, Card, ErrorText, Field, PasswordField } from "../ui";
 
 function Verify() {
   const router = useRouter();
@@ -15,17 +15,26 @@ function Verify() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Код зөв ч бүртгүүлсэн browser биш (эсвэл cookie алга): нууц үгийг энд авна (decision 0025).
+  const [needPassword, setNeedPassword] = useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const code = String(new FormData(e.currentTarget).get("code")).trim();
+    const f = new FormData(e.currentTarget);
+    const body = {
+      email,
+      code: String(f.get("code")).trim(),
+      password: f.get("password") || undefined,
+      displayName: f.get("displayName") || undefined,
+    };
     setBusy(true);
     setError(null);
     try {
-      await setSession(await api("/auth/verify", { method: "POST", body: JSON.stringify({ email, code }) }));
+      await setSession(await api("/auth/verify", { method: "POST", body: JSON.stringify(body) }));
       router.replace("/");
     } catch (err) {
-      setError(errorText(err, t));
+      if (err instanceof ApiError && err.code === "password_required") setNeedPassword(true);
+      else setError(errorText(err, t));
     } finally {
       setBusy(false);
     }
@@ -56,6 +65,26 @@ function Verify() {
           autoComplete="one-time-code"
           className="text-center font-display text-2xl font-bold tracking-[0.5em]"
         />
+        {needPassword && (
+          <div data-testid="verify-password">
+            <p className="mb-4 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-800">{t.auth.setPasswordHint}</p>
+            <Field
+              label={t.auth.name}
+              name="displayName"
+              autoComplete="nickname"
+              maxLength={40}
+              placeholder={t.auth.namePlaceholder}
+            />
+            <PasswordField
+              label={t.auth.newPassword}
+              name="password"
+              required
+              minLength={8}
+              maxLength={128}
+              autoComplete="new-password"
+            />
+          </div>
+        )}
         <Button type="submit" disabled={busy}>
           {busy ? t.auth.verifying : t.auth.verify}
         </Button>

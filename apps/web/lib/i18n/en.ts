@@ -121,6 +121,7 @@ export const en: Messages = {
     verifying: "Checking…",
     verify: "Verify",
     resend: "Send a new code",
+    setPasswordHint: "The code is correct. Set your password on this device to finish signing up.",
   },
 
   home: {

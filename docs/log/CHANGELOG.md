@@ -16,6 +16,17 @@
 
 ---
 
+### 2026-12-22 — Бүртгэлийн нууц үг бүртгүүлсэн browser-т хамаарна (decision 0025)
+
+- Хэн: Claude Code. Branch `claude/project-thread-bxpsiv` (`claude/project-thread-huwo5p`, d75c206 дээрээс).
+- Яагаад: өөр хүн таны email-ээр бүртгүүлж өөрийн нууц үгийг үлдээх боломжийг хаасан (INCIDENTS 2026-12-22), эзэмшигч зөвшөөрсөн.
+- API: migration 017 (`auth.pending_registrations`), `reg` cookie, `/auth/verify` нэмэлтээр `password`, `displayName` авна, 409 `password_required`.
+- Web: код оруулах хуудас шаардлагатай үед нууц үг, нэр асууна (таван хэлээр).
+- Deploy-ийн үед бүртгэлээ дуусгаагүй хүмүүсээс нууц үгийг нэг удаа дахин асууна.
+- Шалгасан: lint, typecheck, unit 36/36, E2E 119 давсан, 1 алгассан (monitoring асаалттай үед л ажилладаг). 4 шинэ тест. PC дээр шалгаагүй.
+- Rollback хийх арга: PR-ийн merge commit-ийг `git revert -m 1`; `auth.pending_registrations` үлдсэн ч хуучин кодод нөлөөгүй.
+  Анхаар: энэ хооронд бүртгүүлээд баталгаажаагүй бүртгэлд profile байхгүй, хуучин код үүсгэхгүй. Rollback хийвэл тэдгээрийг шалгах хэрэгтэй.
+
 ### 2026-12-22 — Санал, хариулах товч нэвтрэлт сэргээгдэхийг хүлээнэ
 
 - Хэн: Claude Code. Branch `claude/project-thread-h8mz9n` (`claude/project-thread-huwo5p`, 86bfc4c дээрээс).
