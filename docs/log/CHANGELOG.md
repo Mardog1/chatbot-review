@@ -16,6 +16,15 @@
 
 ---
 
+### 2026-12-23 — ATM-ийг брэндийн жагсаалтад байхгүй гэдгээр нуухгүй
+
+- Хэн: Claude Code
+- Commit / PR: branch `claude/project-thread-huwo5p` → `main` PR (энэ commit)
+- Юу өөрчлөгдсөн: `status-service.ts`: `missingFromBrandList` (тусдаа, тестлэгдэх функц) ATM-ийг шалгахгүй, кирилл "АТМ"-ийг танина; тест санд `brand:test-*` эх сурвалжийг брэнд гэж тооцно. Unit test, E2E `brand-list-atm.spec.ts`. Decision 0030.
+- Яагаад: PC дээр брэндийн 611 салбарыг баталгаатай болгох `check-status` урьдчилан харахад Төрийн банкны 3 ажиллаж буй ATM нуугдах гэж байсан (банкны ATM-ийн жагсаалт бүрэн биш). Мөн тэр өдөр эзэмшигчийн зөвшөөрлөөр PC санд брэндийн салбар (110 нэгтгэсэн, 501 шинэ) ба Foursquare (766 нэгтгэсэн, 1605 шинэ "Шалгаагүй") оруулсан, газрын тоо 11092 → 13198; нөөц `full-before-branches-20261223-025530.dump`, `full-before-foursquare-20261223-025625.dump`.
+- Шалгасан: format, lint, typecheck, unit; E2E CI-д.
+- Rollback хийх арга: commit-ийг revert. PC санд status-ийг буцаах бол `check-status`-ийн өмнөх нөөцийг сэргээнэ.
+
 ### 2026-12-23 — Foursquare эх сурвалж: оруулах script (анхдагч нь туршилт)
 
 - Хэн: Claude Code

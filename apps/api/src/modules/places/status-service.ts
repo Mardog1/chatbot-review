@@ -39,7 +39,33 @@ export interface RefreshResult {
 
 type LastReviewAt = (placeIds: string[]) => Promise<Map<string, Date>>;
 
-const isAtm = (kind: string | null, name: string) => kind === "atm" || /\batm\b/i.test(name);
+// Кирилл "АТМ"-ийг ч танина (\b нь кирилл үсгийг үсэг гэж үздэггүй).
+export const isAtm = (kind: string | null, name: string) =>
+  kind === "atm" || /(^|[^\p{L}])(atm|атм)(?![\p{L}])/iu.test(name);
+
+export type BrandBranch = { lat: number; lng: number; atm: boolean };
+
+/**
+ * Брэндийн нэртэй салбар боловч албан ёсны жагсаалтад (300 м дотор) алга эсэх.
+ * ATM-ийг шалгахгүй: банкны ATM-ийн жагсаалт бүрэн биш (PC 2026-12-23: ажиллаж буй 3 Төрийн банкны ATM
+ * нуугдах байсан), тиймээс ATM-ийг жагсаалтад байхгүй гэдгээр нуухгүй (decision 0030).
+ */
+export function missingFromBrandList(
+  p: { name: string; kind: string | null; category: string; lat: number; lng: number },
+  own: { source: string }[],
+  byBrand: Map<string, BrandBranch[]>,
+): boolean {
+  if (own.some((s) => s.source.startsWith("brand:")) || !BRANCH_NAME.test(p.name)) return false;
+  if (isAtm(p.kind, p.name)) return false;
+  for (const [dom, b] of Object.entries(BRANDS)) {
+    if (b.category !== p.category || !brandNameMatch(p.name, b.aliases)) continue;
+    const list = (byBrand.get(dom) ?? []).filter((x) => !x.atm);
+    // Салбарын жагсаалт бүрэн биш бол шийдэхгүй.
+    if (list.length < BRAND_LIST_MIN) return false;
+    return !list.some((x) => distanceM(x, p) <= BRAND_NEAR_M);
+  }
+  return false;
+}
 
 export function createPlaceStatusService(db: Db, deps: { lastReviewAt: LastReviewAt }) {
   const svc = {
@@ -132,29 +158,19 @@ export function createPlaceStatusService(db: Db, deps: { lastReviewAt: LastRevie
       // Брэндийн албан ёсны салбарууд (брэнд эх сурвалжтай газрууд), брэнд бүрээр.
       const brandPlaces = (
         await db.query<{ source: string; lat: number; lng: number; atm: boolean }>(
-          `SELECT s.source, p.lat, p.lng, (coalesce(p.kind, '') = 'atm' OR p.name ~* '\\matm\\M') AS atm
+          `SELECT s.source, p.lat, p.lng, (coalesce(p.kind, '') = 'atm' OR p.name ~* '\\m(atm|атм)\\M') AS atm
            FROM places.place_sources s JOIN places.places p ON p.id = s.place_id WHERE s.source LIKE 'brand:%'`,
         )
       ).rows;
       const byBrand = new Map<string, typeof brandPlaces>();
       for (const b of brandPlaces) {
-        const dom = b.source.replace(/^brand:/, "");
+        // E2E-ийн /dev/branch-row "brand:test-<домэйн>" бичдэг: тест DB-д жинхэнэ брэндтэй адил тооцно.
+        const dom = b.source.replace(/^brand:(test-)?/, "");
         const list = byBrand.get(dom) ?? [];
         list.push(b);
         byBrand.set(dom, list);
       }
-      const notInBrandList = (p: (typeof places)[number], own: StatusSource[]) => {
-        if (own.some((s) => s.source.startsWith("brand:")) || !BRANCH_NAME.test(p.name)) return false;
-        const atm = isAtm(p.kind, p.name);
-        for (const [dom, b] of Object.entries(BRANDS)) {
-          if (b.category !== p.category || !brandNameMatch(p.name, b.aliases)) continue;
-          const list = (byBrand.get(dom) ?? []).filter((x) => x.atm === atm);
-          // Тухайн төрлийн (салбар / ATM) жагсаалт бүрэн биш бол шийдэхгүй.
-          if (list.length < BRAND_LIST_MIN) return false;
-          return !list.some((x) => distanceM(x, p) <= BRAND_NEAR_M);
-        }
-        return false;
-      };
+      const notInBrandList = (p: (typeof places)[number], own: StatusSource[]) => missingFromBrandList(p, own, byBrand);
 
       const counts: Record<string, number> = {};
       const verified: Record<string, number> = {};

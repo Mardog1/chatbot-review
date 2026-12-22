@@ -9,6 +9,7 @@ import {
   osmClosedTag,
   type StatusInput,
 } from "../src/modules/places/status.js";
+import { missingFromBrandList } from "../src/modules/places/status-service.js";
 
 const now = new Date("2026-12-21T00:00:00Z");
 const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000);
@@ -138,4 +139,20 @@ test("decideVerified: шинэ review, 'ажиллаж байна', брэнд, 
   assert.equal(v({ sources: two }), null);
   assert.equal(v({ sources: two, hasPhone: true }), "multi_source_contact");
   assert.equal(v({ status: "unverified", lastReviewAt: daysAgo(1) }), null);
+});
+
+test("missingFromBrandList: ATM-ийг брэндийн жагсаалтад байхгүй гэдгээр нуухгүй (decision 0030)", () => {
+  const far = Array.from({ length: 12 }, (_, i) => ({ lat: 47.95 + i * 0.001, lng: 106.95, atm: false }));
+  const byBrand = new Map([["statebank.mn", [...far, ...far.map((x) => ({ ...x, atm: true }))]]]);
+  const at = { kind: null, category: "bank", lat: 47.9, lng: 106.9 };
+  assert.equal(missingFromBrandList({ ...at, name: "Төрийн банк Тест салбар" }, [], byBrand), true);
+  assert.equal(missingFromBrandList({ ...at, name: "turiin bank ATM" }, [], byBrand), false);
+  assert.equal(missingFromBrandList({ ...at, name: "Төрийн банк АТМ-6" }, [], byBrand), false);
+  assert.equal(missingFromBrandList({ ...at, name: "Төрийн банк Тест салбар", kind: "atm" }, [], byBrand), false);
+  // Ойрхон албан салбар байвал, эсвэл жагсаалт дутуу бол нуухгүй.
+  assert.equal(
+    missingFromBrandList({ ...at, name: "Төрийн банк Тест салбар", lat: 47.95, lng: 106.95 }, [], byBrand),
+    false,
+  );
+  assert.equal(missingFromBrandList({ ...at, name: "Төрийн банк Тест салбар" }, [], new Map()), false);
 });
