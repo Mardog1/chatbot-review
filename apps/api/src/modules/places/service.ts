@@ -238,8 +238,8 @@ export function createPlacesService(db: Db) {
     );
     return near.rows.map((c) => ({ ...c, dist: distanceM(p.lat, p.lng, c.lat, c.lng) }));
   };
-  /** 150 м дотор нэр, ангилал нийцэх өөр эх сурвалжийн газар. */
-  const findTarget = async (p: PlaceInput): Promise<string | null> => {
+  /** 150 м (брэнд бол 300 м) дотор нэр, ангилал нийцэх өөр эх сурвалжийн газрууд, ойроос нь. */
+  const candidates = async (p: PlaceInput): Promise<{ id: string; dist: number; taken: boolean }[]> => {
     const near = await nearbyOthers(p, undefined, BRAND_MERGE_RADIUS_M);
     // Сүлжээний салбар: брэндийн нэртэй, нийцэх ангилал, 300 м дотор, ATM нь зөвхөн ATM-тай.
     const isBrandMatch = (c: (typeof near)[number]) => {
@@ -258,11 +258,13 @@ export function createPlacesService(db: Db) {
     const sameBrandTaken = (c: (typeof near)[number]) => sourceKind(p.source) === "brand" && c.srcs.includes(p.source);
     // ATM ба салбар нэр нь ижил ч өөр зүйл ("ХХБ ATM Сансар" / "ХХБ Сансар салбар").
     const atmClash = (c: (typeof near)[number]) => !!p.kind && !!c.kind && (c.kind === "atm") !== (p.kind === "atm");
-    const best = near
-      .filter((c) => !atmClash(c) && !sameBrandTaken(c) && (shouldMerge(c, p, c.dist) || isBrandMatch(c)))
-      .sort((a, b) => a.dist - b.dist)[0];
-    return best?.id ?? null;
+    return near
+      .filter((c) => !atmClash(c) && (shouldMerge(c, p, c.dist) || isBrandMatch(c)))
+      .sort((a, b) => a.dist - b.dist)
+      .map((c) => ({ id: c.id, dist: c.dist, taken: sameBrandTaken(c) }));
   };
+  const findTarget = async (p: PlaceInput): Promise<string | null> =>
+    (await candidates(p)).find((c) => !c.taken)?.id ?? null;
   /** Шинээр нэмсэн газрын эргэлзээтэй давхардлыг шалгах дараалалд нэмнэ. */
   const queueCandidates = async (placeId: string, p: PlaceInput) => {
     for (const c of await nearbyOthers(p, placeId)) {
@@ -387,20 +389,37 @@ export function createPlacesService(db: Db) {
      * cleanup: өмнө нь тусдаа газар болж орсон бичлэг одоо өөр эх сурвалжийн газартай таарвал ("Urgoo 2" / "Өргөө II")
      * давхар газрыг устгаж нэгтгэнэ (canRemove: review-гүй эсэх). "preview"-г import script transaction дотор ажиллуулж буцаана.
      */
-    /** mergeExternal юу хийхийг санд бичихгүйгээр урьдчилан хэлнэ (import-ийн DRY_RUN). */
-    async previewMerge(p: PlaceInput): Promise<{ kind: "known" | "match" | "new"; id: string | null }> {
+    /**
+     * mergeExternal-ийн нэгтгэж болох газрууд, санд бичихгүй (брэндийн import нэг газарт нэг салбарыг ойроос нь оноохын
+     * тулд бүх мөрийн хувьд урьдчилан тооцно). known = энэ мөр аль хэдийн орсон газар.
+     */
+    async mergeOptions(p: PlaceInput): Promise<{ known: string | null; options: { id: string; dist: number }[] }> {
       const prev = await db.query<{ place_id: string }>(
         "SELECT place_id FROM places.place_sources WHERE source = $1 AND source_id = $2",
         [p.source, p.sourceId],
       );
-      if (prev.rows[0]) return { kind: "known", id: prev.rows[0].place_id };
-      const target = await findTarget(p);
-      return target ? { kind: "match", id: target } : { kind: "new", id: null };
+      if (prev.rows[0]) return { known: prev.rows[0].place_id, options: [] };
+      return { known: null, options: (await candidates(p)).filter((c) => !c.taken) };
+    },
+
+    /** Эргэлзээтэй давхардлыг эзэмшигч шалгах дараалалд нэмнэ (review-merges.js). */
+    async queueMergeCandidate(placeId: string, targetId: string, score: number, reasons: string) {
+      await db.query(
+        `INSERT INTO places.merge_candidates (place_id, target_id, score, reasons)
+         SELECT $1,$2,$3,$4 WHERE NOT EXISTS (SELECT 1 FROM places.merge_candidates WHERE place_id = $2 AND target_id = $1)
+         ON CONFLICT (place_id, target_id) DO NOTHING`,
+        [placeId, targetId, score, reasons],
+      );
     },
 
     async mergeExternal(
       p: PlaceInput,
-      opts: { cleanup?: "off" | "preview" | "apply"; canRemove?: (placeId: string) => Promise<boolean> } = {},
+      opts: {
+        cleanup?: "off" | "preview" | "apply";
+        canRemove?: (placeId: string) => Promise<boolean>;
+        /** Урьдчилан оноосон газар (брэндийн import); null бол шинээр нэмнэ. Өгөөгүй бол хамгийн ойрыг хайна. */
+        target?: string | null;
+      } = {},
     ): Promise<{ id: string; merged: boolean; isNew: boolean; relinked?: boolean }> {
       const prev = await db.query<{ place_id: string; own: boolean }>(
         `SELECT s.place_id, (p.source = s.source AND p.source_id = s.source_id) AS own
@@ -426,7 +445,7 @@ export function createPlacesService(db: Db) {
         await fill(target, p);
         return { id: target, merged: true, isNew: false, relinked: true };
       }
-      const target = prev.rows[0]?.place_id ?? (await findTarget(p));
+      const target = prev.rows[0]?.place_id ?? (opts.target !== undefined ? opts.target : await findTarget(p));
       if (!target) {
         const id = await svc.upsert(p);
         await queueCandidates(id, p);

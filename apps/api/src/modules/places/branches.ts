@@ -6,7 +6,7 @@ import type { Category, PlaceInput } from "./service.js";
 /** Брэнд бүрийн тохиргоо: нэрийн хувилбарууд (OSM/Overture-д ингэж бичигдсэн байдаг), ангилал, вэб. */
 export const BRANDS: Record<string, { aliases: string[]; category: Category; website: string }> = {
   "tdbm.mn": {
-    aliases: ["ХХБ", "TDB", "TDBM", "Худалдаа хөгжлийн банк", "Trade and Development Bank"],
+    aliases: ["ХХБ", "TDB", "TDBM", "Худалдаа хөгжлийн банк", "Худалдаа хөгжил банк", "Trade and Development Bank"],
     category: "bank",
     website: "https://www.tdbm.mn/",
   },
@@ -23,7 +23,7 @@ export const BRANDS: Record<string, { aliases: string[]; category: Category; web
   "mobicom.mn": { aliases: ["Мобиком", "Mobicom"], category: "service", website: "https://www.mobicom.mn/" },
   "skytel.mn": { aliases: ["Скайтел", "Skytel"], category: "service", website: "https://www.skytel.mn/" },
   "apteka.mn": {
-    aliases: ["Apteka", "Аптека", "Азифарма", "Asia Pharma", "Азифарм"],
+    aliases: ["Apteka", "Аптека", "Азифарма", "Asia Pharma", "Азифарм", "Ази фарм", "Asiapharma"],
     category: "pharmacy",
     website: "https://apteka.mn/",
   },

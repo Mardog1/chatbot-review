@@ -46,41 +46,88 @@ async function main() {
 
   const config = loadConfig();
   const db = createDb(config.DATABASE_URL);
-  if (DRY) {
-    await preview(db, clean);
-    await db.end();
-    return;
-  }
-  await migrate(db, join(import.meta.dirname, "..", "..", "migrations"));
+  if (!DRY) await migrate(db, join(import.meta.dirname, "..", "..", "migrations"));
   const places = createPlacesService(db);
-  const out = { merged: 0, added: 0, updated: 0 };
-  for (const r of clean) {
-    const res = await places.mergeExternal(r);
-    if (res.merged) out.merged++;
-    else if (res.isNew) out.added++;
-    else out.updated++;
+  const plan = await planMerges(places, clean);
+  if (DRY) await report(db, clean, plan);
+  else {
+    const out = { merged: 0, added: 0, updated: 0 };
+    for (const [i, r] of clean.entries()) {
+      const res = await places.mergeExternal(r, { target: plan.targets[i] });
+      if (res.merged) out.merged++;
+      else if (res.isNew) out.added++;
+      else out.updated++;
+    }
+    for (const d of plan.dupes)
+      await places.queueMergeCandidate(
+        d.placeId,
+        d.targetId,
+        70,
+        `брэнд: нэг салбарын ${Math.round(d.dist)} м дахь давхар мөр`,
+      );
+    const pending = await places.mergeCandidates({ limit: 500 });
+    console.log(
+      `Одоо байгаа газартай нэгтгэсэн: ${out.merged}, шинээр нэмсэн: ${out.added}, шинэчилсэн: ${out.updated}`,
+    );
+    console.log(
+      `Шалгах дараалалд байгаа эргэлзээтэй давхардал: ${pending.length} (node dist/scripts/review-merges.js)`,
+    );
   }
-  const pending = await places.mergeCandidates({ limit: 500 });
-  console.log(`Одоо байгаа газартай нэгтгэсэн: ${out.merged}, шинээр нэмсэн: ${out.added}, шинэчилсэн: ${out.updated}`);
-  console.log(`Шалгах дараалалд байгаа эргэлзээтэй давхардал: ${pending.length} (node dist/scripts/review-merges.js)`);
   await db.end();
 }
 
+type Places = ReturnType<typeof createPlacesService>;
+interface Plan {
+  /** Мөр бүрт: оноосон газар, null = шинэ, undefined = өмнө орсон (known). */
+  targets: (string | null | undefined)[];
+  known: boolean[];
+  /** Салбарт оноогдоогүй ч 100 м дотор байгаа ижил брэндийн газар: сангийн хуучин давхардал, эзэмшигч шалгана. */
+  dupes: { placeId: string; targetId: string; dist: number }[];
+}
+
 /**
- * DRY_RUN: санд бичихгүйгээр брэнд бүрээр хэдэн салбар одоо байгаа газартай нэгтгэгдэх, хэд нь шинэ болохыг тоолно.
- * Бодит import нэг газарт нэг брэндийн нэг л салбар нийлүүлдэг тул тоо бага зэрэг зөрж болно.
+ * Нэг газарт нэг салбар, ойр нь түрүүлнэ (decision 0018): бүх (салбар, газар) хосыг зайгаар эрэмбэлж шунахайгаар ононо.
+ * Мөр мөрөөр хийвэл эхэнд ирсэн салбар өөр салбарын газрыг булааж, нөгөө нь давхардал болж үлддэг байв.
  */
-async function preview(db: Db, rows: PlaceInput[]) {
-  const places = createPlacesService(db);
+export async function planMerges(places: Pick<Places, "mergeOptions">, rows: PlaceInput[]): Promise<Plan> {
+  const opts = [];
+  for (const r of rows) opts.push(await places.mergeOptions(r));
+  const pairs = opts.flatMap((o, i) => (o.known ? [] : o.options.map((c) => ({ i, ...c }))));
+  pairs.sort((a, b) => a.dist - b.dist);
+  const targets: (string | null | undefined)[] = opts.map((o) => (o.known ? undefined : null));
+  const taken = new Set(opts.flatMap((o) => (o.known ? [o.known] : [])));
+  for (const p of pairs) {
+    if (targets[p.i] || taken.has(p.id)) continue;
+    targets[p.i] = p.id;
+    taken.add(p.id);
+  }
+  const dupes: Plan["dupes"] = [];
+  const seen = new Set<string>();
+  for (const [i, o] of opts.entries()) {
+    const t = targets[i];
+    if (!t) continue;
+    for (const c of o.options)
+      if (c.id !== t && c.dist <= 100 && !taken.has(c.id) && !seen.has(c.id)) {
+        seen.add(c.id);
+        dupes.push({ placeId: c.id, targetId: t, dist: c.dist });
+      }
+  }
+  return { targets, known: opts.map((o) => !!o.known), dupes };
+}
+
+/** DRY_RUN: санд бичихгүйгээр брэнд бүрээр хэд нь нэгтгэгдэх, хэд нь шинэ, хуучин давхардлыг хэвлэнэ. */
+async function report(db: Db, rows: PlaceInput[], plan: Plan) {
+  const nameOf = async (id: string) =>
+    (await db.query<{ name: string }>("SELECT name FROM places.places WHERE id = $1", [id])).rows[0]?.name;
   const by = new Map<string, { known: number; match: number; new: number; sample: string[] }>();
-  for (const r of rows) {
-    const res = await places.previewMerge(r);
+  for (const [i, r] of rows.entries()) {
     const b = by.get(r.source) ?? { known: 0, match: 0, new: 0, sample: [] };
-    b[res.kind]++;
-    if (res.kind === "match" && b.sample.length < 3) {
-      const t = await db.query<{ name: string }>("SELECT name FROM places.places WHERE id = $1", [res.id]);
-      b.sample.push(`${r.name} → ${t.rows[0]?.name}`);
-    }
+    const t = plan.targets[i];
+    if (plan.known[i]) b.known++;
+    else if (t) {
+      b.match++;
+      if (b.sample.length < 3) b.sample.push(`${r.name} → ${await nameOf(t)}`);
+    } else b.new++;
     by.set(r.source, b);
   }
   const sum = { known: 0, match: 0, new: 0 };
@@ -92,6 +139,9 @@ async function preview(db: Db, rows: PlaceInput[]) {
     sum.new += b.new;
   }
   console.log(`Нийт (DRY_RUN, санд бичээгүй): өмнө орсон ${sum.known}, нэгтгэгдэх ${sum.match}, шинэ ${sum.new}`);
+  console.log(`Сангийн хуучин давхардал (шалгах дараалалд орно): ${plan.dupes.length}`);
+  for (const d of plan.dupes.slice(0, 10))
+    console.log(`    ${await nameOf(d.placeId)} ≈ ${await nameOf(d.targetId)} (${Math.round(d.dist)} м)`);
 }
 
 if (process.argv[1]?.endsWith("import-branches.js") || process.argv[1]?.endsWith("import-branches.ts")) {
