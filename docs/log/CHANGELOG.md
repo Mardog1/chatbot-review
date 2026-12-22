@@ -17,6 +17,7 @@
 ---
 
 ### 2026-12-22 — check-status: баталгаатай дохионы өөрчлөлтийг тоолж хэвлэнэ
+
 - Хэн: Claude Code
 - Commit / PR: branch `claude/project-thread-qf8jgi` → `claude/project-thread-huwo5p`
 - Юу өөрчлөгдсөн: `status-service` refresh `verifiedChanges` (нэр, шалтгаан) буцаана; `check-status` "Төлөв өөрчлөгдөх" ба "Баталгаатай дохио өөрчлөгдөх" тоо, шалтгаан бүрийн жишээ нэрийг тусад нь хэвлэнэ.
