@@ -121,6 +121,7 @@ export const zh: Messages = {
     verifying: "验证中…",
     verify: "验证",
     resend: "重新发送验证码",
+    setPasswordHint: "验证码正确。请在此设备上设置密码以完成注册。",
   },
 
   home: {

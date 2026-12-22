@@ -121,6 +121,7 @@ export const ko: Messages = {
     verifying: "확인 중…",
     verify: "인증하기",
     resend: "코드 다시 받기",
+    setPasswordHint: "코드가 맞아요. 이 기기에서 비밀번호를 설정해 가입을 마쳐 주세요.",
   },
 
   home: {

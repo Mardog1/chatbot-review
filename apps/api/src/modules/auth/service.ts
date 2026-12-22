@@ -14,8 +14,22 @@ export class AuthError extends HttpError {}
 
 /** Users модульд хэрэглэгч үүсгэх interface. Дараа нь event (`user.registered`) болж солигдоно. */
 export interface UserProfiles {
-  createProfile(accountId: string, displayName: string): Promise<void>;
+  /** Email баталгаажихад дуудна (profile үүсгэнэ, эсвэл нэрийг солино). */
+  setProfile(accountId: string, displayName: string): Promise<void>;
 }
+
+export interface VerifyOptions {
+  registrationToken?: string;
+  /** Cookie-гүй үед хэрэглэгчийн дахин оруулсан нууц үг, нэр. */
+  password?: string;
+  displayName?: string;
+  userAgent?: string;
+}
+
+/** Бүртгүүлэх оролдлого (`reg` cookie) хүчинтэй хугацаа. */
+export const REGISTRATION_TTL_HOURS = 24;
+
+export const defaultName = (email: string) => email.split("@")[0]!;
 
 export interface AuthDeps {
   db: Db;
@@ -55,6 +69,27 @@ export function createAuthService(deps: AuthDeps) {
       [accountId, otpHash(otpPepper, accountId, code), OTP_TTL_MIN],
     );
     await mailer.sendOtp(email, code, lang);
+  }
+
+  async function savePending(accountId: string, passwordHash: string, displayName: string): Promise<string> {
+    const token = newRefreshToken();
+    await db.query("DELETE FROM auth.pending_registrations WHERE account_id = $1 AND expires_at < now()", [accountId]);
+    await db.query(
+      `INSERT INTO auth.pending_registrations (token_hash, account_id, password_hash, display_name, expires_at)
+       VALUES ($1, $2, $3, $4, now() + make_interval(hours => $5))`,
+      [sha256(token), accountId, passwordHash, displayName, REGISTRATION_TTL_HOURS],
+    );
+    return token;
+  }
+
+  async function findPending(accountId: string, token: string | undefined) {
+    if (!token) return null;
+    const r = await db.query<{ passwordHash: string; displayName: string }>(
+      `SELECT password_hash AS "passwordHash", display_name AS "displayName" FROM auth.pending_registrations
+       WHERE token_hash = $1 AND account_id = $2 AND expires_at > now()`,
+      [sha256(token), accountId],
+    );
+    return r.rows[0] ?? null;
   }
 
   async function issueSession(
@@ -123,31 +158,26 @@ export function createAuthService(deps: AuthDeps) {
   }
 
   return {
+    /**
+     * Нууц үгийг бүртгэлд шууд биш, энэ browser-ийн оролдлогод хадгална (decision 0025): өөр хүн ижил email-ээр
+     * бүртгүүлсэн ч түүний нууц үг баталгаажсан бүртгэлд орохгүй. Буцаасан token-ыг cookie-д хадгална.
+     */
     async register(email: string, password: string, displayName: string, lang: Lang) {
-      const existing = await db.query<{ id: string; email_verified_at: Date | null }>(
-        "SELECT id, email_verified_at FROM auth.accounts WHERE email = $1",
-        [email],
-      );
-      const found = existing.rows[0];
-      if (found?.email_verified_at) throw new AuthError(409, "email_taken");
-      let accountId: string;
       const passwordHash = await hash(password);
-      if (found) {
-        // Баталгаажаагүй бүртгэлийг шинэ нууц үгээр шинэчилж, код дахин илгээнэ.
-        accountId = found.id;
-        await db.query("UPDATE auth.accounts SET password_hash = $2 WHERE id = $1", [accountId, passwordHash]);
-      } else {
-        const row = await db.query<{ id: string }>(
-          "INSERT INTO auth.accounts (email, password_hash) VALUES ($1, $2) RETURNING id",
-          [email, passwordHash],
-        );
-        accountId = row.rows[0]!.id;
-        await profiles.createProfile(accountId, displayName);
-      }
+      // Баталгаажаагүй бүртгэлийн password_hash зөвхөн login үед "баталгаажаагүй" гэж хариулахад хэрэгтэй.
+      const row = await db.query<{ id: string }>(
+        `INSERT INTO auth.accounts AS a (email, password_hash) VALUES ($1, $2)
+         ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash WHERE a.email_verified_at IS NULL
+         RETURNING id`,
+        [email, passwordHash],
+      );
+      const accountId = row.rows[0]?.id;
+      if (!accountId) throw new AuthError(409, "email_taken");
+      const registrationToken = await savePending(accountId, passwordHash, displayName);
       await issueOtp(accountId, email, lang).catch((err) => {
         if (!(err instanceof AuthError && err.code === "otp_cooldown")) throw err;
       });
-      return { accountId };
+      return { registrationToken };
     },
 
     async resendOtp(email: string, lang: Lang) {
@@ -161,7 +191,11 @@ export function createAuthService(deps: AuthDeps) {
       await issueOtp(found.id, email, lang);
     },
 
-    async verifyEmail(email: string, code: string, userAgent?: string) {
+    /**
+     * Нууц үгийг код оруулж буй browser-ийн оролдлогоос (`registrationToken`) авна. Өөр төхөөрөмж дээр эсвэл cookie
+     * алга болсон бол код зөв үед `password_required` буцааж, хэрэглэгчээс нууц үгийг дахин авна.
+     */
+    async verifyEmail(email: string, code: string, opts: VerifyOptions = {}) {
       const acc = await db.query<{ id: string; email_verified_at: Date | null }>(
         "SELECT id, email_verified_at FROM auth.accounts WHERE email = $1",
         [email],
@@ -184,9 +218,26 @@ export function createAuthService(deps: AuthDeps) {
       );
       if (!attempt.rowCount) throw new AuthError(429, "too_many_attempts");
       if (row.code_hash !== otpHash(otpPepper, found.id, code)) throw new AuthError(400, "invalid_code");
-      await db.query("UPDATE auth.otp_codes SET consumed_at = now() WHERE id = $1", [row.id]);
-      await db.query("UPDATE auth.accounts SET email_verified_at = now() WHERE id = $1", [found.id]);
-      return { accountId: found.id, ...(await issueSession(found.id, userAgent)) };
+
+      const chosen = opts.password
+        ? { passwordHash: await hash(opts.password), displayName: opts.displayName ?? defaultName(email) }
+        : await findPending(found.id, opts.registrationToken);
+      if (!chosen) throw new AuthError(409, "password_required");
+
+      await profiles.setProfile(found.id, chosen.displayName);
+      return withTransaction(db, async (tx) => {
+        const used = await tx.query(
+          "UPDATE auth.otp_codes SET consumed_at = now() WHERE id = $1 AND consumed_at IS NULL",
+          [row.id],
+        );
+        if (!used.rowCount) throw new AuthError(400, "code_expired");
+        await tx.query("UPDATE auth.accounts SET email_verified_at = now(), password_hash = $2 WHERE id = $1", [
+          found.id,
+          chosen.passwordHash,
+        ]);
+        await tx.query("DELETE FROM auth.pending_registrations WHERE account_id = $1", [found.id]);
+        return { accountId: found.id, ...(await issueSession(found.id, opts.userAgent, randomUUID(), tx)) };
+      });
     },
 
     async login(email: string, password: string, userAgent?: string) {
@@ -198,7 +249,10 @@ export function createAuthService(deps: AuthDeps) {
       // Бүртгэлгүй үед ч hash шалгаж хариу өгөх хугацааг ойролцоо байлгана.
       const ok = await verify(found?.password_hash ?? (await dummyHash), password);
       if (!found || !ok) throw new AuthError(401, "invalid_credentials");
-      if (!found.email_verified_at) throw new AuthError(403, "email_not_verified");
+      if (!found.email_verified_at) {
+        // Нууц үгээ сая зөв оруулсан: энэ browser-т код оруулахад дахин асуухгүй.
+        return { registrationToken: await savePending(found.id, found.password_hash, defaultName(email)) };
+      }
       return { accountId: found.id, ...(await issueSession(found.id, userAgent)) };
     },
 

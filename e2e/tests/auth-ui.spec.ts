@@ -79,4 +79,23 @@ test("баталгаажаагүй хэрэглэгч нэвтрэхэд код 
   await page.getByLabel("Нууц үг").fill("supersecret1");
   await page.getByRole("button", { name: "Нэвтрэх" }).click();
   await expect(page).toHaveURL(/\/verify\?email=/);
+
+  // Нууц үгээ сая оруулсан тул дахин асуухгүй.
+  await page.getByLabel("Баталгаажуулах код").fill(await readOtp(request, email));
+  await page.getByRole("button", { name: "Баталгаажуулах" }).click();
+  await expect(page.getByTestId("greeting")).toBeVisible();
+});
+
+test("өөр төхөөрөмж дээр код оруулахад нууц үгээ тэнд тохируулж дуусгана", async ({ page, request }) => {
+  const email = uniqueEmail("other-device");
+  await request.post("/api/auth/register", { data: { email, password: "supersecret1" } });
+
+  await page.goto(`/verify?email=${encodeURIComponent(email)}`);
+  await page.getByLabel("Баталгаажуулах код").fill(await readOtp(request, email));
+  await page.getByRole("button", { name: "Баталгаажуулах" }).click();
+  await expect(page.getByTestId("verify-password")).toBeVisible();
+  await page.getByLabel("Нэр (заавал биш)").fill("Номин");
+  await page.getByLabel("Нууц үг (8+ тэмдэгт)").fill("brandnew-pass1");
+  await page.getByRole("button", { name: "Баталгаажуулах" }).click();
+  await expect(page.getByTestId("greeting")).toHaveText("Сайн уу, Номин!");
 });

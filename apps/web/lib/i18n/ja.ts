@@ -121,6 +121,7 @@ export const ja: Messages = {
     verifying: "確認中…",
     verify: "確認する",
     resend: "コードを再送する",
+    setPasswordHint: "コードは正しいです。この端末でパスワードを設定して登録を完了してください。",
   },
 
   home: {

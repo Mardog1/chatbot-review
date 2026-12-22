@@ -154,3 +154,48 @@ test("OTP: зэрэг илгээсэн олон таамаг 5 удаагийн 
   expect(guesses.filter((r) => r.status() === 400)).toHaveLength(5);
   expect(guesses.filter((r) => r.status() === 429)).toHaveLength(15);
 });
+
+test("өөр хүн ижил email-ээр бүртгүүлсэн ч баталгаажуулсан хүний нууц үг, нэр үлдэнэ", async ({ playwright }) => {
+  const baseURL = test.info().project.use.baseURL;
+  const owner = await playwright.request.newContext({ baseURL });
+  const other = await playwright.request.newContext({ baseURL });
+  const email = uniqueEmail("hijack");
+  await owner.post("/api/auth/register", { data: { email, password: "owner-secret1", displayName: "Эзэн" } });
+  await other.post("/api/auth/register", { data: { email, password: "other-secret1", displayName: "Өөр хүн" } });
+  const code = await readOtp(owner, email);
+  const res = await owner.post("/api/auth/verify", { data: { email, code } });
+  expect(res.status()).toBe(200);
+  const { accessToken } = await res.json();
+  const me = await owner.get("/api/users/me", { headers: { authorization: `Bearer ${accessToken}` } });
+  expect((await me.json()).displayName).toBe("Эзэн");
+  expect((await other.post("/api/auth/login", { data: { email, password: "other-secret1" } })).status()).toBe(401);
+  expect((await owner.post("/api/auth/login", { data: { email, password: "owner-secret1" } })).status()).toBe(200);
+});
+
+test("бүртгүүлсэн browser биш бол код зөв ч нууц үг шаардана; буруу кодод үүнийг хэлэхгүй", async ({ playwright }) => {
+  const baseURL = test.info().project.use.baseURL;
+  const first = await playwright.request.newContext({ baseURL });
+  const phone = await playwright.request.newContext({ baseURL });
+  const email = uniqueEmail("device");
+  await first.post("/api/auth/register", { data: { email, password: "first-secret1" } });
+  const code = await readOtp(first, email);
+  const wrong = await phone.post("/api/auth/verify", {
+    data: { email, code: code === "000000" ? "111111" : "000000" },
+  });
+  expect((await wrong.json()).error).toBe("invalid_code");
+  const need = await phone.post("/api/auth/verify", { data: { email, code } });
+  expect(need.status()).toBe(409);
+  expect((await need.json()).error).toBe("password_required");
+  const ok = await phone.post("/api/auth/verify", { data: { email, code, password: "phone-secret1" } });
+  expect(ok.status()).toBe(200);
+  expect((await first.post("/api/auth/login", { data: { email, password: "first-secret1" } })).status()).toBe(401);
+  expect((await first.post("/api/auth/login", { data: { email, password: "phone-secret1" } })).status()).toBe(200);
+});
+
+test("ижил email-ээр зэрэг бүртгүүлэхэд алдаа гарахгүй", async ({ request }) => {
+  const email = uniqueEmail("reg-race");
+  const all = await Promise.all(
+    [1, 2, 3].map(() => request.post("/api/auth/register", { data: { email, password: "supersecret1" } })),
+  );
+  expect(all.map((r) => r.status())).toEqual([201, 201, 201]);
+});
