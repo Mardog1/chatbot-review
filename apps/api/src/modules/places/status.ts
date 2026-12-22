@@ -19,6 +19,10 @@ export interface StatusInput {
   reports: { closed: number; open: number; lastClosedAt: Date | null };
   /** Брэндийн нэртэй салбар боловч тухайн брэндийн албан ёсны жагсаалтад ойролцоо салбар алга. */
   notInBrandList: boolean;
+  /** Утас, вэб, цагийн хуваарь аль нь ч алга: "хуучин" дохиог зөвхөн ийм нимгэн бичлэгт хэрэглэнэ. */
+  thin: boolean;
+  /** Ижил нэртэй 3+ газар (сүлжээ: Петровис, Шунхлай ...) эсвэл брэндийн салбар: сүлжээ олон жил засваргүй ч ажилладаг. */
+  chain: boolean;
   now: Date;
 }
 
@@ -100,10 +104,11 @@ const kindOf = (source: string) =>
  * 1. Сүүлийн 90 хоногийн review нь сүүлийн "хаагдсан" мэдэгдлээс шинэ → open.
  * 2. 3+ хүн "хаагдсан" гэж, "ажиллаж байна"-аас олон → closed; 2 хүн → likely_closed.
  * 3. Нэрэнд "хаагдсан", эсвэл эх сурвалжийн tag → closed.
- * 4. Бүх эх сурвалжийн сүүлийн татлагад ороогүй → likely_closed.
- * 5. Брэндийн салбар боловч албан ёсны жагсаалтад алга → likely_closed.
+ * 4. Брэндийн салбар боловч албан ёсны жагсаалтад алга → likely_closed.
+ * 5. Бүх эх сурвалжийн сүүлийн татлагад ороогүй → unverified (нуухгүй: import-ийн шүүлтээс гарсан ч байж болно, PC 2026-12-22).
  * 6. 1 хүн "хаагдсан" гэсэн → unverified (нэг хүн газрыг нууж чадахгүй).
- * 7. Ганц эх сурвалж, сүүлийн жилд review-гүй, Overture итгэлцүүр < 0.6 эсвэл OSM 6+ жил засваргүй → unverified.
+ * 7. Ганц эх сурвалж, сүүлийн жилд review-гүй, утас/вэб/цаггүй, сүлжээ биш, мөн Overture итгэлцүүр < 0.6 эсвэл
+ *    OSM 6+ жил засваргүй → unverified. (PC: зөвхөн "6 жил" дохиогоор DB-ийн тал нь доош орж, Петровис ч орсон.)
  */
 export function decideStatus(i: StatusInput): StatusResult {
   const now = i.now.getTime();
@@ -121,14 +126,14 @@ export function decideStatus(i: StatusInput): StatusResult {
     if (r) return { status: "closed", reason: r };
   }
 
-  const external = i.sources.filter((s) => kindOf(s.source) !== "user");
-  if (external.length && external.every((s) => s.stale)) return { status: "likely_closed", reason: "gone_from_source" };
   if (i.notInBrandList) return { status: "likely_closed", reason: "not_in_brand_list" };
+  const external = i.sources.filter((s) => kindOf(s.source) !== "user");
+  if (external.length && external.every((s) => s.stale)) return { status: "unverified", reason: "gone_from_source" };
 
   if (i.reports.closed >= 1 && netClosed > 0) return { status: "unverified", reason: "user_report" };
 
   const reviewedThisYear = i.lastReviewAt && now - i.lastReviewAt.getTime() <= 365 * DAY;
-  if (i.sources.length === 1 && !reviewedThisYear && i.reports.open === 0) {
+  if (i.sources.length === 1 && !reviewedThisYear && i.reports.open === 0 && i.thin && !i.chain) {
     const s = i.sources[0]!;
     const k = kindOf(s.source);
     if (k === "overture" && s.confidence != null && s.confidence < WEAK_CONFIDENCE)
