@@ -20,7 +20,8 @@ Chatbot газар санал болгож, review-г chat-аар цуглуул
 - Яаралтай тусламжийн дүрэм, skeleton, ангилал api ба web-д хуулбартай: хоёуланг нь хамт өөрчилнө (`apps/api/test/shared-rules.test.ts` шалгана).
 - Модуль бүр (`apps/api/src/modules/<нэр>`) өөрийн PostgreSQL schema-тай. Өөр модулийн хүснэгтэд шууд хандахгүй, interface эсвэл event ашиглана.
 - Шинэ migration: `apps/api/migrations/NNN_<нэр>.sql`, өмнөхийг засахгүй.
-- Нууц үг, token, OTP, chat-ын агуулгыг log-д бичихгүй.
+- Log: `docs/logging.md`-ийн стандартаар (`event` заавал). Нууц үг, token, OTP, chat-ын агуулга, хайлтын үг, байршил, email-ийг log, metric-ийн label-д бичихгүй.
+- Тохируулж болох утгыг кодод хатуу бичихгүй: `docs/configuration.md`. Нууц утга зөвхөн env-д.
 - Шинэ боломж бүрт `e2e/tests`-д E2E test нэмнэ.
 - Хараалын үг, intent-ийн түлхүүр үгийг `apps/api/src/lexicon/`-д skeleton (латин) хэлбэрээр нэмнэ.
 - `E2E_SEED=true`-г production-д хэзээ ч асаахгүй.

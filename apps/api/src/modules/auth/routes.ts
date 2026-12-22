@@ -21,7 +21,8 @@ interface Opts {
   accessTtlSec: number;
   refreshTtlDays: number;
   cookieSecure: boolean;
-  authRateLimitPerMin: number;
+  /** Хүсэлт бүрт уншина: ажиллаж байх үед өөрчлөгдөж болно. */
+  authRateLimitPerMin: () => number;
 }
 
 export async function authRoutes(app: FastifyInstance, opts: Opts) {

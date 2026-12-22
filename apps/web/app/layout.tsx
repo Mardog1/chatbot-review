@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
 import "./globals.css";
+import { ErrorReporter } from "@/components/error-reporter";
 import { AuthProvider } from "@/lib/auth";
 import { LocationProvider } from "@/lib/location";
 import { THEME_SCRIPT } from "@/lib/theme";
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
+        <ErrorReporter />
         <AuthProvider>
           <LocationProvider>{children}</LocationProvider>
         </AuthProvider>

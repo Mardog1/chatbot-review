@@ -18,6 +18,16 @@
 
 ---
 
+### 2026-12-22 — API-ийн log-д хэрэглэгчийн байршил, хайлтын үг, IP бичигдэж байсан
+
+- Хэн илрүүлсэн / зассан: Claude Code. Branch `claude/project-thread-y7x1hx`. Орчин: бүх орчин (docker log).
+- Шинж тэмдэг: Fastify-ийн анхдагч "incoming request" мөр URL-ийг query-тэй нь (`/places?lat=..&lng=..&q=..`) ба `remoteAddress` бичдэг. PostgreSQL-ийн алдааны `detail`-д email орох боломжтой байсан.
+- Үндсэн шалтгаан: log-ийн стандарт байгаагүй, сангийн анхдагчид найдсан; `redact` зөвхөн header-ийг хамарсан.
+- Засвар: route-ийн загвар л бичнэ, алдааны зөвшөөрсөн талбарууд, scrub (`apps/api/src/observability/`).
+- Хуучин мөрүүд: container-ийг дахин үүсгэхэд (`docker compose up --build`) хуучин docker log устна.
+- Rollback хийсэн эсэх: үгүй.
+- Дахин гаргахгүйн тулд: `observability.spec.ts` жинхэнэ log-оос email, байршил, хайлтын үг, token хайна.
+
 ### 2026-12-22 — gym.spec "ATM хаана байна" санамсаргүй унадаг
 
 - Хэн илрүүлсэн / зассан: Claude Code. Орчин: local E2E (PR #4, 2 удаа).

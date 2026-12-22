@@ -35,16 +35,17 @@ jobs:
           node-version: 22
           cache: pnpm
       - name: Start stack
-        run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml up --build -d --wait
+        run: docker compose --profile monitoring -f docker-compose.yml -f docker-compose.e2e.yml up --build -d --wait
       - run: pnpm install --frozen-lockfile --filter e2e
       - run: pnpm --filter e2e exec playwright install --with-deps chromium
       - name: E2E tests
         run: pnpm e2e
         env:
           CI: "true"
+          GRAFANA_URL: http://localhost:3001
       - name: Container logs
         if: failure()
-        run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml logs --no-color --tail=200
+        run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml --profile monitoring logs --no-color --tail=200
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

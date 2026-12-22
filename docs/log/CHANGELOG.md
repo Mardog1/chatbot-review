@@ -16,6 +16,17 @@
 
 ---
 
+### 2026-12-22 — Log-ийн стандарт, monitoring, restart-гүй тохиргоо
+
+- Хэн: Claude Code. Branch `claude/project-thread-y7x1hx` (`claude/project-thread-huwo5p`, 93c4856 дээрээс). Шийдвэр `docs/decisions/0024-observability-runtime-config.md`.
+- Яагаад: эзэмшигч log, monitoring-ийг дэлгэрэнгүй, нээлттэй эхээр, service бүр нэг стандартаар, тохиргоог динамик болгохыг хүссэн.
+- Log: api, web нэг JSON хэлбэр, `x-request-id`; browser-ийн алдаа `POST /client-errors`-оор ирнэ; Docker log файл 30 MB-аар хязгаартай; удаан query (>500 мс) PostgreSQL-ийн log-д. Заавар `docs/logging.md`.
+- Monitoring: Grafana, Loki, Prometheus, Alloy (`--profile monitoring`), 2 dashboard, 6 alert. Заавар `docs/monitoring.md`.
+- Тохиргоо: migration 016 (`config.settings`, `config.settings_history`), `dist/scripts/config.js`. Compose-ийн хаяг, порт, хязгаарууд env-ээс солигдоно. Заавар `docs/configuration.md`.
+- 015 дугаар PR #6-д, decision 0022/0023 бусад branch-д зориулагдсан тул алгассан.
+- Шалгасан: lint, typecheck, unit 19/19, E2E 100/100 (5 шинэ, monitoring-той хамт). Web-ийг зориуд унтрааж alert email ирснийг шалгасан. Жинхэнэ Claude-ийн token metric, Windows Docker Desktop дээр шалгаагүй.
+- Rollback хийх арга: PR-ийн merge commit-ийг `git revert -m 1`; `config` schema үлдсэн ч хуучин кодод нөлөөгүй. Зөвхөн monitoring-ийг унтраах: `docker compose --profile monitoring stop grafana loki prometheus alloy`.
+
 ### 2026-12-22 — Хаагдсан газрыг илрүүлж нуух (decision 0021) + PR #5-тай нэгтгэсэн
 
 - Хэн: Claude Code. Branch `claude/project-thread-qf8jgi` (PR #4). Base `416f135`, дараа нь PR #5 (`claude/project-thread-bxpsiv`)-ийг 0020-ийн аргаар нэгтгэсэн.
