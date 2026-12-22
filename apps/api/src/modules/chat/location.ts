@@ -1,4 +1,5 @@
 import { isInUb } from "../../geo.js";
+import { asksWhere, type ChatMessages } from "../../i18n/chat/index.js";
 import { detectCategory, mentionsNear, wants24h } from "../../lexicon/intents.js";
 import { ABOUT_PLACE_VERBS, parseLocationPhrase, wantsLocationFix } from "../../lexicon/location.js";
 import { skeleton } from "../../lexicon/normalize.js";
@@ -8,9 +9,6 @@ import type { ChatEvent, ChatMessage, Location, ResolveArea, SearchPlaces } from
 // Chat-аар байршил тогтоох: "1-р хороололд байна", "байршил буруу байна", сонголтын товч ("📍 ...").
 // Таамаглахгүй: олон газар таарвал хэрэглэгчээс асууна.
 
-export const ASK_WHERE =
-  'Та одоо хаана байгаагаа бичээрэй (жишээ нь: "1-р хороололд байна", "Хархорин зах орчим"), эсвэл доорх товчоор байршлаа заана уу.';
-const ASK_MARK = "хаана байгаагаа";
 export const CHOICE_PREFIX = "📍 ";
 
 /** Байршил тогтоосны дараа: өмнө асуусан (ангилалтай) асуултад шинэ байршлаар хариулна. */
@@ -18,10 +16,11 @@ async function followUp(
   question: string | null,
   location: Location,
   search: SearchPlaces,
+  msg: ChatMessages,
   emit: (e: ChatEvent) => void,
 ) {
-  if (question && (await answerByRules(question, location, search, emit))) return;
-  emit({ t: "text", v: "\n\nЮу хайж байна? Жишээ нь: хоол, кофе, шатахуун, эмийн сан." });
+  if (question && (await answerByRules(question, location, search, msg, emit))) return;
+  emit({ t: "text", v: `\n\n${msg.location.whatNext}` });
 }
 
 /** Яг өмнөх хэрэглэгчийн асуулт ангилалтай бол түүнийг буцаана. Хуучин асуултыг (дунд нь өөр яриа орсон бол) авахгүй. */
@@ -54,15 +53,16 @@ export async function handleLocation(
   history: ChatMessage[],
   location: Location,
   deps: { resolveArea: ResolveArea; search: SearchPlaces },
+  msg: ChatMessages,
   emit: (e: ChatEvent) => void,
 ): Promise<boolean> {
   const last = history[history.length - 1]!.content.trim();
   const prevBot = [...history].reverse().find((m) => m.role === "assistant")?.content ?? "";
-  const askedWhere = prevBot.includes(ASK_MARK);
+  const askedWhere = asksWhere(prevBot);
 
   if (wantsLocationFix(last)) {
     emit({ t: "meta", source: "rules", reason: "location_fix" });
-    emit({ t: "text", v: `Уучлаарай! ${ASK_WHERE}` });
+    emit({ t: "text", v: msg.location.sorry(msg.location.askWhere) });
     emit({ t: "location_ask" });
     return true;
   }
@@ -70,8 +70,8 @@ export async function handleLocation(
   // Олон сонголтоос товч дарсан: клиент тэр цэгийг location-оор илгээсэн.
   if (last.startsWith(CHOICE_PREFIX)) {
     emit({ t: "meta", source: "rules", reason: "location_choice" });
-    emit({ t: "text", v: `👍 ${last.slice(CHOICE_PREFIX.length)} орчмоос хайя.` });
-    await followUp(pendingQuestion(history), location, deps.search, emit);
+    emit({ t: "text", v: `👍 ${msg.location.searchFrom(last.slice(CHOICE_PREFIX.length))}` });
+    await followUp(pendingQuestion(history), location, deps.search, msg, emit);
     return true;
   }
 
@@ -93,10 +93,7 @@ export async function handleLocation(
     const looksLikePlace = p.locative || (askedWhere && p.tokens.length <= 4 && !p.question && !category);
     if (looksLikePlace) {
       emit({ t: "meta", source: "rules", reason: "location_unknown" });
-      emit({
-        t: "text",
-        v: `"${p.phrase}" гэсэн газрыг олсонгүй 😕 Ойролцоох хороолол, зах, автобусны буудал эсвэл том дэлгүүрийн нэрээр бичих, эсвэл доорх товчоор байршлаа заана уу.`,
-      });
+      emit({ t: "text", v: msg.location.unknown(p.phrase) });
       emit({ t: "location_ask" });
       return true;
     }
@@ -110,10 +107,7 @@ export async function handleLocation(
   if (category && !detectCategory(rest) && mentionsNear(last)) return false;
   if (found.hits[0]?.district) {
     emit({ t: "meta", source: "rules", reason: "location_district" });
-    emit({
-      t: "text",
-      v: `${found.hits[0].label} дүүрэг том тул яг аль хэсэгт хайхаа мэдэхгүй байна. Та хаана байгаагаа нарийн бичнэ үү (хороолол, зах, автобусны буудал, жишээ нь: "13-р хороолол"), эсвэл доорх товчоор заана уу.`,
-    });
+    emit({ t: "text", v: msg.location.district(found.hits[0].label) });
     emit({ t: "location_ask" });
     return true;
   }
@@ -122,7 +116,7 @@ export async function handleLocation(
 
   if (hits.length > 1) {
     emit({ t: "meta", source: "rules", reason: "location_choices" });
-    emit({ t: "text", v: "Хэд хэдэн газар таарлаа. Аль нь вэ?" });
+    emit({ t: "text", v: msg.location.choose });
     emit({ t: "location_choices", items: hits });
     return true;
   }
@@ -130,13 +124,9 @@ export async function handleLocation(
   const hit = hits[0]!;
   emit({ t: "meta", source: "rules", reason: "location_set" });
   emit({ t: "location_set", lat: hit.lat, lng: hit.lng, label: hit.label });
-  emit({ t: "text", v: `📍 ${hit.label} орчмоос хайя.` });
+  emit({ t: "text", v: `📍 ${msg.location.searchFrom(hit.label)}` });
   // Ангиллыг газрын нэрээс бусад үгээс тодорхойлно ("Хархорин зах" дахь "зах" дэлгүүр биш).
   const question = detectCategory(rest) ? rest : pendingQuestion(history);
-  await followUp(question, { lat: hit.lat, lng: hit.lng }, deps.search, emit);
+  await followUp(question, { lat: hit.lat, lng: hit.lng }, deps.search, msg, emit);
   return true;
 }
-
-/** Байршилгүй хайсан үед нэг удаа санал болгох зөвлөгөө. */
-export const TYPE_LOCATION_HINT_MARK = "💡 Хаана байгаагаа";
-export const TYPE_LOCATION_HINT = `\n\n${TYPE_LOCATION_HINT_MARK} бичвэл (жишээ нь "1-р хороололд байна") яг тэр орчмоос хайна.`;

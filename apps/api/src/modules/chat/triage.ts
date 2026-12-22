@@ -8,7 +8,7 @@ import type { LlmCall } from "../../observability/metrics.js";
 
 export type Triage = (text: string) => Promise<EmergencyKind | null>;
 
-const SYSTEM = `You classify one chat message from a user in Mongolia (Mongolian in Cyrillic or Latin letters, or English).
+const SYSTEM = `You classify one chat message from a user in Mongolia (Mongolian in Cyrillic or Latin letters, English, Japanese, Chinese or Korean).
 Answer with exactly one word:
 - medical: someone may need an ambulance now (injury, bleeding, unconscious, not breathing, stroke, heart attack, poisoning, overdose, seizure, severe burn, drowning, labour starting, serious accident, a child swallowed something).
 - fire: a fire, smoke or gas leak happening now (e.g. a stairwell full of smoke, a car engine catching fire).

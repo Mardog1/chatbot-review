@@ -108,7 +108,10 @@ test("community: газрыг латинаар хайж сонгоод магт�
   const form = page.getByTestId("composer");
   await form.getByRole("button", { name: "Магтах" }).click();
   await form.getByLabel("Газрын нэр").fill(`turshiltiin zoogiin ${stamp}`);
-  await form.getByTestId("place-options").getByRole("button", { name: "Туршилтын Зоогийн" }).click();
+  await form
+    .getByTestId("place-options")
+    .getByRole("button", { name: `Туршилтын Зоогийн ${stamp}` })
+    .click();
   await expect(form.getByTestId("picked-place")).toContainText("Туршилтын Зоогийн");
   await form.getByLabel("Юу нь болж байсан бэ?").fill(`Хуушуур нь амттай ${stamp}`);
   await form.getByRole("button", { name: "Болохгүй байсан зүйлийг" }).click();

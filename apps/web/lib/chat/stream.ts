@@ -1,3 +1,4 @@
+import type { Lang } from "@/lib/i18n/langs";
 import type { Point } from "@/lib/limits";
 import type { ChatEvent, Msg, Part } from "./types";
 
@@ -26,7 +27,13 @@ export const toHistory = (msgs: Msg[]) =>
 
 /** Асуулт илгээж, ирсэн үйл явдал (NDJSON мөр) бүрт `onEvent`-ийг дуудна. */
 export async function streamChat(
-  req: { token: string; messages: ReturnType<typeof toHistory>; location: Point | null; signal: AbortSignal },
+  req: {
+    token: string;
+    messages: ReturnType<typeof toHistory>;
+    location: Point | null;
+    lang: Lang;
+    signal: AbortSignal;
+  },
   onEvent: (e: ChatEvent) => void,
 ): Promise<void> {
   const res = await fetch("/api/chat", {
@@ -38,6 +45,7 @@ export async function streamChat(
     },
     body: JSON.stringify({
       messages: req.messages,
+      lang: req.lang,
       location: req.location ? { lat: req.location.lat, lng: req.location.lng } : undefined,
     }),
     signal: req.signal,

@@ -11,12 +11,14 @@ import { Shell } from "@/components/shell";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { type Post, type PostComment, toTree, useConsented } from "@/lib/community";
+import { useT } from "@/lib/i18n";
 
 /** Нэг пост ба түүний сэтгэгдлүүд. Нэвтрэхгүйгээр уншина. */
 export default function PostPage() {
   const { id } = useParams<{ id: string }>();
   const { token, loading } = useAuth();
   const router = useRouter();
+  const t = useT();
   const [data, setData] = useState<{ post: Post; comments: PostComment[] } | null>(null);
   const [problem, setProblem] = useState<"missing" | "failed" | null>(null);
   const [consented, setConsented] = useConsented(token);
@@ -45,25 +47,23 @@ export default function PostPage() {
         data-testid="back-link"
         className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-zinc-500 hover:text-brand"
       >
-        <BackIcon width={16} height={16} /> Community
+        <BackIcon width={16} height={16} /> {t.nav.community}
       </Link>
-      {problem === "missing" && <p className="card mt-4 p-6 text-center text-zinc-500">Пост олдсонгүй.</p>}
+      {problem === "missing" && <p className="card mt-4 p-6 text-center text-zinc-500">{t.community.postNotFound}</p>}
       {problem === "failed" && !data && (
         <div className="card mt-4 p-6 text-center text-zinc-500">
-          <p>Ачаалж чадсангүй.</p>
+          <p>{t.community.loadFailed}</p>
           <button type="button" onClick={load} className="mt-2 font-bold text-brand">
-            Дахин оролдох
+            {t.community.retry}
           </button>
         </div>
       )}
       {data && problem !== "missing" && (
         <div className="mt-3 space-y-3">
           <PostCard key={data.post.id} post={data.post} full onDeleted={() => router.replace("/community")} />
-          <h2 className="pt-3 text-lg font-semibold">Сэтгэгдэл ({live})</h2>
+          <h2 className="pt-3 text-lg font-semibold">{t.community.comments(live)}</h2>
           <CommentForm postId={id} consented={consented} onPosted={added} />
-          {live === 0 && (
-            <p className="p-2 text-center text-sm text-zinc-500">Одоохондоо сэтгэгдэл алга. Яриаг та эхлүүлээрэй!</p>
-          )}
+          {live === 0 && <p className="p-2 text-center text-sm text-zinc-500">{t.community.noComments}</p>}
           <ul className="space-y-3">
             {toTree(data.comments).map((c) => (
               <CommentItem key={c.id} comment={c} postId={id} consented={consented} onPosted={added} onDeleted={load} />

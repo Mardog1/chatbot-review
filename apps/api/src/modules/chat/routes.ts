@@ -1,6 +1,8 @@
 import { PassThrough } from "node:stream";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { CHAT_MESSAGES } from "../../i18n/chat/index.js";
+import { LANGS, replyLang } from "../../i18n/lang.js";
 import type { Metrics } from "../../observability/metrics.js";
 import { serializeError } from "../../observability/scrub.js";
 import { type AnswerDeps, answerQuestion } from "./answer.js";
@@ -12,6 +14,7 @@ const Body = z.object({
     .min(1)
     .max(12),
   location: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).optional(),
+  lang: z.enum(LANGS).default("mn"),
 });
 
 /**
@@ -20,7 +23,7 @@ const Body = z.object({
  */
 export async function chatRoutes(app: FastifyInstance, deps: AnswerDeps & { metrics: Metrics }) {
   app.post("/chat", { preHandler: app.requireAuth, config: { rateLimit: false } }, async (req, reply) => {
-    const { messages, location } = Body.parse(req.body);
+    const { messages, location, lang } = Body.parse(req.body);
     const accountId = req.accountId!;
     if (!(await deps.limits.allowMessage(accountId))) return reply.code(429).send({ error: "chat_rate_limited" });
     if (messages[messages.length - 1]!.role !== "user") return reply.code(400).send({ error: "validation" });
@@ -45,14 +48,14 @@ export async function chatRoutes(app: FastifyInstance, deps: AnswerDeps & { metr
     };
 
     // Хариуг хүлээлгэлгүй урсгана: доорх нь reply.send(out)-той зэрэг үргэлжилнэ.
-    void answerQuestion(deps, { accountId, messages, location: location ?? null }, emit)
+    void answerQuestion(deps, { accountId, messages, location: location ?? null, lang }, emit)
       .catch((err: unknown) => {
         outcome = "error";
         // Алдааны текст, stack-гүй: Claude-ийн алдаанд хүсэлтийн агуулга орж болзошгүй.
         const { type, status, code } = serializeError(err);
         req.log.error({ event: "chat.failed", source, error_type: type, status, code }, "chat failed");
         emit({ t: "error", code: "chat_failed" });
-        emit({ t: "text", v: "Уучлаарай, алдаа гарлаа. Дахин оролдоно уу." });
+        emit({ t: "text", v: CHAT_MESSAGES[replyLang(messages[messages.length - 1]!.content, lang)].failed });
       })
       .finally(() => {
         deps.metrics.chatAnswers.inc({ source, outcome });

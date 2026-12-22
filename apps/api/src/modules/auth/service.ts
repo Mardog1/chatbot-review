@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
 import { type Db, type Queryable, withTransaction } from "../../db.js";
 import { HttpError } from "../../errors.js";
+import type { Lang } from "../../i18n/lang.js";
 import type { Mailer } from "./mailer.js";
 import { newRefreshToken, sha256 } from "./tokens.js";
 
@@ -33,7 +34,7 @@ export function createAuthService(deps: AuthDeps) {
   const { db, mailer, otpPepper, refreshTtlDays, profiles } = deps;
   const dummyHash = hash(randomUUID());
 
-  async function issueOtp(accountId: string, email: string): Promise<void> {
+  async function issueOtp(accountId: string, email: string, lang: Lang): Promise<void> {
     const last = await db.query<{ created_at: Date }>(
       "SELECT created_at FROM auth.otp_codes WHERE account_id = $1 AND purpose = 'verify_email' ORDER BY created_at DESC LIMIT 1",
       [accountId],
@@ -53,7 +54,7 @@ export function createAuthService(deps: AuthDeps) {
        VALUES ($1, 'verify_email', $2, now() + make_interval(mins => $3))`,
       [accountId, otpHash(otpPepper, accountId, code), OTP_TTL_MIN],
     );
-    await mailer.sendOtp(email, code);
+    await mailer.sendOtp(email, code, lang);
   }
 
   async function issueSession(
@@ -122,7 +123,7 @@ export function createAuthService(deps: AuthDeps) {
   }
 
   return {
-    async register(email: string, password: string, displayName: string) {
+    async register(email: string, password: string, displayName: string, lang: Lang) {
       const existing = await db.query<{ id: string; email_verified_at: Date | null }>(
         "SELECT id, email_verified_at FROM auth.accounts WHERE email = $1",
         [email],
@@ -143,13 +144,13 @@ export function createAuthService(deps: AuthDeps) {
         accountId = row.rows[0]!.id;
         await profiles.createProfile(accountId, displayName);
       }
-      await issueOtp(accountId, email).catch((err) => {
+      await issueOtp(accountId, email, lang).catch((err) => {
         if (!(err instanceof AuthError && err.code === "otp_cooldown")) throw err;
       });
       return { accountId };
     },
 
-    async resendOtp(email: string) {
+    async resendOtp(email: string, lang: Lang) {
       const acc = await db.query<{ id: string; email_verified_at: Date | null }>(
         "SELECT id, email_verified_at FROM auth.accounts WHERE email = $1",
         [email],
@@ -157,7 +158,7 @@ export function createAuthService(deps: AuthDeps) {
       const found = acc.rows[0];
       // Бүртгэл байгаа эсэхийг задруулахгүйн тулд үргэлж ижил хариу өгнө.
       if (!found || found.email_verified_at) return;
-      await issueOtp(found.id, email);
+      await issueOtp(found.id, email, lang);
     },
 
     async verifyEmail(email: string, code: string, userAgent?: string) {

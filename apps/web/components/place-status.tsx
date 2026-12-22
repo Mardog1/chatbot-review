@@ -1,18 +1,12 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import type { PlaceStatus } from "@/lib/types";
 
 /** Газар ажиллаж байгаа эсэх (decision 0021): анхааруулга ба "Хаагдсан уу?" мэдэгдэл. */
-const LABEL: Record<PlaceStatus, string | null> = {
-  open: null,
-  unverified: "Мэдээлэл баталгаажаагүй. Очихоосоо өмнө утсаар лавлаарай.",
-  likely_closed: "Хэрэглэгчид эсвэл эх сурвалж хаагдсан байж магадгүй гэж мэдэгдсэн.",
-  closed: "Энэ газар хаагдсан гэж бүртгэгдсэн.",
-};
-
 export function PlaceStatusBanner({ status }: { status?: PlaceStatus }) {
-  const text = status ? LABEL[status] : null;
-  if (!text) return null;
+  const t = useT();
+  if (!status || status === "open") return null;
   const strong = status === "closed" || status === "likely_closed";
   return (
     <p
@@ -21,7 +15,7 @@ export function PlaceStatusBanner({ status }: { status?: PlaceStatus }) {
       className={`mx-5 mb-4 rounded-xl px-4 py-3 text-sm font-semibold ${strong ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}
     >
       {strong ? "⛔ " : "⚠️ "}
-      {text}
+      {t.place.status[status]}
     </p>
   );
 }
@@ -35,6 +29,7 @@ export function PlaceReport({
   busy: boolean;
   onReport: (kind: "closed" | "open") => void;
 }) {
+  const t = useT();
   const btn = (kind: "closed" | "open", label: string) => (
     <button
       type="button"
@@ -49,10 +44,10 @@ export function PlaceReport({
   );
   return (
     <div className="flex flex-wrap items-center gap-2 px-5 pb-5 text-xs text-zinc-500">
-      <span>Энэ газар одоо ажиллаж байна уу?</span>
-      {btn("open", "Ажиллаж байна")}
-      {btn("closed", "Хаагдсан")}
-      {myReport && <span data-testid="report-thanks">Баярлалаа, бүртгэлээ.</span>}
+      <span>{t.place.reportAsk}</span>
+      {btn("open", t.place.reportOpen)}
+      {btn("closed", t.place.reportClosed)}
+      {myReport && <span data-testid="report-thanks">{t.place.reportThanks}</span>}
     </div>
   );
 }

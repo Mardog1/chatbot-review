@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import type { Messages } from "./i18n/mn";
 import { GPS_FRESH_MS, type Point } from "./limits";
 import { readJson, removeKey, writeJson } from "./storage";
 
@@ -17,13 +18,16 @@ export interface Loc extends Point {
   at?: number;
 }
 
+/** Текст нь `t.location.errors`-д. */
+export type LocationError = keyof Messages["location"]["errors"];
+
 interface LocationState {
   loc: Loc;
   /** Хайлтад ашиглах цэг: Улаанбаатараас гадуур бол хотын төв (өгөгдөл одоогоор зөвхөн УБ). */
   searchAt: Point;
   outside: boolean;
   busy: boolean;
-  error: string | null;
+  error: LocationError | null;
   /** Анхны байршил тодорхойлох оролдлого дууссан эсэх (chat-ын анхны асуултад). */
   ready: boolean;
   /** GPS/browser-ээс байршил авна. Амжилттай бол Loc буцаана. */
@@ -47,7 +51,7 @@ const LOC_TTL_MS = 24 * 60 * 60 * 1000;
 export function LocationProvider({ children }: { children: React.ReactNode }) {
   const [loc, setLoc] = useState<Loc>({ ...UB_CENTER, source: "default" });
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LocationError | null>(null);
   const [ready, setReady] = useState(false);
 
   const locRef = useRef(loc);
@@ -63,7 +67,7 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
     () =>
       new Promise<Loc | null>((resolve) => {
         if (!navigator.geolocation) {
-          setError("Энэ browser байршил тодорхойлж чадахгүй. Зураг дээрээс сонгоно уу.");
+          setError("unsupported");
           return resolve(null);
         }
         setBusy(true);
@@ -74,7 +78,7 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
           if (done) return;
           done = true;
           setBusy(false);
-          setError('Байршил тодорхойлж чадсангүй. Browser-ийн асуултад "Allow" дарах эсвэл зураг дээрээс сонгоно уу.');
+          setError("timeout");
           resolve(null);
         }, 12_000);
         navigator.geolocation.getCurrentPosition(
@@ -97,11 +101,7 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
             done = true;
             clearTimeout(watchdog);
             setBusy(false);
-            setError(
-              e.code === e.PERMISSION_DENIED
-                ? "Байршлын зөвшөөрөл өгөөгүй байна. Browser-ийн тохиргооноос зөвшөөрөх эсвэл зураг дээрээс сонгоно уу."
-                : "Байршил тодорхойлж чадсангүй. Зураг дээрээс сонгоно уу.",
-            );
+            setError(e.code === e.PERMISSION_DENIED ? "denied" : "failed");
             resolve(null);
           },
           // Хөдөлж буй хэрэглэгч: хуучин (cache) байршил өгөхгүй.
@@ -177,7 +177,7 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
       .query({ name: "geolocation" })
       .then((s) => {
         if (s.state === "denied") {
-          setError("Байршлын зөвшөөрөл хаалттай байна. Хаана байгаагаа chat-д бичих эсвэл зураг дээрээс сонгоно уу.");
+          setError("blocked");
           setReady(true);
         } else ask();
       })

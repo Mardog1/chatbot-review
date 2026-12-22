@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { SendIcon } from "@/components/icons";
 import { OPEN_PICKER } from "@/components/location-chip";
+import { useT } from "@/lib/i18n";
 import { useLocation } from "@/lib/location";
 import { chipCall, chipText, placeholder } from "@/lib/suggest";
 
@@ -31,6 +32,7 @@ export function Composer(props: {
 }) {
   const { input, chips, tick, busy, onInput, onFocusChange, onSend } = props;
   const { locate } = useLocation();
+  const t = useT();
   const pickChip = (chip: string) => {
     const phone = chipCall(chip);
     if (phone) window.location.href = `tel:${phone}`;
@@ -64,30 +66,30 @@ export function Composer(props: {
           value={input}
           onChange={(e) => onInput(e.target.value)}
           maxLength={500}
-          placeholder={placeholder(tick)}
+          placeholder={placeholder(tick, t)}
           onFocus={() => onFocusChange(true)}
           onBlur={() => onFocusChange(false)}
-          aria-label="Мессеж"
+          aria-label={t.chat.message}
           data-testid="chat-input"
           className="min-w-0 bg-transparent px-2 py-2 text-[15px] outline-none placeholder:text-zinc-400"
         />
         <div className="flex items-center gap-1 px-1">
-          <button type="button" onClick={() => locate()} className={TOOL_BUTTON} title="Миний байршил (GPS)">
-            📍 Байршил
+          <button type="button" onClick={() => locate()} className={TOOL_BUTTON} title={t.chat.locationTitle}>
+            {t.chat.location}
           </button>
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event(OPEN_PICKER))}
             className={TOOL_BUTTON}
-            title="Зураг дээр сонгох"
+            title={t.chat.mapTitle}
           >
-            🗺️ Зураг
+            {t.chat.map}
           </button>
           <span className="flex-1" />
           <button
             type="submit"
             disabled={busy || !input.trim()}
-            aria-label="Илгээх"
+            aria-label={t.chat.send}
             className="grid size-9 place-items-center rounded-xl bg-ink text-white transition hover:bg-brand disabled:opacity-30"
           >
             <SendIcon width={18} height={18} />

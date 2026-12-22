@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import { useT } from "@/lib/i18n";
 import { UB_CENTER, useLocation } from "@/lib/location";
 import { PinIcon } from "./icons";
 import { Overlay } from "./overlay";
@@ -13,6 +14,7 @@ export const OPEN_PICKER = "open-location-picker";
 /** Одоогийн байршлыг харуулж, GPS-ээр эсвэл зураг дээрээс солих товч. */
 export function LocationChip() {
   const { loc, busy, error, locate, outside } = useLocation();
+  const t = useT();
   const [picking, setPicking] = useState(false);
   // Chat-ын "байршлаа заах" товч энэ цонхыг нээнэ.
   useEffect(() => {
@@ -21,14 +23,16 @@ export function LocationChip() {
     return () => window.removeEventListener(OPEN_PICKER, open);
   }, []);
 
+  const meters = loc.accuracyM;
+  const accuracy = !meters ? null : meters >= 1000 ? t.format.km((meters / 1000).toFixed(1)) : t.format.meters(meters);
   const label =
     loc.source === "gps"
-      ? `Таны байршил${loc.accuracyM ? ` (±${loc.accuracyM >= 1000 ? `${(loc.accuracyM / 1000).toFixed(1)} км` : `${loc.accuracyM} м`})` : ""}`
+      ? t.location.yours(accuracy)
       : loc.source === "manual"
-        ? "Зураг дээр сонгосон байршил"
+        ? t.location.picked
         : loc.source === "chat"
-          ? `${loc.label ?? "Бичсэн газар"} орчим`
-          : "Хотын төвөөс тооцож байна";
+          ? t.location.around(loc.label ?? t.location.typedPlace)
+          : t.location.center;
   const inaccurate = loc.source === "gps" && (loc.accuracyM ?? 0) > 1500;
 
   return (
@@ -45,26 +49,24 @@ export function LocationChip() {
           disabled={busy}
           className="rounded-full bg-brand-gradient px-3 py-1.5 text-xs font-bold text-white shadow-sm disabled:opacity-60"
         >
-          {busy ? "Тодорхойлж байна…" : "📍 Миний ойролцоо"}
+          {busy ? t.location.locating : t.location.nearMe}
         </button>
         <button
           type="button"
           onClick={() => setPicking(true)}
           className="rounded-full bg-white/90 px-3 py-1.5 text-xs font-bold text-zinc-600 shadow-sm hover:text-brand"
         >
-          🗺️ Зураг дээр сонгох
+          {t.location.pick}
         </button>
       </div>
       {outside && !error && (
         <p role="alert" className="max-w-sm rounded-2xl bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
-          Та Улаанбаатараас гадна байгаа бололтой. Одоогоор зөвхөн Улаанбаатарын газрууд байгаа тул хотын төвөөс харуулж
-          байна.
+          {t.location.outside}
         </p>
       )}
       {(error || inaccurate) && (
         <p role="alert" className="max-w-sm rounded-2xl bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
-          {error ??
-            "Байршил ойролцоо байна (компьютер дээр ихэвчлэн ингэдэг). Илүү нарийн болгох бол зураг дээрээс сонгоно уу."}
+          {error ? t.location.errors[error] : t.location.inaccurate}
         </p>
       )}
       {picking && <PickerSheet onClose={() => setPicking(false)} />}
@@ -74,17 +76,18 @@ export function LocationChip() {
 
 function PickerSheet({ onClose }: { onClose: () => void }) {
   const { loc, setManual } = useLocation();
+  const t = useT();
   const [point, setPoint] = useState({ lat: loc.lat, lng: loc.lng });
   return (
     <Overlay onClose={onClose}>
       <div
         role="dialog"
-        aria-label="Байршил сонгох"
+        aria-label={t.location.pickDialog}
         className="animate-fade-up relative w-full max-w-md overflow-hidden rounded-t-[2rem] bg-white shadow-2xl sm:rounded-[2rem]"
       >
         <div className="p-5 pb-3">
-          <h2 className="text-lg font-semibold">Байршлаа сонгох</h2>
-          <p className="text-sm text-zinc-500">Зураг дээр дарж эсвэл ногоон тэмдгийг чирж байрлалаа заана уу.</p>
+          <h2 className="text-lg font-semibold">{t.location.pickTitle}</h2>
+          <p className="text-sm text-zinc-500">{t.location.pickHint}</p>
         </div>
         <OpenMap places={[]} me={point} height={340} zoom={14} onPick={(lat, lng) => setPoint({ lat, lng })} />
         <div className="flex gap-2 p-5">
@@ -93,7 +96,7 @@ function PickerSheet({ onClose }: { onClose: () => void }) {
             onClick={() => setPoint(UB_CENTER)}
             className="rounded-2xl px-4 py-3 text-sm font-bold text-zinc-600 hover:bg-zinc-100"
           >
-            Хотын төв
+            {t.location.cityCenter}
           </button>
           <button
             type="button"
@@ -103,7 +106,7 @@ function PickerSheet({ onClose }: { onClose: () => void }) {
             }}
             className="flex-1 rounded-xl bg-ink px-4 py-3 font-semibold text-white transition hover:bg-brand"
           >
-            Энэ байршлыг ашиглах
+            {t.location.useThis}
           </button>
         </div>
       </div>

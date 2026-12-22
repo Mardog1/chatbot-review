@@ -4,12 +4,14 @@ import Link from "next/link";
 import { ChatIcon } from "@/components/icons";
 import { categoryMeta } from "@/lib/categories";
 import type { Post } from "@/lib/community";
+import { useT } from "@/lib/i18n";
 import { Byline } from "./byline";
 import { DeleteButton } from "./delete-button";
 import { VoteButtons } from "./vote-buttons";
 
 /** Нэг пост. `full`: постын хуудсанд текстийг бүтнээр, жагсаалтад товчилж харуулна. */
 export function PostCard({ post, full, onDeleted }: { post: Post; full?: boolean; onDeleted: () => void }) {
+  const t = useT();
   const href = `/community/${post.id}`;
   const text = (
     <div className="space-y-2.5">
@@ -57,7 +59,7 @@ export function PostCard({ post, full, onDeleted }: { post: Post; full?: boolean
             className="inline-flex h-9 items-center gap-1.5 rounded-full bg-zinc-50 px-3.5 text-xs font-bold text-zinc-600 transition hover:bg-teal-50 hover:text-brand"
           >
             <ChatIcon width={15} height={15} />
-            {post.commentCount > 0 ? `${post.commentCount} сэтгэгдэл` : "Сэтгэгдэл бичих"}
+            {post.commentCount > 0 ? t.community.commentCount(post.commentCount) : t.community.writeComment}
           </Link>
         )}
         {post.mine && <DeleteButton path={`/posts/${post.id}`} onDeleted={onDeleted} />}
@@ -77,15 +79,16 @@ function PostText({ full, children }: { full?: boolean; children: string }) {
 }
 
 const POINTS = {
-  good: { label: "👍 Болж байсан", box: "bg-teal-50", title: "text-brand" },
-  bad: { label: "👎 Болохгүй байсан", box: "bg-rose-50", title: "text-rose-800" },
+  good: { box: "bg-teal-50", title: "text-brand" },
+  bad: { box: "bg-rose-50", title: "text-rose-800" },
 };
 
 function Point({ kind, full, children }: { kind: keyof typeof POINTS; full?: boolean; children: string }) {
+  const t = useT();
   const p = POINTS[kind];
   return (
     <div data-testid={`post-${kind}`} className={`rounded-xl px-3.5 py-2.5 ${p.box}`}>
-      <p className={`mb-0.5 text-xs font-bold ${p.title}`}>{p.label}</p>
+      <p className={`mb-0.5 text-xs font-bold ${p.title}`}>{t.community[kind]}</p>
       <PostText full={full}>{children}</PostText>
     </div>
   );

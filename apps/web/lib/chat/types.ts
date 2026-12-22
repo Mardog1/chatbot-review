@@ -1,4 +1,5 @@
 import type { ProductCategory } from "@/lib/categories";
+import { DICTIONARIES } from "@/lib/i18n/dictionaries";
 import type { Point } from "@/lib/limits";
 import type { Place, Product } from "@/lib/types";
 
@@ -52,6 +53,6 @@ export const localBotMsg = (id: number, text: string, extra: Part[] = []): Msg =
   source: "rules",
 });
 
-/** "Байршил зөв үү?" асуултын хариу товчнууд. */
-export const YES = "Тийм";
-export const NO = "Үгүй";
+const YES_NO = new Set(Object.values(DICTIONARIES).flatMap((t) => [t.common.yes, t.common.no]));
+/** "Байршил зөв үү?" асуултын товчны хариу эсэх. Дундуур нь хэлээ сольж болох тул бүх хэлээр шалгана. */
+export const isYesNo = (text: string) => YES_NO.has(text);

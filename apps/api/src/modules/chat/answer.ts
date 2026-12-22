@@ -1,5 +1,8 @@
 import { isInUb, UB_CENTER } from "../../geo.js";
+import { asksWhere, CHAT_MESSAGES, type ChatMessages, hasLocationHint } from "../../i18n/chat/index.js";
+import { type Lang, replyLang } from "../../i18n/lang.js";
 import { emergencyKind } from "../../lexicon/emergency.js";
+import { readForeign } from "../../lexicon/foreign.js";
 import { categoryHits, refersToContext } from "../../lexicon/intents.js";
 import { words } from "../../lexicon/normalize.js";
 import type { OnInterest } from "../users/types.js";
@@ -7,9 +10,9 @@ import type { Assistant } from "./assistant.js";
 import { answerEmergency } from "./emergency.js";
 import { gate, MAX_MESSAGE_CHARS } from "./gate.js";
 import type { ChatLimits } from "./limits.js";
-import { handleLocation, TYPE_LOCATION_HINT, TYPE_LOCATION_HINT_MARK } from "./location.js";
+import { CHOICE_PREFIX, handleLocation } from "./location.js";
 import { answerProductByRules, detectProductIntent } from "./products.js";
-import { answerByRules, NO_LLM_FALLBACK } from "./rules.js";
+import { answerByRules } from "./rules.js";
 import type { Triage } from "./triage.js";
 import type { ChatEvent, ChatMessage, Location, ResolveArea, SearchPlaces, SearchProducts } from "./types.js";
 
@@ -38,6 +41,40 @@ export interface Question {
   messages: ChatMessage[];
   /** Клиентийн илгээсэн байршил; мэдэгдэхгүй бол null. */
   location: Location | null;
+  /** Хэрэглэгчийн сонгосон хэл. Солонгос, япон, хятадаар бичвэл тэр хэлээр хариулна (`replyLang`). */
+  lang: Lang;
+}
+
+/** Асуултыг дүрмүүдэд зориулж уншсан хэлбэр: гадаад хэл бол монгол skeleton үгс рүү буулгасан. */
+interface Reading {
+  lang: Lang;
+  msg: ChatMessages;
+  /** Сүүлийн мессеж (дүрмийн хэлбэр). */
+  text: string;
+  /** Бүх түүх, хэрэглэгчийн мессежүүд нь дүрмийн хэлбэрээр. */
+  history: ChatMessage[];
+  /** Дүрмээр хариулж болохоор богино эсэх. */
+  short: boolean;
+}
+
+function read(q: Question): Reading {
+  const raw = q.messages[q.messages.length - 1]!.content;
+  const lang = replyLang(raw, q.lang);
+  let short = words(raw).length <= SHORT_QUESTION_WORDS;
+  let askedWhere = false;
+  const history = q.messages.map((m, i): ChatMessage => {
+    if (m.role === "assistant") {
+      askedWhere = asksWhere(m.content);
+      return m;
+    }
+    // Мессеж бүрийг бичсэн хэлээр нь уншина: ярианы дундуур хэл солигдож болно. "📍 нэр" товчийг хөндөхгүй.
+    const own = replyLang(m.content, q.lang);
+    if (own === "mn" || m.content.startsWith(CHOICE_PREFIX)) return m;
+    const foreign = readForeign(m.content, own, askedWhere);
+    if (i === q.messages.length - 1) short = foreign.short;
+    return { role: "user", content: foreign.canonical };
+  });
+  return { lang, msg: CHAT_MESSAGES[lang], text: history[history.length - 1]!.content, history, short };
 }
 
 /**
@@ -46,16 +83,18 @@ export interface Question {
  */
 export async function answerQuestion(all: AnswerDeps, q: Question, emit: (e: ChatEvent) => void): Promise<void> {
   const deps = (all.llmEnabled?.() ?? true) ? all : { ...all, assistant: null };
-  const text = q.messages[q.messages.length - 1]!.content;
+  const raw = q.messages[q.messages.length - 1]!.content;
+  const r = read(q);
+  const { msg, text } = r;
   // Газрын өгөгдөл зөвхөн Улаанбаатарт. Хотоос гадуурх байршилд хотын төвөөр хайж, хэлнэ.
   const outside = q.location !== null && !isInUb(q.location);
   const location = q.location && !outside ? q.location : UB_CENTER;
 
-  const gated = gate(text);
+  const gated = gate(raw, text, msg.gate);
   const tooLong = gated.kind === "reply" && gated.reason === "too_long";
   // Яаралтай эсэх: эхлээд үгийн жагсаалт, таараагүй бол AI давхар шалгалт (эзэмшигч 2026-12-21).
-  const urgent = tooLong ? null : (emergencyKind(text) ?? (await deps.triage?.(text)) ?? null);
-  if (urgent) return answerEmergency(urgent, location, deps.search, emit);
+  const urgent = tooLong ? null : (emergencyKind(raw) ?? (await deps.triage?.(raw)) ?? null);
+  if (urgent) return answerEmergency(urgent, location, deps.search, msg.emergency, emit);
   // "103" гэх мэт богино яаралтай мессежийг Gate (жижиг яриа, утгагүй текст) хаахгүйн тулд үүний дараа.
   if (gated.kind === "reply") {
     emit({ t: "meta", source: "gate", reason: gated.reason });
@@ -72,49 +111,46 @@ export async function answerQuestion(all: AnswerDeps, q: Question, emit: (e: Cha
   if (product) {
     // Байршил, газрын дүрмийг алгасна ("гоо сайхны бараа" ≠ гоо сайхны дэлгүүр).
     const rulesDeps = { searchProducts: deps.searchProducts, llm: deps.assistant !== null };
-    if (await answerProductByRules(product, rulesDeps, emit)) return;
+    if (await answerProductByRules(product, rulesDeps, msg, emit)) return;
   } else {
     // "1-р хороололд байна", "байршил буруу" гэх мэт: дүрмээр, token-гүй.
-    if (await handleLocation(q.messages, location, deps, emit)) return;
+    if (await handleLocation(r.history, location, deps, msg, emit)) return;
     if (outside) {
-      emit({
-        t: "text",
-        v: "Та Улаанбаатараас гадна байгаа бололтой. Одоогоор зөвхөн Улаанбаатарын газрууд байгаа тул хотын төвөөс хайлаа.\n\n",
-      });
+      emit({ t: "text", v: msg.places.outsideCity });
     }
-    if (rulesFit(deps, q, text, categories) && (await answerPlaceByRules(deps, q, text, location, emit))) return;
+    if (rulesFit(deps, r, categories) && (await answerPlaceByRules(deps, q, r, location, emit))) return;
   }
 
-  const answered = await answerByClaude(deps, q, location, emit);
+  const answered = await answerByClaude(deps, q, r, location, emit);
   if (answered && product) emit({ t: "product_review", category: product.category });
 }
 
 /** Газрын дүрэм энэ асуултад тохирох эсэх. Claude байхгүй бол үргэлж дүрмээр оролдоно. */
-function rulesFit(deps: AnswerDeps, q: Question, text: string, categories: Set<string>): boolean {
+function rulesFit(deps: AnswerDeps, r: Reading, categories: Set<string>): boolean {
   if (!deps.assistant) return true;
   // "тэр кино юуны тухай вэ": өмнөх ярианы үргэлжлэл, газрын жагсаалт биш.
-  if (q.messages.length > 1 && refersToContext(text)) return false;
+  if (r.history.length > 1 && refersToContext(r.text)) return false;
   // Хоёр өөр ангиллын үгтэй асуулт ("gym-ийн supplement зардаг газар") олон утгатай.
   if (categories.size > 1) return false;
-  return words(text).length <= SHORT_QUESTION_WORDS;
+  return r.short;
 }
 
 async function answerPlaceByRules(
   deps: AnswerDeps,
   q: Question,
-  text: string,
+  r: Reading,
   location: Location,
   emit: (e: ChatEvent) => void,
 ): Promise<boolean> {
   let announced = false;
-  const handled = await answerByRules(text, location, deps.search, (e) => {
+  const handled = await answerByRules(r.text, location, deps.search, r.msg, (e) => {
     if (!announced) emit({ t: "meta", source: "rules" });
     announced = true;
     emit(e);
   });
   if (!handled) return false;
-  const hinted = q.messages.some((m) => m.role === "assistant" && m.content.includes(TYPE_LOCATION_HINT_MARK));
-  if (!q.location && !hinted) emit({ t: "text", v: TYPE_LOCATION_HINT });
+  const hinted = q.messages.some((m) => m.role === "assistant" && hasLocationHint(m.content));
+  if (!q.location && !hinted) emit({ t: "text", v: `\n\n${r.msg.location.hint}` });
   return true;
 }
 
@@ -122,20 +158,18 @@ async function answerPlaceByRules(
 async function answerByClaude(
   deps: AnswerDeps,
   q: Question,
+  r: Reading,
   location: Location,
   emit: (e: ChatEvent) => void,
 ): Promise<boolean> {
   if (!deps.assistant) {
     emit({ t: "meta", source: "rules", reason: "no_llm" });
-    emit({ t: "text", v: NO_LLM_FALLBACK });
+    emit({ t: "text", v: r.msg.noLlm });
     return false;
   }
   if (!(await deps.limits.allowLlm(q.accountId))) {
     emit({ t: "meta", source: "gate", reason: "llm_daily_limit" });
-    emit({
-      t: "text",
-      v: "Өнөөдрийн ухаалаг хариултын хязгаар дууслаа. Ойрхон газрын энгийн асуултад хариулсаар байна.",
-    });
+    emit({ t: "text", v: r.msg.dailyLimit });
     return false;
   }
   emit({ t: "meta", source: "llm" });
@@ -144,6 +178,6 @@ async function answerByClaude(
   const history = recent
     .slice(recent.findIndex((m) => m.role === "user"))
     .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_MESSAGE_CHARS) }));
-  await deps.assistant(history, location, { search: deps.search, searchProducts: deps.searchProducts }, emit);
+  await deps.assistant(history, location, { search: deps.search, searchProducts: deps.searchProducts }, r.lang, emit);
   return true;
 }
