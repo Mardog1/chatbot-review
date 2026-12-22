@@ -66,6 +66,8 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       RATE_LIMIT_GLOBAL_PER_MIN: ${RATE_LIMIT_GLOBAL_PER_MIN:-120}
       RATE_LIMIT_AUTH_PER_MIN: ${RATE_LIMIT_AUTH_PER_MIN:-10}
+      LOGIN_PER_ACCOUNT_15MIN: ${LOGIN_PER_ACCOUNT_15MIN:-30}
+      WRITES_PER_10MIN: ${WRITES_PER_10MIN:-120}
       # Chat: хоосон бол Claude-гүйгээр (Gate + дүрэм) ажиллана. Түлхүүрийг .env-д бичнэ, commit хийхгүй.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-haiku-5-5}

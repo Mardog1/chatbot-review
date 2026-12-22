@@ -6,10 +6,12 @@ import Fastify, { LogController } from "fastify";
 import { Redis } from "ioredis";
 import type { Config } from "./config.js";
 import { createHitCounter, rateLimitStore } from "./counter.js";
-import { createDb, migrate } from "./db.js";
+import { createDb, migrate, SERVER_POOL } from "./db.js";
 import { registerErrorHandler } from "./errors.js";
+import { registerHttpStandard } from "./http-standard.js";
 import type { ProductCategory } from "./lexicon/products.js";
 import { registerAuthGuards } from "./modules/auth/guards.js";
+import { createAuthLimits } from "./modules/auth/limits.js";
 import { createMailer } from "./modules/auth/mailer.js";
 import { authRoutes } from "./modules/auth/routes.js";
 import { createAuthService } from "./modules/auth/service.js";
@@ -41,6 +43,7 @@ import { loggerOptions } from "./observability/logger.js";
 import { createMetrics, serveMetrics } from "./observability/metrics.js";
 import { DYNAMIC } from "./settings/definitions.js";
 import { createSettings } from "./settings/store.js";
+import { createWriteLimit } from "./write-limit.js";
 
 const SERVICE = "api";
 
@@ -57,7 +60,7 @@ export async function buildApp(config: Config) {
   });
 
   // --- Дэд бүтэц ---
-  const db = createDb(config.DATABASE_URL);
+  const db = createDb(config.DATABASE_URL, SERVER_POOL);
   const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 2, commandTimeout: 500 });
   const hits = createHitCounter(redis);
   // Чөлөөт холболт тасрахад (бааз, Redis дахин асах) listener байхгүй бол бүх процесс унана.
@@ -95,7 +98,10 @@ export async function buildApp(config: Config) {
   await settings.refresh();
   settings.start(config.SETTINGS_REFRESH_SEC);
 
-  await app.register(helmet, { contentSecurityPolicy: false });
+  // API зөвхөн өгөгдөл буцаана: хариуг browser хуудас болгож нээсэн ч юу ч ажиллахгүй.
+  await app.register(helmet, {
+    contentSecurityPolicy: { useDefaults: false, directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+  });
   await app.register(cookie);
   await app.register(rateLimit, {
     global: true,
@@ -105,6 +111,8 @@ export async function buildApp(config: Config) {
   });
   registerAuthGuards(app, keys, config.JWT_ISSUER);
   registerErrorHandler(app);
+  registerHttpStandard(app);
+  const limitWrites = createWriteLimit(hits, () => settings.current.WRITES_PER_10MIN);
 
   // --- Service-үүд ---
   const users = createUsersService(db);
@@ -123,6 +131,7 @@ export async function buildApp(config: Config) {
     otpPepper: config.OTP_PEPPER,
     refreshTtlDays: config.REFRESH_TOKEN_TTL_DAYS,
     profiles: users,
+    limits: createAuthLimits(hits, () => settings.current.LOGIN_PER_ACCOUNT_15MIN),
   });
   // Сонирхлын дохио нь туслах зүйл: хадгалж чадаагүй ч хэрэглэгчийн хүсэлт амжилттай хэвээр.
   const onInterest: OnInterest = (accountId, topics, kind) => {
@@ -168,10 +177,11 @@ export async function buildApp(config: Config) {
     reviews,
     devSeed: config.E2E_SEED,
     onInterest,
+    limitWrites,
   });
-  await app.register(catalogRoutes, { catalog, reviews });
-  await app.register(reviewsRoutes, { reviews, places, catalog, onInterest });
-  await app.register(communityRoutes, { community, places });
+  await app.register(catalogRoutes, { catalog, reviews, limitWrites });
+  await app.register(reviewsRoutes, { reviews, places, catalog, onInterest, limitWrites });
+  await app.register(communityRoutes, { community, places, limitWrites });
   await app.register(chatRoutes, {
     search: createPlaceSearch(places, reviews),
     resolveArea: (spans) => areas.resolve(spans),

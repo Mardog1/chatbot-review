@@ -12,6 +12,8 @@ export const DYNAMIC = z.object({
   LOG_LEVEL: z.enum(LOG_LEVELS).describe("Log-ийн түвшин"),
   RATE_LIMIT_GLOBAL_PER_MIN: int(10, 100_000).describe("Нэг IP-ээс минутад ирэх хүсэлт"),
   RATE_LIMIT_AUTH_PER_MIN: int(1, 10_000).describe("Нэг IP-ээс минутад нэвтрэх, бүртгүүлэх оролдлого"),
+  LOGIN_PER_ACCOUNT_15MIN: int(5, 10_000).describe("Нэг email-ээр 15 минутад нэвтрэх оролдлого (бүх IP-ээс нийлээд)"),
+  WRITES_PER_10MIN: int(10, 100_000).describe("Нэг хэрэглэгчийн 10 минутад бараа, review, санал, мэдэгдэл бичих тоо"),
   CHAT_PER_MIN: int(1, 10_000).describe("Нэг хэрэглэгчийн минутад бичих мессеж"),
   CHAT_LLM_PER_DAY: int(0, 100_000).describe("Нэг хэрэглэгчид өдөрт Claude-ээр хариулах тоо"),
   CHAT_LLM_ENABLED: bool.describe("false: chat Claude-гүй, зөвхөн дүрмээр (яаралтай тусламжийн шалгалт хэвээр)"),

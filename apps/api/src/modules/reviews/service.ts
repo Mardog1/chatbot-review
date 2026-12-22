@@ -69,20 +69,20 @@ export function createReviewsService(db: Db, deps: { displayName: (accountId: st
       rating: number;
       body: string;
       anonymous: boolean;
-    }): Promise<Review> {
+    }): Promise<{ review: Review; created: boolean }> {
       const name = input.anonymous ? null : await deps.displayName(input.accountId);
       return withTransaction(db, async (tx) => {
         await tx.query(
           "INSERT INTO reviews.consent_log (account_id, purpose, version) VALUES ($1, 'review_storage', $2)",
           [input.accountId, CONSENT_VERSION],
         );
-        const r = await tx.query<Row>(
+        const r = await tx.query<Row & { created: boolean }>(
           `INSERT INTO reviews.reviews (place_id, account_id, rating, body, anonymous, author_name, target_type)
            VALUES ($1,$2,$3,$4,$5,$6,$7)
            ON CONFLICT (place_id, account_id) DO UPDATE
              SET rating = EXCLUDED.rating, body = EXCLUDED.body, anonymous = EXCLUDED.anonymous,
                  author_name = EXCLUDED.author_name, updated_at = now()
-           RETURNING *`,
+           RETURNING *, (xmax = 0) AS created`,
           [
             input.placeId,
             input.accountId,
@@ -93,7 +93,8 @@ export function createReviewsService(db: Db, deps: { displayName: (accountId: st
             input.targetType ?? "place",
           ],
         );
-        return toReview(r.rows[0]!, input.accountId);
+        const row = r.rows[0]!;
+        return { review: toReview(row, input.accountId), created: row.created };
       });
     },
 

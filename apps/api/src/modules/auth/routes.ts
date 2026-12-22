@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { LANGS } from "../../i18n/lang.js";
+import { DisplayName } from "./display-name.js";
 import { AuthError, type AuthService, defaultName, REGISTRATION_TTL_HOURS } from "./service.js";
 import type { KeySet } from "./tokens.js";
 import { signAccessToken } from "./tokens.js";
@@ -15,7 +16,6 @@ const Email = z
   .max(254)
   .transform((e) => e.trim().toLowerCase());
 const Password = z.string().min(8).max(128);
-const DisplayName = z.string().trim().min(1).max(40);
 /** Кодтой захидлын хэл. */
 const MailLang = z.enum(LANGS).default("mn");
 const Code = z.string().regex(/^\d{6}$/);

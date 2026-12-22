@@ -3,6 +3,7 @@ import { hash, verify } from "@node-rs/argon2";
 import { type Db, type Queryable, withTransaction } from "../../db.js";
 import { HttpError } from "../../errors.js";
 import type { Lang } from "../../i18n/lang.js";
+import type { AuthLimits } from "./limits.js";
 import type { Mailer } from "./mailer.js";
 import { newRefreshToken, sha256 } from "./tokens.js";
 
@@ -37,15 +38,21 @@ export interface AuthDeps {
   otpPepper: string;
   refreshTtlDays: number;
   profiles: UserProfiles;
+  limits: AuthLimits;
 }
 
 const otpHash = (pepper: string, accountId: string, code: string) => sha256(`${pepper}:${accountId}:${code}`);
+
+/** Сая илгээсэн код хүчинтэй хэвээр: дахин захидал явуулахгүй ч хүсэлт амжилттай. */
+const ignoreCooldown = (err: unknown) => {
+  if (!(err instanceof AuthError && err.code === "otp_cooldown")) throw err;
+};
 
 /** Саяхан солигдсон refresh token-ийг дахин хүлээн авах хугацаа (секунд). */
 const REUSE_GRACE_S = 30;
 
 export function createAuthService(deps: AuthDeps) {
-  const { db, mailer, otpPepper, refreshTtlDays, profiles } = deps;
+  const { db, mailer, otpPepper, refreshTtlDays, profiles, limits } = deps;
   const dummyHash = hash(randomUUID());
 
   async function issueOtp(accountId: string, email: string, lang: Lang): Promise<void> {
@@ -163,6 +170,8 @@ export function createAuthService(deps: AuthDeps) {
      * бүртгүүлсэн ч түүний нууц үг баталгаажсан бүртгэлд орохгүй. Буцаасан token-ыг cookie-д хадгална.
      */
     async register(email: string, password: string, displayName: string, lang: Lang) {
+      const { daily } = await limits.otp(email);
+      if (daily) throw new AuthError(429, "rate_limited", daily);
       const passwordHash = await hash(password);
       // Баталгаажаагүй бүртгэлийн password_hash зөвхөн login үед "баталгаажаагүй" гэж хариулахад хэрэгтэй.
       const row = await db.query<{ id: string }>(
@@ -174,13 +183,13 @@ export function createAuthService(deps: AuthDeps) {
       const accountId = row.rows[0]?.id;
       if (!accountId) throw new AuthError(409, "email_taken");
       const registrationToken = await savePending(accountId, passwordHash, displayName);
-      await issueOtp(accountId, email, lang).catch((err) => {
-        if (!(err instanceof AuthError && err.code === "otp_cooldown")) throw err;
-      });
+      await issueOtp(accountId, email, lang).catch(ignoreCooldown);
       return { registrationToken };
     },
 
     async resendOtp(email: string, lang: Lang) {
+      const wait = await limits.otp(email);
+      if (wait.cooldown || wait.daily) throw new AuthError(429, "otp_cooldown", wait.cooldown || wait.daily);
       const acc = await db.query<{ id: string; email_verified_at: Date | null }>(
         "SELECT id, email_verified_at FROM auth.accounts WHERE email = $1",
         [email],
@@ -188,7 +197,7 @@ export function createAuthService(deps: AuthDeps) {
       const found = acc.rows[0];
       // Бүртгэл байгаа эсэхийг задруулахгүйн тулд үргэлж ижил хариу өгнө.
       if (!found || found.email_verified_at) return;
-      await issueOtp(found.id, email, lang);
+      await issueOtp(found.id, email, lang).catch(ignoreCooldown);
     },
 
     /**
@@ -241,6 +250,8 @@ export function createAuthService(deps: AuthDeps) {
     },
 
     async login(email: string, password: string, userAgent?: string) {
+      const wait = await limits.login(email);
+      if (wait) throw new AuthError(429, "rate_limited", wait);
       const acc = await db.query<{ id: string; password_hash: string; email_verified_at: Date | null }>(
         "SELECT id, password_hash, email_verified_at FROM auth.accounts WHERE email = $1",
         [email],

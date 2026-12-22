@@ -20,8 +20,11 @@ interface Row {
 
 const toProduct = (r: Row): Product => ({ id: r.id, name: r.name, brand: r.brand, category: r.category });
 
-/** Давхардал шалгах түлхүүр: кирилл/латин, том/жижиг, зай, тэмдэгт ялгахгүй. */
-export const productKey = (name: string) => skeleton(name).replace(/\s/g, "");
+/** skeleton эдгээр бичгийг хасдаг тул түлхүүрт тусад нь нэмнэ: эс бөгөөс бүх солонгос нэр нэг бараа болно. */
+const CJK = /[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]/gu;
+/** Давхардал шалгах түлхүүр: кирилл/латин, том/жижиг, зай, тэмдэгт ялгахгүй. Үсэг, тоогүй нэрд хоосон. */
+export const productKey = (name: string) =>
+  skeleton(name).replace(/\s/g, "") + (name.normalize("NFKC").match(CJK)?.join("") ?? "");
 const likeEscape = (s: string) => s.replace(/[%_\\]/g, "");
 
 export function createCatalogService(db: Db) {
@@ -69,7 +72,10 @@ export function createCatalogService(db: Db) {
         conds.push(`category = $${params.length}`);
       }
       if (opts.q?.trim()) {
-        params.push(`%${likeEscape(productKey(opts.q))}%`);
+        // Зөвхөн тэмдэгтээс бүтсэн хайлт ("%") хоосон загвар болж бүх барааг буцаахаас сэргийлнэ.
+        const key = productKey(opts.q);
+        if (!key) return [];
+        params.push(`%${key}%`);
         params.push(`%${likeEscape(opts.q.toLowerCase())}%`);
         conds.push(`(name_key LIKE $${params.length - 1} OR lower(coalesce(brand, '')) LIKE $${params.length})`);
       }

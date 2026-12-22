@@ -26,6 +26,8 @@ const Env = z.object({
   SETTINGS_REFRESH_SEC: z.coerce.number().min(1).default(10),
   RATE_LIMIT_GLOBAL_PER_MIN: DYNAMIC.shape.RATE_LIMIT_GLOBAL_PER_MIN.default(120),
   RATE_LIMIT_AUTH_PER_MIN: DYNAMIC.shape.RATE_LIMIT_AUTH_PER_MIN.default(10),
+  LOGIN_PER_ACCOUNT_15MIN: DYNAMIC.shape.LOGIN_PER_ACCOUNT_15MIN.default(30),
+  WRITES_PER_10MIN: DYNAMIC.shape.WRITES_PER_10MIN.default(120),
   LOG_LEVEL: DYNAMIC.shape.LOG_LEVEL.default("info"),
   // Chat. ANTHROPIC_API_KEY хоосон бол Claude-гүйгээр (Gate + дүрэм) ажиллана.
   ANTHROPIC_API_KEY: z.string().optional(),
@@ -47,12 +49,33 @@ const Env = z.object({
 
 export type Config = z.infer<typeof Env>;
 
+/** Хөгжүүлэлтийн анхдагч утга (нийтэд ил repo-д бий) зөвшөөрөх орчнууд. Бусад нь production гэж үзэгдэнэ. */
+const DEV_ENVS = new Set(["local", "dev", "e2e"]);
+const PUBLIC_PEPPERS = new Set(["local-dev-pepper-change-me", "change-me-to-a-long-random-string"]);
+
+/** Интернэтэд нээх орчинд аюултай утгатай талбарууд. */
+function unsafeFields(c: Config): string[] {
+  if (DEV_ENVS.has(c.APP_ENV)) return [];
+  return [
+    ...(PUBLIC_PEPPERS.has(c.OTP_PEPPER) ? ["OTP_PEPPER"] : []),
+    ...(c.JWT_PRIVATE_KEY?.trim() ? [] : ["JWT_PRIVATE_KEY"]),
+    ...(c.COOKIE_SECURE ? [] : ["COOKIE_SECURE"]),
+    ...(c.E2E_SEED ? ["E2E_SEED"] : []),
+  ];
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = Env.safeParse(env);
   if (!parsed.success) {
     // Нууц утгыг лог руу гаргахгүйн тулд зөвхөн талбарын нэрийг хэвлэнэ.
     const fields = parsed.error.issues.map((i) => i.path.join(".")).join(", ");
     throw new Error(`Тохиргооны алдаа: ${fields}`);
+  }
+  const unsafe = unsafeFields(parsed.data);
+  if (unsafe.length) {
+    throw new Error(
+      `APP_ENV=${parsed.data.APP_ENV} үед аюултай тохиргоо: ${unsafe.join(", ")} (docs/configuration.md)`,
+    );
   }
   return parsed.data;
 }
