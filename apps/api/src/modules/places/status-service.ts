@@ -4,7 +4,7 @@ import type { Db } from "../../db.js";
 import { distanceM } from "../../geo.js";
 import { BRANDS } from "./branches.js";
 import { brandNameMatch } from "./merge.js";
-import { BRANCH_NAME, chainKey, decideStatus, type PlaceStatus, type StatusSource } from "./status.js";
+import { BRANCH_NAME, chainKey, decideStatus, decideVerified, type PlaceStatus, type StatusSource } from "./status.js";
 
 /** Брэндийн жагсаалт "ачаалагдсан" гэж үзэх доод тоо: цөөн мөртэй бол дутуу жагсаалтаар газрыг нуухгүй. */
 const BRAND_LIST_MIN = 10;
@@ -30,6 +30,8 @@ export interface StatusChange {
 export interface RefreshResult {
   /** "status:reason" → тоо (бүх шалгасан газар). */
   counts: Record<string, number>;
+  /** "Баталгаатай" дохионы шалтгаан → тоо (decision 0028); "none" = дохиогүй. */
+  verified: Record<string, number>;
   changes: StatusChange[];
 }
 
@@ -58,14 +60,17 @@ export function createPlaceStatusService(db: Db, deps: { lastReviewAt: LastRevie
           status: PlaceStatus;
           status_reason: string | null;
           thin: boolean;
+          has_phone: boolean;
+          verified_reason: string | null;
         }>(
           `SELECT p.id, p.name, p.category, p.lat, p.lng, p.kind, p.status, p.status_reason,
-             (p.phone IS NULL AND p.website IS NULL AND p.opening_hours IS NULL) AS thin
+             (p.phone IS NULL AND p.website IS NULL AND p.opening_hours IS NULL) AS thin,
+             (p.phone IS NOT NULL) AS has_phone, p.verified_reason
            FROM places.places p ${filter}`,
           args,
         )
       ).rows;
-      if (!places.length) return { counts: {}, changes: [] };
+      if (!places.length) return { counts: {}, verified: {}, changes: [] };
       const ids = places.map((p) => p.id);
 
       const latest = new Map(
@@ -150,7 +155,9 @@ export function createPlaceStatusService(db: Db, deps: { lastReviewAt: LastRevie
       };
 
       const counts: Record<string, number> = {};
+      const verified: Record<string, number> = {};
       const changes: StatusChange[] = [];
+      const verifiedChanges: { id: string; reason: string | null }[] = [];
       for (const p of places) {
         const own = sources.get(p.id) ?? [];
         const r = decideStatus({
@@ -171,14 +178,32 @@ export function createPlaceStatusService(db: Db, deps: { lastReviewAt: LastRevie
         counts[key] = (counts[key] ?? 0) + 1;
         if (r.status !== p.status || (r.reason !== p.status_reason && r.status !== "open"))
           changes.push({ id: p.id, name: p.name, from: p.status, to: r.status, reason: r.reason });
+        const rep = reports.get(p.id);
+        const v = decideVerified({
+          status: r.status,
+          lastReviewAt: lastReview.get(p.id) ?? null,
+          reports: { closed: rep?.closed ?? 0, open: rep?.open ?? 0 },
+          sources: own,
+          hasPhone: p.has_phone,
+          now,
+        });
+        verified[v ?? "none"] = (verified[v ?? "none"] ?? 0) + 1;
+        if (v !== p.verified_reason) verifiedChanges.push({ id: p.id, reason: v });
       }
+      if (opts.apply && verifiedChanges.length)
+        await db.query(
+          `UPDATE places.places p SET verified_reason = c.reason,
+             verified_at = CASE WHEN c.reason IS NULL THEN NULL ELSE now() END
+           FROM unnest($1::uuid[], $2::text[]) AS c(id, reason) WHERE p.id = c.id`,
+          [verifiedChanges.map((c) => c.id), verifiedChanges.map((c) => c.reason)],
+        );
       if (opts.apply && changes.length)
         await db.query(
           `UPDATE places.places p SET status = c.status, status_reason = c.reason, status_at = now()
            FROM unnest($1::uuid[], $2::text[], $3::text[]) AS c(id, status, reason) WHERE p.id = c.id`,
           [changes.map((c) => c.id), changes.map((c) => c.to), changes.map((c) => c.reason)],
         );
-      return { counts, changes };
+      return { counts, verified, changes };
     },
 
     /** Хэрэглэгчийн мэдэгдэл (нэг хүн нэг газарт нэг санал, сүүлийнх нь хүчинтэй), дараа нь status-ийг шууд дахин тооцно. */

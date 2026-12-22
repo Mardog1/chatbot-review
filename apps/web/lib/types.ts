@@ -25,6 +25,8 @@ export interface Place {
   saved?: boolean;
   /** Ажиллаж байгаа эсэх (decision 0021). */
   status?: PlaceStatus;
+  /** Ажиллаж байгааг батлах дохиотой (decision 0028); false бол "Шалгаагүй" тэмдэг. */
+  verified?: boolean;
 }
 export type PlaceStatus = "open" | "unverified" | "likely_closed" | "closed";
 export interface Review {

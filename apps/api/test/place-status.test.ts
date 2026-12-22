@@ -4,6 +4,7 @@ import {
   chainKey,
   closedByName,
   decideStatus,
+  decideVerified,
   defunctBrand,
   osmClosedTag,
   type StatusInput,
@@ -111,4 +112,30 @@ test("defunctBrand: Монголоос гарсан Circle K хаагдсан, �
   for (const n of ["Circle K", "Circle-K Зайсан", "circle k 24", "Сёркл К"]) assert.ok(defunctBrand(n), n);
   for (const n of ["Circle Fitness", "CU Зайсан", "GS25"]) assert.ok(!defunctBrand(n), n);
   assert.deepEqual(decideStatus(base({ name: "Circle K Сансар" })), { status: "closed", reason: "brand_defunct" });
+});
+
+test("decideVerified: шинэ review, 'ажиллаж байна', брэнд, 2 эх сурвалж + утас; хаагдсан бол үгүй", () => {
+  const v = (over: Partial<Parameters<typeof decideVerified>[0]> = {}) =>
+    decideVerified({
+      status: "open",
+      lastReviewAt: null,
+      reports: { closed: 0, open: 0 },
+      sources: [{ source: "osm", confidence: null, raw: null, stale: false }],
+      hasPhone: false,
+      now,
+      ...over,
+    });
+  assert.equal(v(), null);
+  assert.equal(v({ lastReviewAt: daysAgo(30) }), "recent_review");
+  assert.equal(v({ lastReviewAt: daysAgo(400) }), null);
+  assert.equal(v({ reports: { closed: 0, open: 1 } }), "user_open");
+  assert.equal(v({ reports: { closed: 1, open: 1 } }), null);
+  assert.equal(v({ sources: [{ source: "brand:tdbm.mn", confidence: null, raw: null, stale: false }] }), "brand_list");
+  const two = [
+    { source: "osm", confidence: null, raw: null, stale: false },
+    { source: "overture", confidence: 0.8, raw: null, stale: false },
+  ];
+  assert.equal(v({ sources: two }), null);
+  assert.equal(v({ sources: two, hasPhone: true }), "multi_source_contact");
+  assert.equal(v({ status: "unverified", lastReviewAt: daysAgo(1) }), null);
 });

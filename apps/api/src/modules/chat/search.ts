@@ -37,6 +37,8 @@ export function createPlaceSearch(places: PlacesService, reviews: ReviewsService
       rating: stats.get(p.id) ?? null,
       open24: p.open24,
       open24Assumed: p.open24Assumed,
+      verified: p.verified ?? false,
+      phone: p.phone ?? null,
     }));
     if (sort === "rating") {
       items.sort((a, b) => (b.rating?.avg ?? 0) - (a.rating?.avg ?? 0) || (a.distanceM ?? 0) - (b.distanceM ?? 0));

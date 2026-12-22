@@ -16,6 +16,15 @@
 
 ---
 
+### 2026-12-22 — Баталгаатай газар эхэнд, бусад нь "Шалгаагүй" тэмдэгтэй (decision 0028)
+
+- Хэн: Claude Code
+- Commit / PR: branch `claude/project-thread-qf8jgi` → `claude/project-thread-huwo5p` (PR холбоосыг PR-д)
+- Юу өөрчлөгдсөн: migration 019 (`places.verified_at`, `verified_reason`); `places/status.ts` `decideVerified`; `status-service` refresh баталгаатай дохиог тооцож хадгална, `check-status` тоог хэвлэнэ; `places/service.ts` эрэмбэ ×1/×1.5/×3, `verified` талбар; chat картад `verified`, `phone`, баталгаагүй газар гарвал сануулга (5 хэл); Claude prompt-ийн дүрэм; web картад "Шалгаагүй" тэмдэг, 📞 товч.
+- Яагаад: эзэмшигч хаагдсан газар санал болгох нь нээлтийн өмнө бүтээгдэхүүнийг унагах эрсдэлтэй гэв. Нуугдаагүй газар нээлттэй гэсэн баталгаа биш тул баталгаатайг эхэнд гаргаж, бусдыг залгаж лавлахыг сануулна.
+- Шалгасан: unit (decideVerified), E2E `place-status.spec.ts` шинэ тест, бүх E2E.
+- Rollback хийх арга: PR-ийг revert; migration 019-ийн багана үлдсэн ч хор хөнөөлгүй.
+
 ### 2026-12-22 — Circle K: Монголоос гарсан сүлжээг хаагдсан гэж тооцох
 
 - Хэн: Claude Code. Branch `claude/project-thread-qf8jgi`. Decision `0021` шинэчлэл 3.

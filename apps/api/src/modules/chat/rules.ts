@@ -47,6 +47,7 @@ export async function answerByRules(
         : msg.places.nearest(label),
   });
   emit({ t: "places", items });
+  if (items.some((p) => p.verified === false)) emit({ t: "text", v: msg.places.unverifiedNote });
   emit({ t: "text", v: msg.places.askReview });
   emit({ t: "review_ask" });
   return true;
@@ -79,6 +80,7 @@ async function answer24h(
       if (near.length) {
         emit({ t: "text", v: msg.places.nearestCheckHours(label) });
         emit({ t: "places", items: near });
+        if (near.some((p) => p.verified === false)) emit({ t: "text", v: msg.places.unverifiedNote });
       }
     }
     return true;
@@ -86,6 +88,7 @@ async function answer24h(
   emit({ t: "text", v: msg.places.open24(label) });
   emit({ t: "places", items });
   emit({ t: "text", v: msg.places.open24Source });
+  if (items.some((p) => p.verified === false)) emit({ t: "text", v: msg.places.unverifiedNote });
   emit({ t: "review_ask" });
   return true;
 }

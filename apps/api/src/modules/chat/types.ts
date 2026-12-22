@@ -13,6 +13,9 @@ export interface Suggestion {
   rating: { avg: number; count: number } | null;
   open24?: boolean;
   open24Assumed?: boolean;
+  /** Ажиллаж байгааг батлах дохиотой эсэх (decision 0028). false бол картад "залгаж лавлаарай". */
+  verified?: boolean;
+  phone?: string | null;
 }
 
 export type ChatEvent =

@@ -55,6 +55,8 @@ export const en: ChatMessages = {
     topRated: (label) => `Top-rated ${label} near you:`,
     nearest: (label) => `Closest ${label} to you:`,
     askReview: "If you've been to any of these, leave a review. It really helps others 🙌",
+    unverifiedNote:
+      'Places marked "Not verified" may have closed: we have no recent sign that they are open. Please call before you go 📞',
     repairWhat:
       'What do you need repaired? For example: "Car repair", "Phone repair", "Computer repair", "Shoe repair", "Tire repair".',
     none24: (label) =>
