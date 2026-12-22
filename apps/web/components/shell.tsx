@@ -35,13 +35,14 @@ export function Shell({ children, sidebar }: { children: React.ReactNode; sideba
       <header className="app-bg sticky top-0 z-20 md:hidden">
         <div className="flex items-center justify-between px-4 py-2.5">
           <Logo />
-          <div className="flex items-center gap-2">
-            <LanguageSelect compact />
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {/* Нэвтрэх товчтой үед жижиг утсанд зайгүй тул хэлний код нуугдаж, зөвхөн дэлхийн дүрс үлдэнэ. */}
+            <LanguageSelect compact iconOnlySmall={!me} />
             <ThemeToggle />
             {!loading && !me && (
               <Link
                 href="/login"
-                className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand"
+                className="whitespace-nowrap rounded-full bg-ink px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-brand"
               >
                 {t.nav.login}
               </Link>

@@ -7,7 +7,16 @@ import { GlobeIcon } from "./icons";
  * Native <select>: утасны өөрийнх нь сонголтын цонх нээгдэж, гарнаас ажиллана.
  * `compact`: утасны толгойд зөвхөн код ("MN").
  */
-export function LanguageSelect({ compact, testId = "language-select" }: { compact?: boolean; testId?: string }) {
+export function LanguageSelect({
+  compact,
+  iconOnlySmall,
+  testId = "language-select",
+}: {
+  compact?: boolean;
+  /** 400px-ээс нарийн дэлгэцэд зөвхөн дүрс. */
+  iconOnlySmall?: boolean;
+  testId?: string;
+}) {
   const { lang, t, setLang } = useLang();
   return (
     <label
@@ -18,7 +27,7 @@ export function LanguageSelect({ compact, testId = "language-select" }: { compac
       }
     >
       <GlobeIcon width={17} height={17} className="shrink-0 text-zinc-500" />
-      <span aria-hidden="true" className={compact ? "" : "flex-1 truncate"}>
+      <span aria-hidden="true" className={compact ? (iconOnlySmall ? "max-[399px]:hidden" : "") : "flex-1 truncate"}>
         {compact ? LANG_META[lang].code : LANG_META[lang].native}
       </span>
       {!compact && (
