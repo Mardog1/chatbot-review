@@ -43,6 +43,8 @@ export interface Question {
   location: Location | null;
   /** Хэрэглэгчийн сонгосон хэл. Солонгос, япон, хятадаар бичвэл тэр хэлээр хариулна (`replyLang`). */
   lang: Lang;
+  /** Хэрэглэгч хариу дуусахаас өмнө гарсан үед дохио өгнө. */
+  signal?: AbortSignal;
 }
 
 /** Асуултыг дүрмүүдэд зориулж уншсан хэлбэр: гадаад хэл бол монгол skeleton үгс рүү буулгасан. */
@@ -178,6 +180,7 @@ async function answerByClaude(
   const history = recent
     .slice(recent.findIndex((m) => m.role === "user"))
     .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_MESSAGE_CHARS) }));
-  await deps.assistant(history, location, { search: deps.search, searchProducts: deps.searchProducts }, r.lang, emit);
+  const tools = { search: deps.search, searchProducts: deps.searchProducts };
+  await deps.assistant(history, location, tools, r.lang, emit, q.signal);
   return true;
 }

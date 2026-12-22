@@ -237,6 +237,8 @@ pnpm typecheck
 pnpm test        # unit тест
 ```
 
+Redis унасан үеийн шалгалт (E2E-ийн дараа, 8081 stack дээр): `bash e2e/redis-down.sh`.
+
 E2E нь тусдаа docker project (`chatbot-e2e`, өөрийн container, volume, бааз) дээр 8081 порт дээр ажиллана.
 Үндсэн апп (http://localhost:8080) зэрэг ажилласаар, "E2E ..." нэртэй тестийн газар тэнд хэзээ ч харагдахгүй.
 Claude API дуудахгүй. Зогсоох: `docker compose -f docker-compose.yml -f docker-compose.e2e.yml down`.

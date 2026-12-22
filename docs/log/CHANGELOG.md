@@ -16,6 +16,18 @@
 
 ---
 
+### 2026-12-22 — Redis унасан үед апп ажиллана; гарсан хэрэглэгчийн Claude хариулт зогсоно (decision 0026)
+
+- Хэн: Claude Code. Branch `claude/project-thread-y7x1hx` (`claude/project-thread-huwo5p`, 08c6a5e дээрээс).
+- Яагаад: эзэмшигч INCIDENTS-д үлдсэн засах зүйлсийг бүгдийг засахыг хүссэн.
+- API: `counter.ts` (Redis, унавал санах ойд), rate limit ба chat-ын хязгаар үүгээр явна. `/readyz` Redis унавал 200 `degraded`.
+  Chat: холболт тасрахад Claude-ийн stream зогсоно. `chat.answered` ба LLM metric-д шинэ `outcome="cancelled"` (alert өгөхгүй).
+- Log: `redis.connection_error` (оролдлого бүрт) → `redis.connection_lost`, `redis.connection_restored` (нэг удаа).
+- Тест: `counter.test.ts`, `chat-cancel.test.ts` (хуурамч Claude сервертэй), CI-д `e2e/redis-down.sh`.
+- Шалгасан: E2E 120/120; `redis-down.sh`: Redis унтарсан үед 200, 10 ms-ээс бага, нэвтрэх хязгаар 200 дээр 429, гацсан үед ~0.5 с.
+  Жинхэнэ Claude түлхүүр, PC дээр шалгаагүй.
+- Rollback хийх арга: PR-ийн merge commit-ийг `git revert -m 1` (migration байхгүй).
+
 ### 2026-12-22 — Хаагдсан газар: сүлжээг нэрийн хувилбараар таних (0021 шинэчлэл 2)
 
 - Хэн: Claude Code. Branch `claude/project-thread-qf8jgi`.

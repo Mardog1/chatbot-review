@@ -5,6 +5,7 @@ import rateLimit from "@fastify/rate-limit";
 import Fastify, { LogController } from "fastify";
 import { Redis } from "ioredis";
 import type { Config } from "./config.js";
+import { createHitCounter, rateLimitStore } from "./counter.js";
 import { createDb, migrate } from "./db.js";
 import { registerErrorHandler } from "./errors.js";
 import type { ProductCategory } from "./lexicon/products.js";
@@ -57,10 +58,20 @@ export async function buildApp(config: Config) {
 
   // --- Дэд бүтэц ---
   const db = createDb(config.DATABASE_URL);
-  const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 2, lazyConnect: false });
+  const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 2, commandTimeout: 500 });
+  const hits = createHitCounter(redis);
   // Чөлөөт холболт тасрахад (бааз, Redis дахин асах) listener байхгүй бол бүх процесс унана.
   db.on("error", (err) => app.log.error({ event: "db.connection_lost", err }, "postgres connection lost"));
-  redis.on("error", (err) => app.log.error({ event: "redis.connection_error", err }, "redis connection error"));
+  // Дахин холбогдох оролдлого бүрт биш, тасрахад ба сэргэхэд нэг удаа бичнэ.
+  let redisLost = false;
+  redis.on("error", (err) => {
+    if (!redisLost) app.log.error({ event: "redis.connection_lost", err }, "redis lost, counting limits in memory");
+    redisLost = true;
+  });
+  redis.on("ready", () => {
+    if (redisLost) app.log.info({ event: "redis.connection_restored" }, "redis connection restored");
+    redisLost = false;
+  });
   const applied = await migrate(db, join(import.meta.dirname, "..", "migrations"));
   if (applied.length) app.log.info({ event: "db.migrated", applied }, "migrations applied");
   const { keys, generated } = await loadKeys(config.JWT_PRIVATE_KEY);
@@ -90,7 +101,7 @@ export async function buildApp(config: Config) {
     global: true,
     max: () => settings.current.RATE_LIMIT_GLOBAL_PER_MIN,
     timeWindow: "1 minute",
-    redis,
+    store: rateLimitStore(hits),
   });
   registerAuthGuards(app, keys, config.JWT_ISSUER);
   registerErrorHandler(app);
@@ -168,7 +179,7 @@ export async function buildApp(config: Config) {
     assistant: claude ? createAssistant(claude) : null,
     triage: createEmergencyTriage(),
     llmEnabled: () => settings.current.CHAT_LLM_ENABLED,
-    limits: createChatLimits(redis, () => ({
+    limits: createChatLimits(hits, () => ({
       perMinute: settings.current.CHAT_PER_MIN,
       llmPerDay: settings.current.CHAT_LLM_PER_DAY,
     })),
