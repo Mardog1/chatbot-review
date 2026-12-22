@@ -142,6 +142,8 @@ export const distanceM = (lat1: number, lng1: number, lat2: number, lng2: number
 
 /** Нэгтгэх зай: 150 м (OSM барилгын төв ба Overture цэг хоорондоо ихэвчлэн 10-80 м зөрдөг). */
 export const MERGE_RADIUS_M = 150;
+/** Нэг брэндийн салбар: брэндийн сайтын координат OSM-ээс илүү зөрдөг тул илүү өргөн хүрээнд хайна (decision 0018). */
+export const BRAND_MERGE_RADIUS_M = 300;
 
 /**
  * Нэгтгэж болох ангиллууд. Ангилал зөрвөл нэр төстэй ч өөр газар ("Тэнгис түц" ба "Тэнгис кино театр",
@@ -226,8 +228,14 @@ export const REVIEW_SCORE = 40;
  */
 export function brandNameMatch(candidate: string, aliases: string[]): boolean {
   const ct = nameTokens(candidate);
+  // Монгол нөхцөл ("Төрийн банкны", "ХХБ-ны") ба нэрийн дунд бичсэн брэнд ("Сансар ХХБ") ч таарна. Үгийн эхлэл таарч,
+  // дутуу хэсэг нь 3 үсгээс ихгүй бол нөхцөл гэж үзнэ ("Хасбаатар" шиг өөр үг таарахгүй).
+  const same = (c: string | undefined, a: string) =>
+    !!c && (c === a || (a.length >= 3 && c.startsWith(a) && c.length - a.length <= 3));
   return aliases.some((alias) => {
     const at = nameTokens(alias);
-    return at.length > 0 && at.every((w, i) => ct[i] === w);
+    if (!at.length) return false;
+    for (let i = 0; i + at.length <= ct.length; i++) if (at.every((w, j) => same(ct[i + j], w))) return true;
+    return false;
   });
 }

@@ -16,6 +16,15 @@
 
 ---
 
+### 2026-12-22 — Брэндийн салбарыг одоо байгаа газартай илүү сайн тааруулах
+
+- Хэн: Claude Code
+- Commit / PR: branch `claude/project-thread-qf8jgi` → `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `merge.ts` `brandNameMatch` нөхцөлтэй нэр ("Төрийн банкны", "ХХБ-ны"), нэрийн дундах брэнд ("Сансар ХХБ")-ийг таньна (үгийн төгсгөлд 3 хүртэл үсэг); `BRAND_MERGE_RADIUS_M = 300` (өмнө 100 м); оператор салбар (service) OSM утасны дэлгүүр (shop)-тэй нийлнэ. Unit тест `brand-match.test.ts`, E2E `data-cleaning.spec.ts`.
+- Яагаад: PC дээрх `import-branches` DRY_RUN-д сангийн 155 брэндийн мөрөөс 80 нь л нэгтгэгдэж, ~75 давхардал үүсэх байсан (Mobicom, Skytel 0: ангилал зөрсөн).
+- Шалгасан: format, lint, typecheck, unit 48/48, E2E 139 + шинэ тест.
+- Rollback хийх арга: PR-ийг revert (import хийгдээгүй бол санд нөлөөгүй).
+
 ### 2026-12-22 — check-status: баталгаатай дохионы өөрчлөлтийг тоолж хэвлэнэ
 
 - Хэн: Claude Code
