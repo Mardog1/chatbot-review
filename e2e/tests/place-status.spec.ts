@@ -188,3 +188,56 @@ test('chat: "ажиллаж байна" гэж батлагдсан газар �
   await expect(nearCard.getByTestId("call-place")).toHaveAttribute("href", "tel:99110001");
   await expect(bot).toContainText("Очихоосоо өмнө залгаж лавлаарай");
 });
+
+test('chat-аас газар нээсний дараа буцаж ирэхэд "Нээлттэй байсан уу?" гэж асууж, хариу нь мэдэгдэл болно (decision 0028)', async ({
+  page,
+  context,
+}) => {
+  const p = isolatedUbPoint();
+  const n = Date.now();
+  const name = `E2E Очсон кафе ${n}`;
+  const id = await seed(page.request, {
+    sourceId: `visit-${n}`,
+    name,
+    category: "cafe",
+    lat: p.latitude,
+    lng: p.longitude,
+  });
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(p);
+  const u = await signUp(page.request, "Зочин");
+
+  await page.goto("/chat");
+  await page.getByTestId("chat-input").fill("Ойрхон кофе шоп");
+  await page.getByRole("button", { name: "Илгээх" }).click();
+  await page
+    .getByTestId("bot-msg")
+    .last()
+    .getByTestId("place-card")
+    .filter({ hasText: name })
+    .getByRole("link")
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/places/${id}`));
+  // Шууд буцвал асуухгүй (очиж амжаагүй).
+  await page.goto("/chat");
+  await expect(page.getByTestId("bot-msg").first()).toBeVisible();
+  await expect(page.getByTestId("visit-ask")).toHaveCount(0);
+
+  // 3 цагийн дараа гэж тооцно.
+  await page.evaluate(() => {
+    const list = JSON.parse(localStorage.getItem("visit-ask") ?? "[]") as { at: number }[];
+    localStorage.setItem("visit-ask", JSON.stringify(list.map((v) => ({ ...v, at: v.at - 3 * 60 * 60 * 1000 }))));
+  });
+  await page.reload();
+  const ask = page.getByTestId("visit-ask");
+  await expect(ask).toContainText(name);
+  await ask.getByTestId("visit-open").click();
+  await expect(ask).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText("Баярлалаа");
+
+  const res = await page.request.get(`/api/places/${id}`, { headers: { authorization: `Bearer ${u.token}` } });
+  expect((await res.json()).myReport).toBe("open");
+  await page.reload();
+  await expect(page.getByTestId("bot-msg").first()).toBeVisible();
+  await expect(page.getByTestId("visit-ask")).toHaveCount(0);
+});

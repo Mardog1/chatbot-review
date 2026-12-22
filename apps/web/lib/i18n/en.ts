@@ -327,6 +327,13 @@ export const en: Messages = {
     },
   },
 
+  visitAsk: {
+    question: (name: string) => `Did you go to ${name}? Was it open?`,
+    open: "✅ It was open",
+    closed: "🚫 It was closed",
+    skip: "Didn't go",
+    thanks: "Thanks! Your answer helps others find places that are really open 🙌",
+  },
   chat: {
     botName: "Oirhon bot",
     headerSub: "Suggests nearby places and products based on reviews",

@@ -326,6 +326,13 @@ export const ko: Messages = {
     },
   },
 
+  visitAsk: {
+    question: (name: string) => `${name}에 가 보셨나요? 영업 중이었나요?`,
+    open: "✅ 영업 중이었어요",
+    closed: "🚫 닫혀 있었어요",
+    skip: "안 갔어요",
+    thanks: "감사합니다! 다른 분들이 실제로 영업하는 곳을 찾는 데 도움이 돼요 🙌",
+  },
   chat: {
     botName: "Oirhon 봇",
     headerSub: "리뷰를 바탕으로 가까운 장소와 제품을 추천해요",
