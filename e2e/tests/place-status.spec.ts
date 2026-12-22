@@ -92,10 +92,11 @@ test("эх сурвалжийн tag (OSM disused) ба нэрэнд 'хаагд�
     category: "cafe",
     ...at(0.0002),
   });
-  // OSM-д 2017 оноос хойш засваргүй, өөр эх сурвалжгүй: харагдана, гэхдээ ойрхон баталгаатай газрын дараа.
+  // OSM-д 2017 оноос хойш засваргүй, утас/вэб/цаггүй, өөр эх сурвалжгүй: харагдана, гэхдээ баталгаатай газрын дараа.
+  // Нэрийн эхний үг давтагдашгүй: "E2E ..." эхлэлтэй 5+ газар сүлжээ гэж тооцогдоно.
   const old = await seed(page.request, {
     sourceId: `old-${n}`,
-    name: `E2E Удаан засваргүй кафе ${n}`,
+    name: `Удаан засваргүй E2E кафе ${n}`,
     category: "cafe",
     raw: { tags: { amenity: "cafe" }, ts: "2017-03-01T00:00:00Z" },
     ...at(0.001),
@@ -123,7 +124,7 @@ test("эх сурвалжийн tag (OSM disused) ба нэрэнд 'хаагд�
   expect(names).not.toContain(`E2E Сонгино кафе (хаагдсан) ${n}`);
   // Баталгаагүй нь ~110 м зайтай ч ~170 м зайтай баталгаатай газрын дараа гарна (зайг 2 дахин тооцно).
   expect(names.indexOf(`E2E Шинэ кафе ${n}`)).toBeGreaterThanOrEqual(0);
-  expect(names.indexOf(`E2E Шинэ кафе ${n}`)).toBeLessThan(names.indexOf(`E2E Удаан засваргүй кафе ${n}`));
+  expect(names.indexOf(`E2E Шинэ кафе ${n}`)).toBeLessThan(names.indexOf(`Удаан засваргүй E2E кафе ${n}`));
 
   await page.goto(`/places/${disused}`);
   await expect(page.getByTestId("place-status")).toHaveAttribute("data-status", "closed");

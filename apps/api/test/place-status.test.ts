@@ -10,6 +10,8 @@ const base = (over: Partial<StatusInput> = {}): StatusInput => ({
   lastReviewAt: null,
   reports: { closed: 0, open: 0, lastClosedAt: null },
   notInBrandList: false,
+  thin: true,
+  chain: false,
   now,
   ...over,
 });
@@ -61,7 +63,7 @@ test("decideStatus: эх сурвалжийн tag, нэр, татлагаас у
       { source: "overture", confidence: 0.9, raw: null, stale: true },
     ],
   });
-  assert.deepEqual(decideStatus(stale), { status: "likely_closed", reason: "gone_from_source" });
+  assert.deepEqual(decideStatus(stale), { status: "unverified", reason: "gone_from_source" });
   const oneFresh = base({
     sources: [
       { source: "osm", confidence: null, raw: null, stale: true },
@@ -82,4 +84,8 @@ test("decideStatus: ганц сул эх сурвалж баталгаагүй, 
   const old = { source: "osm", confidence: null, raw: { tags: {}, ts: "2017-03-01T00:00:00Z" }, stale: false };
   assert.deepEqual(decideStatus(base({ sources: [old] })), { status: "unverified", reason: "old_osm_edit" });
   assert.equal(decideStatus(base({ sources: [old, { ...weak, confidence: 0.9 }] })).status, "open");
+  // Утас/вэб/цагтай эсвэл сүлжээ (Петровис) бол хуучин засвар дангаараа доош оруулахгүй.
+  assert.equal(decideStatus(base({ sources: [old], thin: false })).status, "open");
+  assert.equal(decideStatus(base({ sources: [old], chain: true })).status, "open");
+  assert.equal(decideStatus(base({ sources: [weak], thin: false })).status, "open");
 });
