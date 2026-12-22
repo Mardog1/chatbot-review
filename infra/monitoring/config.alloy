@@ -1,0 +1,168 @@
+// Log ба metric цуглуулагч. Шинэ service нэмэхэд энд өөрчлөх зүйлгүй:
+//   log    — compose project-ийн бүх container-аас автоматаар
+//   metric — container-т `monitoring.metrics.port=<порт>` label байвал /metrics-ийг автоматаар
+
+discovery.docker "project" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "10s"
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.project=" + sys.env("PROJECT")]
+  }
+}
+
+// ---------- Log ----------
+
+discovery.relabel "logs" {
+  targets = discovery.docker.project.targets
+  // Mailpit-ийн log-д email хаяг байдаг. Monitoring-ийн өөрийнх нь log-ийг `docker compose logs`-оор харна.
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    regex         = "mailpit|alloy|loki|prometheus|grafana"
+    action        = "drop"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+}
+
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.logs.output
+  forward_to = [loki.process.normalize.receiver]
+}
+
+// Бүх мөрд ижил `service`, `level` label. Манай service-үүд стандарт JSON бичдэг (docs/logging.md);
+// PostgreSQL, Redis-ийн текст log-оос түвшинг нь танина.
+loki.process "normalize" {
+  stage.static_labels {
+    values = { level = "info" }
+  }
+  stage.json {
+    expressions = { level = "level" }
+  }
+  stage.match {
+    selector = "{service=~\"postgres|e2e-db-init\"}"
+    stage.regex {
+      expression = "\\[\\d+\\]\\s+(?P<level>[A-Z]+):"
+    }
+    stage.template {
+      source   = "level"
+      template = "{{ if or (eq .Value \"FATAL\") (eq .Value \"PANIC\") }}fatal{{ else if eq .Value \"ERROR\" }}error{{ else if eq .Value \"WARNING\" }}warn{{ else }}info{{ end }}"
+    }
+  }
+  stage.match {
+    selector = "{service=\"redis\"}"
+    stage.regex {
+      expression = "^\\d+:\\w .+? (?P<level>[.*#-]) "
+    }
+    stage.template {
+      source   = "level"
+      template = "{{ if eq .Value \"#\" }}warn{{ else }}info{{ end }}"
+    }
+  }
+  stage.match {
+    selector = "{service=\"web\"} |~ \"^\\\\s*⨯\""
+    stage.static_labels {
+      values = { level = "error" }
+    }
+  }
+  stage.labels {
+    values = { level = "" }
+  }
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+// ---------- Metric ----------
+
+discovery.relabel "metrics" {
+  targets = discovery.docker.project.targets
+  rule {
+    source_labels = ["__meta_docker_container_label_monitoring_metrics_port"]
+    regex         = "\\d+"
+    action        = "keep"
+  }
+  rule {
+    source_labels = ["__meta_docker_network_ip", "__meta_docker_container_label_monitoring_metrics_port"]
+    separator     = ":"
+    target_label  = "__address__"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "instance"
+  }
+}
+
+prometheus.exporter.postgres "db" {
+  data_source_names = [sys.env("POSTGRES_EXPORTER_URL")]
+}
+
+prometheus.exporter.redis "cache" {
+  redis_addr = sys.env("REDIS_EXPORTER_ADDR")
+}
+
+// Компьютерийн CPU, санах ой, диск (Windows дээр: Docker-ийн виртуал машиных).
+// Docker-ийн виртуал диск 1 TB гэж харагддаг тул бодит дискийг энэ файлын mount-оор (/etc/alloy/config.alloy) хэмжинэ.
+prometheus.exporter.unix "host" {
+  set_collectors = ["cpu", "meminfo", "filesystem", "loadavg", "uname"]
+}
+
+// Metric-гүй service ажиллаж байгаа эсэхийг хүсэлт илгээж шалгана.
+prometheus.exporter.blackbox "probe" {
+  config = "{ modules: { http_ok: { prober: http, timeout: 5s } } }"
+  target {
+    name    = "web"
+    address = "http://web:3000/login"
+    module  = "http_ok"
+  }
+  target {
+    name    = "api"
+    address = "http://api:4000/readyz"
+    module  = "http_ok"
+  }
+}
+
+discovery.relabel "probe" {
+  targets = prometheus.exporter.blackbox.probe.targets
+  rule {
+    source_labels = ["job"]
+    regex         = ".*/(.*)"
+    target_label  = "service"
+  }
+}
+
+prometheus.scrape "services" {
+  targets         = discovery.relabel.metrics.output
+  job_name        = "services"
+  scrape_interval = "15s"
+  forward_to      = [prometheus.remote_write.default.receiver]
+}
+
+prometheus.scrape "infra" {
+  targets = array.concat(
+    prometheus.exporter.postgres.db.targets,
+    prometheus.exporter.redis.cache.targets,
+    prometheus.exporter.unix.host.targets,
+    discovery.relabel.probe.output,
+  )
+  scrape_interval = "30s"
+  forward_to      = [prometheus.remote_write.default.receiver]
+}
+
+prometheus.remote_write "default" {
+  endpoint {
+    url = "http://prometheus:9090/api/v1/write"
+  }
+}

@@ -1,0 +1,155 @@
+# Local орчин: `docker compose up --build -d --wait` → http://localhost:8080
+# Mailpit (OTP захидлууд): http://localhost:8025
+name: chatbot-review
+
+# Log, metric, dashboard: `docker compose --profile monitoring up -d` (docs/monitoring.md)
+include:
+  - infra/monitoring/compose.yml
+
+# Docker-ийн log файл хязгааргүй өсөж диск дүүргэхээс сэргийлнэ.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  gateway:
+    logging: *logging
+    image: traefik:v3.6
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      # Зөвхөн энэ project-ийн container-уудыг чиглүүлнэ (E2E stack зэрэг ажиллахад холилдохгүй).
+      - --providers.docker.constraints=Label(`com.docker.compose.project`,`chatbot-review`)
+      - --entrypoints.web.address=:80
+      - --ping=true
+      - --log.level=WARN
+      - --log.format=json
+      - --entrypoints.metrics.address=:8082
+      - --metrics.prometheus.entrypoint=metrics
+    labels:
+      - monitoring.metrics.port=8082
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 5s
+      retries: 20
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+
+  api:
+    logging: *logging
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      APP_VERSION: ${APP_VERSION:-dev}
+      DATABASE_URL: ${DATABASE_URL:-postgres://chatbot:chatbot@postgres:5432/chatbot}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      MAIL_FROM: ${MAIL_FROM:-ChatBot <no-reply@localhost>}
+      OTP_PEPPER: ${OTP_PEPPER:-local-dev-pepper-change-me}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # Доорх LOG_LEVEL, RATE_LIMIT_*, CHAT_*, CLAUDE_MODEL, MAP_PROVIDER нь анхдагч утга:
+      # ажиллаж байх үед restart-гүй өөрчилж болно (docs/configuration.md).
+      SETTINGS_REFRESH_SEC: ${SETTINGS_REFRESH_SEC:-10}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      RATE_LIMIT_GLOBAL_PER_MIN: ${RATE_LIMIT_GLOBAL_PER_MIN:-120}
+      RATE_LIMIT_AUTH_PER_MIN: ${RATE_LIMIT_AUTH_PER_MIN:-10}
+      # Chat: хоосон бол Claude-гүйгээр (Gate + дүрэм) ажиллана. Түлхүүрийг .env-д бичнэ, commit хийхгүй.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-haiku-5-5}
+      CHAT_LLM_ENABLED: ${CHAT_LLM_ENABLED:-true}
+      CHAT_PER_MIN: ${CHAT_PER_MIN:-20}
+      CHAT_LLM_PER_DAY: ${CHAT_LLM_PER_DAY:-100}
+      # Газрын зураг: osm (анхдагч, key/төлбөргүй) эсвэл google (GOOGLE_MAPS_API_KEY + billing шаардлагатай).
+      MAP_PROVIDER: ${MAP_PROVIDER:-osm}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+      GOOGLE_MAPS_MAP_ID: ${GOOGLE_MAPS_MAP_ID:-DEMO_MAP_ID}
+      # Зөвхөн E2E тест: /dev/places-ийг нээнэ. Production-д хэзээ ч true болгохгүй.
+      E2E_SEED: ${E2E_SEED:-false}
+    labels:
+      - monitoring.metrics.port=9464
+      - traefik.enable=true
+      - traefik.http.routers.api.rule=PathPrefix(`/api`)
+      - traefik.http.routers.api.middlewares=api-strip
+      - traefik.http.middlewares.api-strip.stripprefix.prefixes=/api
+      - traefik.http.services.api.loadbalancer.server.port=4000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  web:
+    logging: *logging
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      APP_VERSION: ${APP_VERSION:-dev}
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.web.rule=PathPrefix(`/`)
+      - traefik.http.routers.web.priority=1
+      # HTML хуудсыг browser хадгалж хуучин хувилбар харуулахгүй: үргэлж шалгуулна (ETag-аар хурдан). 2026-12-20
+      - traefik.http.routers.web.middlewares=web-nocache
+      - traefik.http.middlewares.web-nocache.headers.customresponseheaders.Cache-Control=no-cache
+      # JS/CSS нь нэрэндээ hash-тай тул удаан хадгална.
+      - traefik.http.routers.web-static.rule=PathPrefix(`/_next/static`)
+      - traefik.http.routers.web-static.priority=10
+      - traefik.http.routers.web-static.service=web
+      - traefik.http.services.web.loadbalancer.server.port=3000
+
+  postgres:
+    logging: *logging
+    image: postgres:17-alpine
+    # 500 мс-ээс удаан query-г log-д бичнэ. Хэрэглэгчийн утга (параметр, алдааны DETAIL) бичихгүй.
+    command:
+      - postgres
+      - -c
+      - log_min_duration_statement=500
+      - -c
+      - log_parameter_max_length=0
+      - -c
+      - log_error_verbosity=terse
+    environment:
+      POSTGRES_USER: chatbot
+      POSTGRES_PASSWORD: chatbot
+      POSTGRES_DB: chatbot
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chatbot"]
+      interval: 3s
+      retries: 30
+
+  redis:
+    logging: *logging
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 30
+
+  mailpit:
+    logging: *logging
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  pgdata:
