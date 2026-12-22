@@ -1,6 +1,7 @@
 import type { Db } from "../../db.js";
 import { distanceM, type Point } from "../../geo.js";
 import { skeleton } from "../../lexicon/normalize.js";
+import { VISIBLE_SQL } from "./service.js";
 
 const TTL_MS = 5 * 60_000;
 interface Entry extends Point {
@@ -33,7 +34,9 @@ export function createNameSearch(db: Db) {
   let loadedAt = 0;
   let entries: Promise<Entry[]> | null = null;
   const load = async (): Promise<Entry[]> => {
-    const r = await db.query<Point & { id: string; name: string }>("SELECT id, name, lat, lng FROM places.places");
+    const r = await db.query<Point & { id: string; name: string }>(
+      `SELECT id, name, lat, lng FROM places.places WHERE ${VISIBLE_SQL}`,
+    );
     return r.rows.map(({ name, ...rest }) => ({ ...rest, key: searchKey(name) }));
   };
   const current = () => {

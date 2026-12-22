@@ -18,6 +18,14 @@
 
 ---
 
+### 2026-12-22 — gym.spec "ATM хаана байна" санамсаргүй унадаг
+
+- Хэн илрүүлсэн / зассан: Claude Code. Орчин: local E2E (PR #4, 2 удаа).
+- Шинж тэмдэг: `gym.spec.ts:38` банкны карт олдохгүй.
+- Үндсэн шалтгаан: `data-cleaning.spec.ts` `kind: "atm"` салбарыг `randomUbPoint`-ийн хүрээнд үүсгэдэг. ATM хайлт `kind=atm`-ийг эхэнд гаргадаг тул 5 км дотор ийм газар байвал gym тестийн банк хасагдана.
+- Засвар: `helpers.isolatedUbPoint()` (randomUbPoint-ээс 6+ км зайтай, УБ-ийн хилийн дотор); data-cleaning, place-status тестүүд түүнийг ашиглана.
+- Дахин гаргахгүйн тулд: бусад тестийн хайлтыг өөрчилж болох газрыг (ATM, хаагдсан) isolatedUbPoint-д үүсгэнэ.
+
 ### 2026-12-22 — Code review-ээр олдсон алдаанууд
 
 - Хэн илрүүлсэн / зассан: Claude Code. Branch `claude/project-thread-bxpsiv`. Орчин: local (E2E stack, 416f135 дээр давтаж баталсан).

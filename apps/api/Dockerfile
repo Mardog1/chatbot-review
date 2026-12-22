@@ -6,7 +6,7 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY apps/api/package.json apps/api/
 RUN pnpm install --filter api --frozen-lockfile
 COPY apps/api apps/api
-RUN pnpm --filter api build && pnpm --filter api deploy --prod --legacy /out && cp -r apps/api/dist apps/api/migrations /out/
+RUN pnpm --filter api build && pnpm --filter api deploy --prod --legacy /out && cp -r apps/api/dist apps/api/migrations apps/api/data /out/
 
 FROM node:22-alpine
 ENV NODE_ENV=production

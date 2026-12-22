@@ -1,5 +1,4 @@
--- Community: газрын талаарх нээлттэй ярилцлага (decision 0021). Review (од, нэг хүн нэг газар)-ээс тусдаа.
--- 013 нь PR #4-ийн migration.
+-- Community: газрын талаарх нээлттэй ярилцлага (decision 0022). Review (од, нэг хүн нэг газар)-ээс тусдаа.
 CREATE SCHEMA IF NOT EXISTS community;
 
 CREATE TABLE community.posts (

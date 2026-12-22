@@ -4,8 +4,10 @@ import { UB_CENTER } from "../../geo.js";
 import type { ReviewsService } from "../reviews/service.js";
 import type { OnInterest } from "../users/types.js";
 import type { AreasService } from "./areas.js";
+import { branchToInput } from "./branches.js";
 import type { NameSearch } from "./name-search.js";
 import { CATEGORIES, type PlacesService } from "./service.js";
+import type { PlaceStatusService } from "./status-service.js";
 
 const PAGE_SIZE = 20;
 const ListQuery = z.object({
@@ -39,6 +41,9 @@ const DevPlace = z.object({
   lat: z.number(),
   lng: z.number(),
   address: z.string().max(300).optional(),
+  phone: z.string().max(40).optional(),
+  /** Эх сурвалжийн анхны бичлэг (OSM tag, Overture operating_status): хаагдсан эсэхийн дүрмийг шалгахад. */
+  raw: z.record(z.string(), z.unknown()).optional(),
 });
 
 export async function placesRoutes(
@@ -46,6 +51,7 @@ export async function placesRoutes(
   opts: {
     places: PlacesService;
     placeNames: NameSearch;
+    placeStatus: PlaceStatusService;
     areas: AreasService;
     reviews: ReviewsService;
     devSeed: boolean;
@@ -97,7 +103,18 @@ export async function placesRoutes(
     const saved = req.accountId ? await opts.places.isSaved(req.accountId, id) : false;
     // Өөрийн review (жагсаалтын эхний 20-д ороогүй байж болно): хуудсан дээр засах боломж өгнө (эзэмшигч 2026-12-21).
     const myReview = await opts.reviews.mine(id, req.accountId);
-    return { place: { ...withRating, sources, saved }, reviews, myReview };
+    const myReport = await opts.placeStatus.myReport(id, req.accountId);
+    return { place: { ...withRating, sources, saved }, reviews, myReview, myReport };
+  });
+
+  // "Энэ газар хаагдсан" / "ажиллаж байна" мэдэгдэл (эзэмшигч 2026-12-21, decision 0021). Нэг хүн газрыг нууж чадахгүй:
+  // 1 мэдэгдэл → баталгаагүй (доош), 2 → хаагдсан байж магадгүй (нуугдана), 3 → хаагдсан. Шинэ review буцааж нээнэ.
+  app.post("/places/:id/report", { preHandler: app.requireAuth }, async (req, reply) => {
+    const { id } = Id.parse(req.params);
+    const { kind } = z.object({ kind: z.enum(["closed", "open"]) }).parse(req.body);
+    if (!(await opts.places.get(id))) return reply.code(404).send({ error: "not_found" });
+    const status = await opts.placeStatus.report(id, req.accountId!, kind);
+    return { status, myReport: kind };
   });
 
   // Газар хадгалах / хадгалснаа болих (эзэмшигчийн хүсэлт 2026-12-20).
@@ -133,11 +150,43 @@ export async function placesRoutes(
         source: z.literal("test-overture"),
         phone: z.string().max(40).optional(),
         website: z.string().max(200).optional(),
+        facebook: z.string().max(200).optional(),
       }).parse(req.body);
       const res = await opts.places.mergeExternal({ ...p, attribution: "E2E test" });
       opts.areas.invalidate();
       opts.placeNames.invalidate();
       return reply.code(201).send(res);
+    });
+    // Цэвэрлэх pipeline (decision 0018): брэндийн CSV мөрийг import-тэй ижил дүрмээр оруулна (source = brand:test-<домэйн>).
+    app.post("/dev/branch-row", async (req, reply) => {
+      const row = z.record(z.string(), z.string().max(400)).parse(req.body);
+      const input = branchToInput(row, "brand:test-");
+      if (typeof input === "string") return reply.code(422).send({ skipped: input });
+      const res = await opts.places.mergeExternal(input);
+      opts.areas.invalidate();
+      opts.placeNames.invalidate();
+      return reply.code(201).send(res);
+    });
+    app.get("/dev/merge-candidates", async (req) => {
+      const q = z.object({ placeId: z.uuid() }).parse(req.query);
+      return {
+        items: (await opts.places.mergeCandidates({ limit: 500 })).filter(
+          (c) => c.placeId === q.placeId || c.targetId === q.placeId,
+        ),
+      };
+    });
+    app.post("/dev/merge-candidates/resolve", async (req) => {
+      const b = z
+        .object({ placeId: z.uuid(), targetId: z.uuid(), decision: z.enum(["merge", "reject"]) })
+        .parse(req.body);
+      return {
+        result: await opts.places.resolveCandidate(
+          b.placeId,
+          b.targetId,
+          b.decision,
+          async (id) => !(await opts.reviews.stats([id])).has(id),
+        ),
+      };
     });
     // Suite эхлэхэд (e2e/global-setup.ts): хуучин туршилтын газар шинэ тестэд саад болохгүй (INCIDENTS 2026-12-19).
     app.post("/dev/reset-test-places", async () => {
@@ -146,6 +195,12 @@ export async function placesRoutes(
       opts.areas.invalidate();
       opts.placeNames.invalidate();
       return { removed, removedAreas };
+    });
+    // Status-ийг дахин тооцно (import-ийн дараах `check-status` скрипттэй ижил), зөвхөн өгсөн газруудад.
+    app.post("/dev/places-status/refresh", async (req) => {
+      const { ids } = z.object({ ids: z.array(z.uuid()).min(1).max(50) }).parse(req.body);
+      opts.placeNames.invalidate();
+      return opts.placeStatus.refresh({ ids, apply: true });
     });
     app.post("/dev/areas", async (req, reply) => {
       const a = DevArea.parse(req.body);

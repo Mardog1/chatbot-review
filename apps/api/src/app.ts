@@ -26,6 +26,7 @@ import { createAreasService } from "./modules/places/areas.js";
 import { createNameSearch } from "./modules/places/name-search.js";
 import { placesRoutes } from "./modules/places/routes.js";
 import { createPlacesService } from "./modules/places/service.js";
+import { createPlaceStatusService } from "./modules/places/status-service.js";
 import { reviewsRoutes } from "./modules/reviews/routes.js";
 import { createReviewsService } from "./modules/reviews/service.js";
 import { systemRoutes } from "./modules/system/routes.js";
@@ -78,6 +79,7 @@ export async function buildApp(config: Config) {
   const displayName = async (id: string) => (await users.getMe(id))?.displayName ?? null;
   const reviews = createReviewsService(db, { displayName });
   const community = createCommunityService(db, { displayName });
+  const placeStatus = createPlaceStatusService(db, { lastReviewAt: reviews.lastReviewAt });
   const auth = createAuthService({
     db,
     mailer: createMailer(config.SMTP_HOST, config.SMTP_PORT, config.MAIL_FROM),
@@ -115,7 +117,15 @@ export async function buildApp(config: Config) {
     authRateLimitPerMin: config.RATE_LIMIT_AUTH_PER_MIN,
   });
   await app.register(usersRoutes, { users, interests });
-  await app.register(placesRoutes, { places, placeNames, areas, reviews, devSeed: config.E2E_SEED, onInterest });
+  await app.register(placesRoutes, {
+    places,
+    placeNames,
+    placeStatus,
+    areas,
+    reviews,
+    devSeed: config.E2E_SEED,
+    onInterest,
+  });
   await app.register(catalogRoutes, { catalog, reviews });
   await app.register(reviewsRoutes, { reviews, places, catalog, onInterest });
   await app.register(communityRoutes, { community, places });

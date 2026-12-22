@@ -18,13 +18,25 @@
 
 ### 2026-12-22 — Reddit шиг Community хэсэг; хуучин Community → Home
 
-- Хэн: Claude Code. Branch `claude/project-thread-h8mz9n` (`claude/project-thread-bxpsiv`, 6a6876f дээрээс, PR #5). Шийдвэр `docs/decisions/0021-community-posts.md`.
+- Хэн: Claude Code. Branch `claude/project-thread-h8mz9n` (`claude/project-thread-bxpsiv`, 6a6876f дээрээс, PR #5). Шийдвэр `docs/decisions/0022-community-posts.md`.
 - Яагаад: эзэмшигч (2026-12-22): нүүр хуудсыг "Home" гэж нэрлэх, газрыг магтах, шүүмжлэх, юу нь болж, юу нь болохгүй байсныг харуулах, амархан орж бичдэг Reddit шиг тусдаа хэсэг.
-- API: migration `014_community.sql` (schema `community`; 013 нь PR #4-ийнх), модуль `modules/community` (`GET/POST /posts`, `GET/DELETE /posts/:id`, `POST /posts/:id/vote`, `POST /posts/:id/comments`, `DELETE /comments/:id`, `POST /comments/:id/vote`, `GET /me/community`). Газрыг нэрээр хайх `GET /places/search` (`places/name-search.ts`, кирилл/латин).
+- API: migration `015_community.sql` (schema `community`; 013, 014 нь PR #4-ийнх), модуль `modules/community` (`GET/POST /posts`, `GET/DELETE /posts/:id`, `POST /posts/:id/vote`, `POST /posts/:id/comments`, `DELETE /comments/:id`, `POST /comments/:id/vote`, `GET /me/community`). Газрыг нэрээр хайх `GET /places/search` (`places/name-search.ts`, кирилл/латин).
 - Web: `/community`, `/community/[id]`, `components/community/*`, `lib/community.ts`; цэс Home, Chat, Community, Профайл; газрын хуудсанд "Ярилцах".
 - `/community/feed` API нь Home-ийн review урсгал хэвээр (нэрийг солиогүй).
 - Шалгасан: lint, typecheck, unit 8/8. E2E 96/96 (docker-гүй, api/web-ийг шууд ажиллуулсан). Эзэмшигчийн PC дээр ажиллуулаагүй.
-- Rollback хийх арга: PR-ийн merge commit-ийг `git revert -m 1`; `DROP SCHEMA community CASCADE` ба `schema_migrations`-аас `014_community.sql`-ийг хасна (бичсэн пост, сэтгэгдэл устна, эхлээд backup).
+- Rollback хийх арга: PR-ийн merge commit-ийг `git revert -m 1`; `DROP SCHEMA community CASCADE` ба `schema_migrations`-аас `015_community.sql`-ийг хасна (бичсэн пост, сэтгэгдэл устна, эхлээд backup).
+- PR #4, #5 нэгдсэн `claude/project-thread-huwo5p`-тэй нийлүүлсэн: migration 014 → 015, шийдвэр 0021 → 0022 (дугаар давхцсан). Газрын нэрийн хайлт хаагдсан газрыг гаргахгүй. Нэгтгэсний дараа unit 15/15, E2E 100/100.
+
+### 2026-12-22 — Хаагдсан газрыг илрүүлж нуух (decision 0021) + PR #5-тай нэгтгэсэн
+
+- Хэн: Claude Code. Branch `claude/project-thread-qf8jgi` (PR #4). Base `416f135`, дараа нь PR #5 (`claude/project-thread-bxpsiv`)-ийг 0020-ийн аргаар нэгтгэсэн.
+- Migration `014_place_status.sql`: `places.status` (open/unverified/likely_closed/closed), `status_reason`, `status_at`; `places.place_reports`.
+- `modules/places/status.ts` (дүрэм, цэвэр функц), `status-service.ts` (дахин тооцох, мэдэгдэл), `reviews.lastReviewAt`.
+- `nearby`, `list` нь likely_closed/closed-ыг нууж, unverified-ыг доош эрэмбэлнэ. `POST /places/:id/report` (нэвтэрсэн), газрын хуудсанд анхааруулга ба "Ажиллаж байна / Хаагдсан" товч.
+- `import-osm`: `out center meta`, `raw = { tags, ts }`. Скрипт `check-status.js` (`STATUS=apply`).
+- Яагаад: эзэмшигч "хаагдсан газруудын мэдээлэл их байна" (2026-12-21). Устгахгүй, буцаах боломжтой status.
+- Шалгасан: unit 13/13 (`test/place-status.test.ts`), E2E шинэ `place-status.spec.ts` 2 тест. Sandbox-ын туршилтын бааз (Overture + брэнд, 5,287 газар): open 3,911, unverified:weak_confidence 1,376, нуугдах 0. OSM-ийн дохиог PC дээр хэмжинэ.
+- Rollback хийх арга: commit-ыг `git revert`; status-ийг `UPDATE places.places SET status='open'` (migration 014 нь багана/хүснэгт нэмдэг).
 
 ### 2026-12-22 — Code review: нэг стандарт, том файлуудыг хуваах, алдааны засвар
 
@@ -38,6 +50,16 @@
 - Шалгасан: lint, typecheck, unit 6/6, E2E 91/91 (өмнө нь 89, 2 шинэ). Жинхэнэ Claude-тай урсгалыг PC дээр шалгаагүй.
 - Rollback хийх арга: PR-ийн merge commit-ийг `git revert -m 1`; бааз өөрчлөгдөөгүй.
 
+### 2026-12-21 — Өгөгдөл цэвэрлэх pipeline (1-р шат) + сүлжээний салбарууд
+
+- Хэн: Claude Code. Branch `claude/project-thread-qf8jgi` (PR #1-ийн branch дээрээс). Decision `0018`.
+- Migration `013_source_fields_merge_queue.sql`: `place_sources`-д хаяг/утас/вэб/facebook/цаг/raw/лиценз; `places.facebook`; `places.merge_candidates` (шалгах дараалал).
+- `modules/places/normalize.ts` (утас, цаг, хаяг, FB), `branches.ts` (брэнд, CSV мөр → газар), `merge.ts` (`matchScore`, `brandNameMatch`), `service.ts` (`recompute` талбарын эрэмбэ, ATM/брэнд нэгтгэл, дараалал, `resolveCandidate`).
+- Скрипт: `import-branches.js` (`data/brand-branches.csv`, 611 УБ салбар), `review-merges.js`. Overture import Facebook холбоос, лиценз хадгална; OSM import утсыг стандартчилна. Dockerfile `data/`-г хуулна.
+- Web: газрын хуудсанд Facebook холбоос, "tdbm.mn (компанийн сайт)" эх сурвалж.
+- Яагаад: эзэмшигч "raw датаг цэвэрлэх" (2026-12-21), "Эхний шат (1-5)" сонгосон; өөрийн санг бусдад API-аар өгөх зорилго.
+- Шалгасан: `tsc` OK; E2E шинэ `data-cleaning.spec.ts` 2 тест; бүтэн suite 81/82 (gym.spec нэг удаа санамсаргүй байршлын давхцлаас унаж, дахин ажиллуулахад 7/7). Scratch DB: Overture 4 688 → салбар 12 нэгтгэл, 599 шинэ, дараалалд 1; дахин ажиллуулахад тоо тогтвортой.
+- Rollback хийх арга: commit-ыг `git revert`; migration 013 нь зөвхөн багана/хүснэгт нэмдэг (буцаахгүй байж болно). Салбарыг хасах: `DELETE FROM places.places WHERE source LIKE 'brand:%'` (нөөц авсны дараа).
 ### 2026-12-21 — Яаралтай AI шалгалт: алдааг log-д, татгалзвал хямрал гэж үзнэ
 
 - Хэн: Claude Code. Branch `claude/project-thread-huwo5p`, PR #1. Шийдвэр 0019-ийн нэмэлт.

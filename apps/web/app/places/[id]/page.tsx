@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { BackIcon, PinIcon } from "@/components/icons";
 import { MapLinks } from "@/components/map-links";
 import { PlaceMap } from "@/components/place-map";
+import { PlaceReport, PlaceStatusBanner } from "@/components/place-status";
 import { ReviewItem } from "@/components/review-item";
 import { ReviewSheet } from "@/components/review-sheet";
 import { Shell } from "@/components/shell";
@@ -13,14 +14,19 @@ import { RatingBadge } from "@/components/stars";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { accentStyle, categoryMeta } from "@/lib/categories";
-import { SOURCE_CREDIT, shortUrl } from "@/lib/sources";
+import { shortUrl, sourceCredit } from "@/lib/sources";
 import type { Place, Review } from "@/lib/types";
 
 export default function PlacePage() {
   const { id } = useParams<{ id: string }>();
   const { me, token, loading } = useAuth();
   const router = useRouter();
-  const [data, setData] = useState<{ place: Place; reviews: Review[]; myReview?: Review | null } | null>(null);
+  const [data, setData] = useState<{
+    place: Place;
+    reviews: Review[];
+    myReview?: Review | null;
+    myReport?: "closed" | "open" | null;
+  } | null>(null);
   const [missing, setMissing] = useState(false);
   // Chat-аас ирсэн бол chat руу, профайлаас (хадгалсан, миний review) бол профайл руу буцна.
   const [from, setFrom] = useState<string | null>(null);
@@ -43,8 +49,28 @@ export default function PlacePage() {
     }
   };
 
+  const [reporting, setReporting] = useState(false);
+  const report = async (kind: "closed" | "open") => {
+    if (!me) return router.push(`/login?next=/places/${id}`);
+    setReporting(true);
+    try {
+      const r = await api<{ status: Place["status"]; myReport: "closed" | "open" }>(`/places/${id}/report`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ kind }),
+      });
+      setData((d) => (d ? { ...d, myReport: r.myReport, place: { ...d.place, status: r.status } } : d));
+    } catch {
+    } finally {
+      setReporting(false);
+    }
+  };
+
   const load = useCallback(() => {
-    api<{ place: Place; reviews: Review[]; myReview?: Review | null }>(`/places/${id}`, { token })
+    api<{ place: Place; reviews: Review[]; myReview?: Review | null; myReport?: "closed" | "open" | null }>(
+      `/places/${id}`,
+      { token },
+    )
       .then(setData)
       .catch(() => setMissing(true));
   }, [id, token]);
@@ -116,7 +142,19 @@ export default function PlacePage() {
                   🔗 {shortUrl(data.place.website)}
                 </a>
               )}
+              {data.place.facebook && (
+                <a
+                  data-testid="place-facebook"
+                  href={data.place.facebook}
+                  target="_blank"
+                  rel="noreferrer nofollow"
+                  className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+                >
+                  Facebook
+                </a>
+              )}
             </div>
+            <PlaceStatusBanner status={data.place.status} />
             <div className="space-y-3 px-5 pb-4">
               <MapLinks lat={data.place.lat} lng={data.place.lng} />
               <PlaceMap places={[data.place]} height={220} zoom={16} />
@@ -140,6 +178,7 @@ export default function PlacePage() {
                 💬 Ярилцах
               </Link>
             </div>
+            <PlaceReport myReport={data.myReport ?? null} busy={reporting} onReport={report} />
           </section>
           <h2 className="mt-6 text-lg font-semibold">Review ({data.reviews.length})</h2>
           <div className="mt-3 space-y-3">
@@ -161,14 +200,14 @@ export default function PlacePage() {
               ))}
           </div>
           <p data-testid="place-sources" className="mt-6 text-center text-xs text-zinc-500">
-            {(data.place.sources ?? []).filter((s) => SOURCE_CREDIT[s]).length > 0
+            {(data.place.sources ?? []).filter((s) => sourceCredit(s)).length > 0
               ? (data.place.sources ?? [])
-                  .filter((s) => SOURCE_CREDIT[s])
+                  .filter((s) => sourceCredit(s))
                   .map((s, i) => (
                     <span key={s}>
                       {i > 0 && " · "}
-                      <a href={SOURCE_CREDIT[s]!.href} target="_blank" rel="noreferrer" className="underline">
-                        {SOURCE_CREDIT[s]!.label}
+                      <a href={sourceCredit(s)!.href} target="_blank" rel="noreferrer" className="underline">
+                        {sourceCredit(s)!.label}
                       </a>
                     </span>
                   ))

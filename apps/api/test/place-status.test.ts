@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { closedByName, decideStatus, osmClosedTag, type StatusInput } from "../src/modules/places/status.js";
+
+const now = new Date("2026-12-21T00:00:00Z");
+const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000);
+const base = (over: Partial<StatusInput> = {}): StatusInput => ({
+  name: "Тест кафе",
+  sources: [{ source: "osm", confidence: null, raw: { tags: {}, ts: daysAgo(100).toISOString() }, stale: false }],
+  lastReviewAt: null,
+  reports: { closed: 0, open: 0, lastClosedAt: null },
+  notInBrandList: false,
+  now,
+  ...over,
+});
+
+test("closedByName: нэрэнд хаагдсан гэсэн тэмдэглэгээ", () => {
+  for (const n of ["Номин (хаагдсан)", "Cafe Bene - CLOSED", "Түр хаалттай Хаус", "Мисс кафе нүүсэн"])
+    assert.ok(closedByName(n), n);
+  for (const n of ["Closet бутик", "Хаан банк", "Moveit фитнес"]) assert.ok(!closedByName(n), n);
+});
+
+test("osmClosedTag: disused, end_date, opening_hours=closed, lifecycle prefix", () => {
+  assert.equal(osmClosedTag({ disused: "yes" }, now), "osm_disused");
+  assert.equal(osmClosedTag({ opening_hours: "closed" }, now), "osm_opening_hours_closed");
+  assert.equal(osmClosedTag({ end_date: "2024-05" }, now), "osm_end_date");
+  assert.equal(osmClosedTag({ end_date: "2030" }, now), null);
+  assert.equal(osmClosedTag({ "was:amenity": "cafe" }, now), "osm_lifecycle_prefix");
+  assert.equal(osmClosedTag({ shop: "vacant" }, now), "osm_vacant");
+  assert.equal(osmClosedTag({ amenity: "cafe", opening_hours: "Mo-Fr 09:00-18:00" }, now), null);
+});
+
+test("decideStatus: хэвийн газар open", () => {
+  assert.deepEqual(decideStatus(base()), { status: "open", reason: "ok" });
+});
+
+test("decideStatus: нэг хүний мэдэгдэл нууж чадахгүй, 2 → нууна, 3 → хаагдсан", () => {
+  const r = (closed: number, open = 0) =>
+    decideStatus(base({ reports: { closed, open, lastClosedAt: daysAgo(1) } })).status;
+  assert.equal(r(1), "unverified");
+  assert.equal(r(2), "likely_closed");
+  assert.equal(r(3), "closed");
+  assert.equal(r(2, 2), "open");
+});
+
+test("decideStatus: мэдэгдлээс хойшхи шинэ review нээнэ, хуучин review нээхгүй", () => {
+  const reports = { closed: 3, open: 0, lastClosedAt: daysAgo(10) };
+  assert.equal(decideStatus(base({ reports, lastReviewAt: daysAgo(2) })).status, "open");
+  assert.equal(decideStatus(base({ reports, lastReviewAt: daysAgo(20) })).status, "closed");
+});
+
+test("decideStatus: эх сурвалжийн tag, нэр, татлагаас унасан, брэндийн жагсаалт", () => {
+  const tagged = base({
+    sources: [{ source: "osm", confidence: null, raw: { tags: { disused: "yes" } }, stale: false }],
+  });
+  assert.deepEqual(decideStatus(tagged), { status: "closed", reason: "osm_disused" });
+  assert.equal(decideStatus(base({ name: "Кафе (хаагдсан)" })).reason, "name_marker");
+  const stale = base({
+    sources: [
+      { source: "osm", confidence: null, raw: null, stale: true },
+      { source: "overture", confidence: 0.9, raw: null, stale: true },
+    ],
+  });
+  assert.deepEqual(decideStatus(stale), { status: "likely_closed", reason: "gone_from_source" });
+  const oneFresh = base({
+    sources: [
+      { source: "osm", confidence: null, raw: null, stale: true },
+      { source: "overture", confidence: 0.9, raw: null, stale: false },
+    ],
+  });
+  assert.equal(decideStatus(oneFresh).status, "open");
+  assert.deepEqual(decideStatus(base({ notInBrandList: true })), {
+    status: "likely_closed",
+    reason: "not_in_brand_list",
+  });
+});
+
+test("decideStatus: ганц сул эх сурвалж баталгаагүй, хоёр эх сурвалж эсвэл review баталгаатай", () => {
+  const weak = { source: "overture", confidence: 0.52, raw: null, stale: false };
+  assert.deepEqual(decideStatus(base({ sources: [weak] })), { status: "unverified", reason: "weak_confidence" });
+  assert.equal(decideStatus(base({ sources: [weak], lastReviewAt: daysAgo(200) })).status, "open");
+  const old = { source: "osm", confidence: null, raw: { tags: {}, ts: "2017-03-01T00:00:00Z" }, stale: false };
+  assert.deepEqual(decideStatus(base({ sources: [old] })), { status: "unverified", reason: "old_osm_edit" });
+  assert.equal(decideStatus(base({ sources: [old, { ...weak, confidence: 0.9 }] })).status, "open");
+});

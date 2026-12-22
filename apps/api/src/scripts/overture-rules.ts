@@ -16,6 +16,8 @@ export interface OvertureRecord {
   address: string | null;
   phone: string | null;
   website: string | null;
+  /** Facebook хуудас (Overture socials; ихэнх газар Meta-гаас ирдэг). */
+  facebook?: string | null;
   closed: boolean;
 }
 
@@ -243,6 +245,8 @@ export function dedupeOverture<
       if ("phone" in x) d.phone ??= x.phone;
       if ("website" in x) d.website ??= x.website;
       if ("address" in x) d.address ??= x.address;
+      const xf = x as typeof x & { facebook?: string | null };
+      if ("facebook" in xf) (d as typeof d & { facebook?: string | null }).facebook ??= xf.facebook;
       continue;
     }
     kept.push(r);
