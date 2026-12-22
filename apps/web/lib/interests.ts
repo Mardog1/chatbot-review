@@ -1,62 +1,27 @@
-import { CATEGORIES, PRODUCT_CATEGORIES } from "./categories";
+import { CATEGORIES, type Category, PRODUCT_CATEGORIES, type ProductCategory } from "./categories";
+import type { Messages } from "./i18n/mn";
 
-/**
- * Сонирхлын сэдэв (decision 0017): газрын ангилал ("food") эсвэл барааны ангилал ("product:skincare").
- * q нь chat-д илгээх асуулт: дүрмээр (Claude-гүй) зөв ангилалд очдог эсэхийг шалгасан.
- */
-const PLACE_Q: Record<string, string> = {
-  food: "Ойрхон хоолны газар",
-  cafe: "Ойрхон кофе",
-  fuel: "Ойрхон шатахуун",
-  beauty: "Ойрхон гоо сайхны салон",
-  cinema: "Ойрхон кино театр",
-  shop: "Ойрхон дэлгүүр",
-  pharmacy: "Ойрхон эмийн сан",
-  gym: "Ойрхон фитнесс заал",
-  bar: "Ойрхон баар",
-  health: "Ойрхон эмнэлэг",
-  auto: "Ойрхон авто сервис",
-  bank: "Ойрхон банк",
-  service: "Ойрхон хими цэвэрлэгээ",
-  game: "Ойрхон PC тоглоомын газар",
-  karaoke: "Ойрхон караоке",
-  leisure: "Ойрхон зугаа цэнгэлийн газар",
-};
-const PRODUCT_Q: Record<string, string> = {
-  skincare: "Нүүрний тос санал болго",
-  cosmetics: "Гоо сайхны бараа санал болго",
-  haircare: "Шампунь санал болго",
-  perfume: "Үнэртэн санал болго",
-  household: "Угаалгын нунтаг санал болго",
-  electronics: "Ухаалаг цаг санал болго",
-  food: "Сүү, тараг санал болго",
-};
+/** Сонирхлын сэдэв (decision 0017): газрын ангилал ("food") эсвэл барааны ангилал ("product:skincare"). */
+export type Topic = { id: string; emoji: string } & (
+  | { place: Category; product?: undefined }
+  | { place?: undefined; product: keyof Messages["topicProductQ"] }
+);
 
-export interface Topic {
-  id: string;
-  label: string;
-  emoji: string;
-  q: string;
-  /** Барааны сэдэв: chat дээр "(бараа)" гэж ялгаж харуулна. */
-  product?: boolean;
-}
+export const topicName = (topic: Topic, t: Messages) =>
+  topic.product ? t.productCategory[topic.product] : t.category[topic.place];
+/** Chat дээр барааны сэдвийг "(бараа)" гэж ялгаж харуулна. */
+export const topicLabel = (topic: Topic, t: Messages) =>
+  topic.product ? t.chat.productTopic(topicName(topic, t)) : topicName(topic, t);
+/** Chat-д илгээх асуулт: дүрмээр (Claude-гүй) зөв ангилалд очдог эсэхийг apps/api/test/i18n.test.ts шалгана. */
+export const topicQuestion = (topic: Topic, t: Messages) =>
+  topic.product ? t.topicProductQ[topic.product] : t.topicPlaceQ[topic.place];
 
-export const topicLabel = (t: Topic) => (t.product ? `${t.label} (бараа)` : t.label);
-
-export const PLACE_TOPICS: Topic[] = CATEGORIES.map((c) => ({
-  id: c.id,
-  label: c.label,
-  emoji: c.emoji,
-  q: PLACE_Q[c.id]!,
-}));
-export const PRODUCT_TOPICS: Topic[] = PRODUCT_CATEGORIES.filter((c) => PRODUCT_Q[c.id]).map((c) => ({
-  id: `product:${c.id}`,
-  label: c.label,
-  product: true,
-  emoji: c.emoji,
-  q: PRODUCT_Q[c.id]!,
-}));
-const ALL = new Map([...PLACE_TOPICS, ...PRODUCT_TOPICS].map((t) => [t.id, t]));
+export const PLACE_TOPICS: Topic[] = CATEGORIES.map((c) => ({ id: c.id, emoji: c.emoji, place: c.id }));
+const hasTopic = (id: ProductCategory): id is keyof Messages["topicProductQ"] => id !== "other";
+export const PRODUCT_TOPICS: Topic[] = PRODUCT_CATEGORIES.flatMap((c) =>
+  hasTopic(c.id) ? [{ id: `product:${c.id}`, emoji: c.emoji, product: c.id }] : [],
+);
+const ALL = new Map([...PLACE_TOPICS, ...PRODUCT_TOPICS].map((topic) => [topic.id, topic]));
 
 export const topicMeta = (id: string): Topic | undefined => ALL.get(id);
 

@@ -11,16 +11,12 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { categoryMeta } from "@/lib/categories";
 import type { Post, PostFilter, PostPlace, PostSort } from "@/lib/community";
+import { useT } from "@/lib/i18n";
 import { readJson, writeJson } from "@/lib/storage";
 import type { Place } from "@/lib/types";
 
 const VIEW_KEY = "community:posts";
-const FILTERS: [PostFilter | null, string][] = [
-  [null, "Бүгд"],
-  ["praise", "👍 Магтаал"],
-  ["critique", "👎 Шүүмж"],
-  ["talk", "💬 Яриа"],
-];
+const FILTERS: (PostFilter | null)[] = [null, "praise", "critique", "talk"];
 
 // useSearchParams нь Suspense шаарддаг (Next.js static build).
 export default function CommunityPage() {
@@ -36,6 +32,7 @@ export default function CommunityPage() {
 /** Газрын талаарх нээлттэй ярилцлага. `?place=<id>`: зөвхөн нэг газрынх. */
 function Community() {
   const { me, token, loading } = useAuth();
+  const t = useT();
   // Token 12 минут тутам солигддог: жагсаалтыг тэр болгонд биш, зөвхөн хэрэглэгч солигдоход дахин ачаална.
   const tokenRef = useRef(token);
   tokenRef.current = token;
@@ -52,7 +49,7 @@ function Community() {
   useEffect(() => {
     const v = readJson<{ sort?: PostSort; filter?: PostFilter | null }>(VIEW_KEY, "session");
     if (v?.sort === "new") setSort("new");
-    if (FILTERS.some(([id]) => id !== null && id === v?.filter)) setFilter(v!.filter!);
+    if (FILTERS.some((id) => id !== null && id === v?.filter)) setFilter(v!.filter!);
     setRestored(true);
   }, []);
   useEffect(() => {
@@ -106,10 +103,8 @@ function Community() {
   return (
     <>
       <section className="py-5">
-        <h1 className="text-2xl font-medium tracking-tight">Community</h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          Очсон газраа магтаж, шүүмжилж, асууж ярилцаарай. Юу нь болж, юу нь болохгүй байгааг бусдад хэлье.
-        </p>
+        <h1 className="text-2xl font-medium tracking-tight">{t.nav.community}</h1>
+        <p className="mt-1 text-sm text-zinc-500">{t.community.intro}</p>
       </section>
       {place && (
         <div
@@ -124,7 +119,7 @@ function Community() {
             {place.name}
           </Link>
           <Link href="/community" className="shrink-0 font-bold text-brand">
-            Бүх газар
+            {t.community.allPlaces}
           </Link>
         </div>
       )}
@@ -133,17 +128,17 @@ function Community() {
       <div className="mt-5">
         <Tabs
           items={[
-            ["hot", "Идэвхтэй"],
-            ["new", "Шинэ"],
+            ["hot", t.community.hot],
+            ["new", t.community.newest],
           ]}
           value={sort}
           onChange={setSort}
         />
       </div>
-      <fieldset className="mt-3 flex flex-wrap gap-1" aria-label="Шүүх">
-        {FILTERS.map(([id, label]) => (
+      <fieldset className="mt-3 flex flex-wrap gap-1" aria-label={t.community.filter}>
+        {FILTERS.map((id) => (
           <button
-            key={label}
+            key={id ?? "all"}
             type="button"
             aria-pressed={filter === id}
             onClick={() => setFilter(id)}
@@ -151,7 +146,7 @@ function Community() {
               filter === id ? "bg-teal-50 text-brand ring-1 ring-brand/40" : "bg-white text-zinc-600 hover:text-ink"
             }`}
           >
-            {label}
+            {t.community[id ?? "all"]}
           </button>
         ))}
       </fieldset>
@@ -162,7 +157,7 @@ function Community() {
           [0, 1, 2].map((i) => <div key={i} className="card h-32 animate-pulse bg-white/60" />)}
         {posts?.length === 0 && (
           <p className="card px-6 py-10 text-center text-sm text-zinc-500">
-            {filter || placeId ? "Энд одоохондоо пост алга." : "Одоохондоо пост алга."} Эхний яриаг та эхлүүлээрэй!
+            {filter || placeId ? t.community.emptyHere : t.community.empty}
           </p>
         )}
         {posts?.map((p) => (
@@ -174,9 +169,9 @@ function Community() {
         ))}
         {failed && (
           <div className="card p-6 text-center text-sm text-zinc-500">
-            <p>Ачаалж чадсангүй.</p>
+            <p>{t.community.loadFailed}</p>
             <button type="button" onClick={() => load(posts?.length ?? 0)} className="mt-2 font-bold text-brand">
-              Дахин оролдох
+              {t.community.retry}
             </button>
           </div>
         )}
@@ -186,7 +181,7 @@ function Community() {
             onClick={() => load(next)}
             className="w-full rounded-2xl py-3 text-sm font-bold text-brand hover:bg-white"
           >
-            Цааш үзэх
+            {t.home.loadMore}
           </button>
         )}
       </section>

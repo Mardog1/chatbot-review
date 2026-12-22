@@ -3,6 +3,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef } from "react";
 import { categoryMeta } from "@/lib/categories";
+import { useT } from "@/lib/i18n";
 import type { MapPlace } from "./place-map";
 
 // Нээлттэй газрын зураг: MapLibre GL + OpenFreeMap (OpenStreetMap өгөгдөл). Key, төлбөр шаардлагагүй.
@@ -26,6 +27,7 @@ export function OpenMap({
   onPick?: (lat: number, lng: number) => void;
   linkSuffix?: string;
 }) {
+  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const pinRef = useRef<import("maplibre-gl").Marker | null>(null);
   const mapRef = useRef<import("maplibre-gl").Map | null>(null);
@@ -78,7 +80,7 @@ export function OpenMap({
         const el = document.createElement("div");
         el.className =
           "size-4 rounded-full border-[3px] border-white bg-sky-500 shadow-[0_0_0_6px_rgba(14,165,233,0.25)]";
-        el.title = "Таны байршил";
+        el.title = t.place.yourLocation;
         new maplibregl.Marker({ element: el }).setLngLat([me.lng, me.lat]).addTo(map);
       }
       for (const p of places) {
@@ -91,7 +93,7 @@ export function OpenMap({
         el.textContent = categoryMeta(p.category).emoji;
         const popup = new maplibregl.Popup({ offset: 24, closeButton: false }).setHTML(
           `<a href="/places/${esc(p.id)}${esc(linkSuffix)}" class="map-pop-name">${esc(p.name)}</a>` +
-            `<a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noreferrer" class="map-pop-link">Чиглэл (Google Maps) →</a>`,
+            `<a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noreferrer" class="map-pop-link">${esc(t.place.directionsGoogle)}</a>`,
         );
         new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([p.lng, p.lat]).setPopup(popup).addTo(map);
       }

@@ -1,25 +1,25 @@
 import { useState } from "react";
 import { StarBot } from "@/components/brand";
 import { type StartCard, VISIBLE_CARDS } from "@/lib/chat/start-cards";
+import { useT } from "@/lib/i18n";
 
 const TEST_ID = { chosen: "interest-chip", suggested: "suggested-chip", starter: "suggestion" } as const;
 
 /** Ярилцаж эхлэхээс өмнөх дэлгэц: мэндчилгээ ба асуултын картууд. */
 export function StartScreen({ name, cards, onAsk }: { name: string; cards: StartCard[]; onAsk: (q: string) => void }) {
+  const t = useT();
   const [showAll, setShowAll] = useState(false);
   const hasChosen = cards.some((c) => c.kind === "chosen");
   return (
     <div className="animate-fade-up flex flex-1 flex-col justify-center py-6 text-center md:py-8">
       <StarBot className="star-glow animate-pop mx-auto block size-16" />
-      <h1 className="mt-5 text-[26px] font-medium tracking-tight md:text-3xl">Сайн байна уу, {name}</h1>
-      <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-zinc-500">
-        Юу хайж байна? Ойрхон газар, барааг бусдын review-д тулгуурлан санал болгоно.
-      </p>
+      <h1 className="mt-5 text-[26px] font-medium tracking-tight md:text-3xl">{t.chat.hello(name)}</h1>
+      <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-zinc-500">{t.chat.startText}</p>
       {hasChosen && (
         <div data-testid="my-interests" className="mt-7 mb-2 flex items-center justify-between px-1 text-left">
-          <p className="text-xs font-semibold text-zinc-500">Таны сонирхол</p>
+          <p className="text-xs font-semibold text-zinc-500">{t.chat.interests}</p>
           <a href="/me?tab=interests" className="text-xs font-semibold text-zinc-500 hover:text-brand">
-            Засах
+            {t.common.edit}
           </a>
         </div>
       )}
@@ -34,7 +34,7 @@ export function StartScreen({ name, cards, onAsk }: { name: string; cards: Start
           >
             {c.kind === "suggested" && (
               <span className="absolute right-2.5 top-2.5 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-brand">
-                Танд
+                {t.chat.forYou}
               </span>
             )}
             <span className="app-icon size-8 text-base" aria-hidden="true">
@@ -54,7 +54,7 @@ export function StartScreen({ name, cards, onAsk }: { name: string; cards: Start
           onClick={() => setShowAll(true)}
           className="mx-auto mt-3 rounded-full px-4 py-2 text-sm font-semibold text-zinc-500 hover:text-brand"
         >
-          Бүгдийг харах ({cards.length - VISIBLE_CARDS})
+          {t.chat.showAll(cards.length - VISIBLE_CARDS)}
         </button>
       )}
     </div>

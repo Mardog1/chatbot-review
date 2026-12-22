@@ -13,6 +13,7 @@ import { Tabs } from "@/components/tabs";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { accentStyle, CATEGORIES, type Category, PRIMARY_CATEGORIES, visibleTiles } from "@/lib/categories";
+import { useT } from "@/lib/i18n";
 import { useLocation } from "@/lib/location";
 import { readJson, writeJson } from "@/lib/storage";
 import type { Place, Review } from "@/lib/types";
@@ -24,6 +25,7 @@ type SavedView = { tab: Tab; category: Category | null; showAll: boolean; view: 
 // Home: шинэ review, газрууд. Нэвтрэхгүйгээр үзэж болно. Upvote, review бичихэд нэвтэрнэ.
 export default function Home() {
   const { me, token, loading } = useAuth();
+  const t = useT();
   const [tab, setTab] = useState<Tab>("feed");
   const [category, setCategory] = useState<Category | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -52,15 +54,15 @@ export default function Home() {
     const save = () =>
       writeJson(VIEW_KEY, { tab, category, showAll, view, y: window.scrollY } satisfies SavedView, "session");
     save();
-    let t: ReturnType<typeof setTimeout> | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const onScroll = () => {
-      clearTimeout(t);
-      t = setTimeout(save, 150);
+      clearTimeout(timer);
+      timer = setTimeout(save, 150);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pagehide", save);
     return () => {
-      clearTimeout(t);
+      clearTimeout(timer);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pagehide", save);
     };
@@ -110,14 +112,12 @@ export default function Home() {
         <div className="min-w-0 flex-1">
           {me ? (
             <h1 className="text-2xl font-medium tracking-tight" data-testid="greeting">
-              Сайн уу, {me.displayName}!
+              {t.home.greeting(me.displayName)}
             </h1>
           ) : (
-            <h1 className="text-2xl font-medium tracking-tight">Ойрхон газрыг нэг асуултаар</h1>
+            <h1 className="text-2xl font-medium tracking-tight">{t.home.title}</h1>
           )}
-          <p className="mt-1 text-sm text-zinc-500">
-            Хоол, кофе, зугаа цэнгэл, гоо сайхан. Бусдын бодит review-д тулгуурлан санал болгоно.
-          </p>
+          <p className="mt-1 text-sm text-zinc-500">{t.home.subtitle}</p>
         </div>
       </section>
       <div className="flex flex-wrap gap-2">
@@ -125,14 +125,14 @@ export default function Home() {
           href="/chat"
           className="inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand"
         >
-          <ChatIcon width={16} height={16} /> Chat-аар асуух
+          <ChatIcon width={16} height={16} /> {t.nav.askChat}
         </Link>
         {!loading && !me && (
           <Link
             href="/register"
             className="rounded-xl bg-[#5eead4] px-4 py-2.5 text-sm font-semibold text-[#053b35] transition hover:brightness-105"
           >
-            Бүртгүүлэх
+            {t.nav.register}
           </Link>
         )}
       </div>
@@ -161,7 +161,7 @@ export default function Home() {
               )}
               <span className="text-2xl">{c.emoji}</span>
               <span className="line-clamp-2 max-w-full text-center leading-tight sm:text-[11px] sm:tracking-tight">
-                {c.label}
+                {t.category[c.id]}
               </span>
             </button>
           );
@@ -175,7 +175,7 @@ export default function Home() {
         >
           <span className="text-2xl">{showAll ? "⌃" : "⋯"}</span>
           <span className="text-center sm:text-[11px] sm:tracking-tight">
-            {showAll ? "Хураах" : `Бусад +${CATEGORIES.length - PRIMARY_CATEGORIES.length}`}
+            {showAll ? t.home.less : t.home.more(CATEGORIES.length - PRIMARY_CATEGORIES.length)}
           </span>
         </button>
       </section>
@@ -183,8 +183,8 @@ export default function Home() {
       <div className="mt-6">
         <Tabs
           items={[
-            ["feed", "Шинэ review"],
-            ["places", "Газрууд"],
+            ["feed", t.home.feedTab],
+            ["places", t.home.placesTab],
           ]}
           value={tab}
           onChange={setTab}
@@ -195,7 +195,7 @@ export default function Home() {
         {tab === "feed" && (
           <>
             {feed === null && <Skeleton />}
-            {feed?.length === 0 && <Empty text="Одоогоор review алга. Анхны review-г та үлдээгээрэй!" />}
+            {feed?.length === 0 && <Empty text={t.home.emptyFeed} />}
             {feed?.map((r) => (
               <ReviewItem key={r.id} review={r} />
             ))}
@@ -205,7 +205,7 @@ export default function Home() {
                 onClick={() => loadFeed(next)}
                 className="w-full rounded-2xl py-3 text-sm font-bold text-brand hover:bg-white"
               >
-                Цааш үзэх
+                {t.home.loadMore}
               </button>
             )}
           </>
@@ -216,8 +216,8 @@ export default function Home() {
             <div className="flex justify-end gap-1">
               {(
                 [
-                  ["list", "Жагсаалт"],
-                  ["map", "🗺️ Зураг"],
+                  ["list", t.home.list],
+                  ["map", `🗺️ ${t.home.map}`],
                 ] as ["list" | "map", string][]
               ).map(([id, label]) => (
                 <button
@@ -232,7 +232,7 @@ export default function Home() {
               ))}
             </div>
             {places === null && <Skeleton />}
-            {places?.length === 0 && <Empty text="Энэ ангилалд газар алга байна. Газрын мэдээлэл нэмэгдэж байна." />}
+            {places?.length === 0 && <Empty text={t.home.emptyPlaces} />}
             {view === "map" && places && places.length > 0 && <PlaceMap places={places} me={here} height={380} />}
             {places?.map((p) => (
               <PlaceCard key={p.id} place={p} />
@@ -242,7 +242,7 @@ export default function Home() {
       </section>
 
       <p className="mt-10 text-center text-xs text-zinc-400">
-        Газрын мэдээлэл: ©{" "}
+        {t.home.dataCredit} ©{" "}
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">
           OpenStreetMap contributors
         </a>{" "}

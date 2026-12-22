@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { categoryMeta, formatDistance } from "@/lib/categories";
 import type { PostPlace } from "@/lib/community";
+import { useT } from "@/lib/i18n";
 import { useLocation } from "@/lib/location";
 import type { Place } from "@/lib/types";
 
@@ -13,6 +14,7 @@ const TYPING_PAUSE_MS = 200;
 /** Газар сонгох: бичээгүй үед ойролцоох газрууд, бичихэд нэрээр (кирилл, латин) хайна. */
 export function PlacePicker({ value, onChange }: { value: PostPlace | null; onChange: (p: PostPlace | null) => void }) {
   const { searchAt } = useLocation();
+  const t = useT();
   const { lat, lng } = searchAt;
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<Place[] | null>(null);
@@ -62,7 +64,7 @@ export function PlacePicker({ value, onChange }: { value: PostPlace | null; onCh
           }}
           className="rounded-lg px-3 py-2 text-xs text-zinc-600 hover:text-brand"
         >
-          Солих
+          {t.community.changePlace}
         </button>
       </div>
     );
@@ -72,8 +74,8 @@ export function PlacePicker({ value, onChange }: { value: PostPlace | null; onCh
     <div>
       <input
         type="search"
-        aria-label="Газрын нэр"
-        placeholder="Газрын нэрээр хайх"
+        aria-label={t.community.placeName}
+        placeholder={t.community.searchPlace}
         value={query}
         maxLength={60}
         onChange={(e) => setQuery(e.target.value)}
@@ -82,7 +84,9 @@ export function PlacePicker({ value, onChange }: { value: PostPlace | null; onCh
         }}
         className="w-full rounded-xl border border-zinc-200 bg-zinc-50/60 px-3.5 py-2.5 text-base outline-none focus:border-brand-light focus:ring-4 focus:ring-teal-500/15"
       />
-      {!q && items && items.length > 0 && <p className="mt-2 text-xs font-semibold text-zinc-500">Ойролцоох газрууд</p>}
+      {!q && items && items.length > 0 && (
+        <p className="mt-2 text-xs font-semibold text-zinc-500">{t.community.nearbyPlaces}</p>
+      )}
       <ul data-testid="place-options" className="mt-1 max-h-64 overflow-y-auto overscroll-contain">
         {items?.map((p) => {
           const meta = categoryMeta(p.category);
@@ -97,7 +101,7 @@ export function PlacePicker({ value, onChange }: { value: PostPlace | null; onCh
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{p.name}</span>
                   <span className="block truncate text-xs text-zinc-500">
-                    {[meta.label, formatDistance(p.distanceM), p.address].filter(Boolean).join(" · ")}
+                    {[t.category[p.category], formatDistance(p.distanceM, t), p.address].filter(Boolean).join(" · ")}
                   </span>
                 </span>
               </button>
@@ -107,7 +111,7 @@ export function PlacePicker({ value, onChange }: { value: PostPlace | null; onCh
       </ul>
       {q && items?.length === 0 && (
         <p className="px-2.5 py-2 text-sm text-zinc-500">
-          {failed ? "Хайж чадсангүй. Дахин бичиж үзнэ үү." : "Ийм нэртэй газар олдсонгүй."}
+          {failed ? t.community.searchFailed : t.community.placeNotFound}
         </p>
       )}
     </div>

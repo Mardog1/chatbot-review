@@ -1,4 +1,5 @@
-import { CATEGORY_LABEL, detectCategory, detectSubtype, wants24h, wantsRating } from "../../lexicon/intents.js";
+import type { ChatMessages } from "../../i18n/chat/index.js";
+import { detectCategory, detectSubtype, wants24h, wantsRating } from "../../lexicon/intents.js";
 import { skeleton } from "../../lexicon/normalize.js";
 import type { ChatEvent, Location, SearchPlaces } from "./types.js";
 
@@ -7,6 +8,7 @@ export async function answerByRules(
   text: string,
   location: Location,
   search: SearchPlaces,
+  msg: ChatMessages,
   emit: (e: ChatEvent) => void,
 ): Promise<boolean> {
   const category = detectCategory(text);
@@ -16,6 +18,7 @@ export async function answerByRules(
       category ? (detectSubtype(text, category) ?? undefined) : undefined,
       location,
       search,
+      msg,
       emit,
     );
   if (!category) return false;
@@ -23,31 +26,28 @@ export async function answerByRules(
   const subtype = detectSubtype(text, category) ?? undefined;
   // Зөвхөн "засвар" гэвэл юуг засуулахыг асууна (хамаагүй үйлчилгээ жагсаахгүй).
   if (category === "service" && !subtype && /(^| )zasvar/.test(skeleton(text))) {
-    emit({
-      t: "text",
-      v: 'Юу засуулах вэ? Жишээ нь: "Машин засвар", "Утас засвар", "Компьютер засвар", "Гутал засвар", "Дугуй засвар".',
-    });
+    emit({ t: "text", v: msg.places.repairWhat });
     return true;
   }
   let items = subtype ? await search({ location, category, subtype, sort, limit: 5 }) : [];
   // Дэд төрөл олдохгүй бол ангиллаар хайгаад, яг тохирохыг олоогүйгээ шударгаар хэлнэ.
   const fallback = !!subtype && !items.length;
   if (!items.length) items = await search({ location, category, sort, limit: 5 });
-  const label = CATEGORY_LABEL[category];
+  const label = msg.category[category];
   if (!items.length) {
-    emit({ t: "text", v: `Ойролцоо ${label} олдсонгүй 😕 Газрын мэдээлэл одоогоор нэмэгдэж байна.` });
+    emit({ t: "text", v: msg.places.none(label) });
     return true;
   }
   emit({
     t: "text",
     v: fallback
-      ? `Яг тохирох газар ойролцоо олдсонгүй 😕 Ойрхон ${label}:`
+      ? msg.places.noExact(label)
       : sort === "rating"
-        ? `Танд ойрхон, үнэлгээ сайтай ${label}:`
-        : `Танд хамгийн ойрхон ${label}:`,
+        ? msg.places.topRated(label)
+        : msg.places.nearest(label),
   });
   emit({ t: "places", items });
-  emit({ t: "text", v: "Эдгээрээс аль нэгэнд нь очсон бол review үлдээгээрэй, бусдад их тус болно 🙌" });
+  emit({ t: "text", v: msg.places.askReview });
   emit({ t: "review_ask" });
   return true;
 }
@@ -58,9 +58,10 @@ async function answer24h(
   subtype: { kinds: string[]; names: string[] } | undefined,
   location: Location,
   search: SearchPlaces,
+  msg: ChatMessages,
   emit: (e: ChatEvent) => void,
 ) {
-  const label = category ? CATEGORY_LABEL[category] : "газар";
+  const label = category ? msg.category[category] : msg.anyPlace;
   // "24 цагийн PC": дэд төрөлтэй бол зөвхөн тэр төрлөөс (караоке холилдохгүй).
   const items = await search({
     location,
@@ -72,28 +73,19 @@ async function answer24h(
   });
   emit({ t: "meta", source: "rules", reason: "open24" });
   if (!items.length) {
-    emit({
-      t: "text",
-      v: `Ойролцоо 24 цаг ажилладаг ${label} манай мэдээлэлд алга 😕 Ажиллах цаг бүртгэгдсэн газар цөөн байна. Мэдэх газар байвал review-д бичээрэй.`,
-    });
+    emit({ t: "text", v: msg.places.none24(label) });
     if (category) {
       const near = await search({ location, category, subtype, sort: "distance", limit: 3 });
       if (near.length) {
-        emit({ t: "text", v: `Хамгийн ойрхон ${label} (цагийг нь урьдчилан шалгаарай):` });
+        emit({ t: "text", v: msg.places.nearestCheckHours(label) });
         emit({ t: "places", items: near });
       }
     }
     return true;
   }
-  emit({ t: "text", v: `🌙 Танд ойрхон, 24 цаг ажилладаг ${label}:` });
+  emit({ t: "text", v: msg.places.open24(label) });
   emit({ t: "places", items });
-  emit({
-    t: "text",
-    v: 'Цагийг OpenStreetMap-аас авсан. "Ихэвчлэн 24 цаг" гэсэн нь GS25, CU зэрэг сүлжээ тул зарим салбар өөр цагтай байж болно.',
-  });
+  emit({ t: "text", v: msg.places.open24Source });
   emit({ t: "review_ask" });
   return true;
 }
-
-export const NO_LLM_FALLBACK =
-  'Одоогоор би ойрхон газар, бараа бүтээгдэхүүний асуултад хариулж чадна. Жишээ: "Ойрхон хоолны газар", "Шатахуун хаанаас авах вэ?", "Гоо сайхны бараа санал болго", "Бараанд review үлдээх".';

@@ -18,6 +18,14 @@
 
 ---
 
+### 2026-12-22 — "bowling" гэж латинаар бичихэд боулинг олдохгүй
+
+- Хэн илрүүлсэн / зассан: Claude Code. Орчин: local unit тест (`foreign.test.ts`).
+- Шинж тэмдэг: "bowling", "bowling alley" гэхэд ангилал танигдахгүй.
+- Үндсэн шалтгаан: skeleton нь `w` үсгийг `v` болгодог ч түлхүүр үг "bowling" хэвээр байсан тул хэзээ ч таарахгүй.
+- Засвар: `intents.ts`-д `"bovling"` нэмсэн. Branch `claude/project-thread-gthcja`.
+- Дахин гаргахгүйн тулд: түлхүүр үгийг skeleton хэлбэрээр нэмнэ (`AGENTS.md`); `foreign.test.ts`, `i18n.test.ts` хэл бүрийн ангиллыг шалгана.
+
 ### 2026-12-22 — gym.spec "ATM хаана байна" санамсаргүй унадаг
 
 - Хэн илрүүлсэн / зассан: Claude Code. Орчин: local E2E (PR #4, 2 удаа).

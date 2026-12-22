@@ -5,6 +5,7 @@ import { useState } from "react";
 import { api, errorText } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { PostComment } from "@/lib/community";
+import { useT } from "@/lib/i18n";
 import { PublishOptions } from "./publish-options";
 
 /** Сэтгэгдэл эсвэл хариулт (`parentId`) бичих. Сонголтууд бичиж эхлэхэд гарна. */
@@ -23,6 +24,7 @@ export function CommentForm({
 }) {
   const { me, token, loading } = useAuth();
   const router = useRouter();
+  const t = useT();
   const pathname = usePathname();
   const [body, setBody] = useState("");
   const [anonymous, setAnonymous] = useState(false);
@@ -37,7 +39,7 @@ export function CommentForm({
         onClick={() => router.push(`/login?next=${encodeURIComponent(pathname)}`)}
         className="card w-full p-4 text-left text-sm font-semibold text-brand"
       >
-        Нэвтэрч сэтгэгдэл бичих
+        {t.community.loginToComment}
       </button>
     );
   }
@@ -56,19 +58,19 @@ export function CommentForm({
       setConsent(false);
       onPosted(comment);
     } catch (err) {
-      setError(errorText(err));
+      setError(errorText(err, t));
     } finally {
       setBusy(false);
     }
   }
 
-  const label = parentId ? "Хариулт бичих" : "Сэтгэгдэл бичих";
+  const label = parentId ? t.community.writeReply : t.community.writeComment;
   const writing = body.trim() !== "";
   return (
     <form onSubmit={submit} aria-label={label} className={parentId ? "mt-2 space-y-2" : "card space-y-2 p-4"}>
       <textarea
         aria-label={label}
-        placeholder={parentId ? "Хариулт бичих…" : "Та юу гэж бодож байна?"}
+        placeholder={parentId ? t.community.replyHint : t.community.commentHint}
         value={body}
         onChange={(e) => setBody(e.target.value)}
         maxLength={1000}
@@ -97,7 +99,7 @@ export function CommentForm({
               onClick={onCancel}
               className="rounded-xl px-4 py-2 text-sm font-bold text-zinc-600 hover:bg-zinc-100"
             >
-              Болих
+              {t.common.cancel}
             </button>
           )}
           <button
@@ -105,7 +107,7 @@ export function CommentForm({
             disabled={busy || !writing || (consented === false && !consent)}
             className="rounded-xl bg-ink px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand disabled:opacity-40"
           >
-            {busy ? "Илгээж байна…" : "Илгээх"}
+            {busy ? t.community.sending : t.community.send}
           </button>
         </div>
       )}
