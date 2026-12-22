@@ -114,6 +114,7 @@ prometheus.exporter.redis "cache" {
 }
 
 // Компьютерийн CPU, санах ой, диск (Windows дээр: Docker-ийн виртуал машиных).
+// Docker-ийн виртуал диск 1 TB гэж харагддаг тул бодит дискийг энэ файлын mount-оор (/etc/alloy/config.alloy) хэмжинэ.
 prometheus.exporter.unix "host" {
   set_collectors = ["cpu", "meminfo", "filesystem", "loadavg", "uname"]
 }

@@ -1072,7 +1072,7 @@
         },
         {
           "refId": "C",
-          "expr": "1 - min(node_filesystem_avail_bytes{mountpoint=\"/etc/hosts\"} / node_filesystem_size_bytes{mountpoint=\"/etc/hosts\"})",
+          "expr": "1 - min(node_filesystem_avail_bytes{mountpoint=~\"/etc/hosts|/etc/alloy/config.alloy\"} / node_filesystem_size_bytes{mountpoint=~\"/etc/hosts|/etc/alloy/config.alloy\"})",
           "legendFormat": "диск",
           "datasource": {
             "type": "prometheus",
@@ -1102,7 +1102,7 @@
           "sort": "desc"
         }
       },
-      "description": "Windows дээр: Docker-ийн виртуал машиных"
+      "description": "Windows дээр CPU, санах ой нь Docker-ийн виртуал машиных. Диск: Docker-ийн болон төслийн хавтас байгаа дискнээс илүү дүүрсэн нь"
     },
     {
       "id": 23,

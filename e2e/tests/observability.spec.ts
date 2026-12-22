@@ -109,6 +109,8 @@ test.describe("monitoring stack", () => {
       "pg_up == 1",
       "redis_up == 1",
       'node_filesystem_avail_bytes{mountpoint="/etc/hosts"}',
+      // Төслийн хавтасны диск: Windows дээр Docker-ийнх биш, бодит C:/F: диск.
+      'node_filesystem_avail_bytes{mountpoint="/etc/alloy/config.alloy"}',
     ]) {
       const path = `/api/datasources/proxy/uid/prometheus/api/v1/query?query=${encodeURIComponent(query)}`;
       await expect

@@ -109,9 +109,9 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": 60000,
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 0,
             "stacking": {
               "mode": "normal"
             }
