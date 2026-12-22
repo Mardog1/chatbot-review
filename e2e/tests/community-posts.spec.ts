@@ -174,3 +174,45 @@ test("community: газрын хуудаснаас 'Ярилцах' → газа
   await expect(page.getByRole("heading", { name })).toBeVisible();
   await expect(page.getByTestId("back-link")).toHaveText("Community");
 });
+
+test("community: нэвтрэлт удаан сэргээгдэхэд санал, хариулах товч нэвтэрсэн хүнийг login руу шилжүүлэхгүй", async ({
+  page,
+}) => {
+  const placeId = await seedPlace(page.request, {
+    name: `E2E Удаан ${Date.now()}`,
+    category: "cafe",
+    ...randomUbPoint(),
+  });
+  const { token } = await signUp(page.request, "Удаан");
+  const post = await newPost(page.request, token, { placeId, good: "Тухтай" });
+  const auth = { headers: bearer(token) };
+  await page.request.post(`/api/posts/${post.id}/comments`, { ...auth, data: { body: "Тийм ээ" } });
+  await page.request.post("/api/reviews", {
+    ...auth,
+    data: { placeId, rating: 5, body: "Удаан review", consent: true },
+  });
+  await page.route("**/api/auth/refresh", async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  // Товч гарч ирмэгц дарна: нэвтрэлт тодорхой болоогүй байхад нэвтрээгүй гэж үзэж болохгүй.
+  await page.goto(`/community?place=${placeId}`);
+  await page.getByRole("button", { name: "Дэмжих", exact: true }).click();
+  await expect(page.getByTestId("post").getByTestId("score")).toHaveText("1");
+
+  await page.goto(`/community/${post.id}`);
+  await page.getByTestId("comment").getByRole("button", { name: "Дэмжих", exact: true }).click();
+  await expect(page.getByTestId("comment").getByTestId("score")).toHaveText("1");
+  await page.reload();
+  await page.getByRole("button", { name: "Хариулах" }).click();
+  await expect(page.getByRole("textbox", { name: "Хариулт бичих" })).toBeVisible();
+
+  await page.goto("/");
+  const review = page.getByTestId("review").filter({ hasText: `E2E Удаан` }).first();
+  await review.getByRole("button", { name: "Upvote" }).click();
+  await expect(review.getByTestId("score")).toHaveText("1");
+
+  await page.goto(`/places/${placeId}`);
+  await page.getByTestId("save-place").click();
+  await expect(page.getByTestId("save-place")).toHaveAttribute("aria-pressed", "true");
+});

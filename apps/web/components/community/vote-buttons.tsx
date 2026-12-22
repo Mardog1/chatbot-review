@@ -19,7 +19,7 @@ export function VoteButtons({
   score: number;
   myVote: Vote;
 }) {
-  const { me, token } = useAuth();
+  const { me, token, loading } = useAuth();
   const router = useRouter();
   const t = useT();
   const pathname = usePathname();
@@ -55,6 +55,7 @@ export function VoteButtons({
         type="button"
         aria-label={label}
         aria-pressed={active}
+        disabled={loading}
         onClick={() => vote(direction)}
         className={`grid size-9 place-items-center rounded-full transition ${active ? activeCls : "text-zinc-500 hover:bg-zinc-100 hover:text-ink"}`}
       >
