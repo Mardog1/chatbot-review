@@ -19,3 +19,8 @@ export function distanceM(a: Point, b: Point): number {
     Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
   return 6371000 * 2 * Math.asin(Math.sqrt(h));
 }
+
+/** Chat-аас газар нээсний дараа ийм хугацаа өнгөрвөл "Нээлттэй байсан уу?" гэж асууна (decision 0028, 3-р давхарга). */
+export const VISIT_ASK_AFTER_MS = 2 * 60 * 60 * 1000;
+/** Үүнээс хуучин бол асуухгүй (хэрэглэгч санахгүй). */
+export const VISIT_ASK_MAX_MS = 7 * 24 * 60 * 60 * 1000;

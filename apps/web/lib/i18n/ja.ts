@@ -328,6 +328,13 @@ export const ja: Messages = {
     },
   },
 
+  visitAsk: {
+    question: (name: string) => `${name}に行きましたか？営業していましたか？`,
+    open: "✅ 営業していた",
+    closed: "🚫 閉まっていた",
+    skip: "行っていない",
+    thanks: "ありがとうございます！ほかの人の役に立ちます 🙌",
+  },
   chat: {
     botName: "Oirhonボット",
     headerSub: "レビューをもとに近くの場所や商品をご紹介します",

@@ -7,6 +7,7 @@ import { ChatHeader } from "@/components/chat/header";
 import { BotMessage, type MessageActions, UserMessage } from "@/components/chat/message";
 import { NewChatDialog } from "@/components/chat/new-chat-dialog";
 import { StartScreen } from "@/components/chat/start-screen";
+import { VisitAsk } from "@/components/chat/visit-ask";
 import { ChatHistoryDrawer, ChatSidebar } from "@/components/chat-history";
 import { LocationChip } from "@/components/location-chip";
 import { ReviewSheet } from "@/components/review-sheet";
@@ -168,6 +169,7 @@ export default function ChatPage() {
           <div className="pt-3">
             <LocationChip />
           </div>
+          <VisitAsk token={token} onDone={setToast} />
           {!started && <StartScreen name={me.displayName.split(" ")[0]!} cards={cards} onAsk={ask} />}
           <div className={`space-y-3 ${msgs.length ? "pb-3" : ""} ${started ? "mt-4 flex-1" : ""}`} aria-live="polite">
             {msgs.map((m) =>

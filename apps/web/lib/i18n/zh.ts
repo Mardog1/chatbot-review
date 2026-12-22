@@ -320,6 +320,13 @@ export const zh: Messages = {
     },
   },
 
+  visitAsk: {
+    question: (name: string) => `你去了${name}吗？当时在营业吗？`,
+    open: "✅ 在营业",
+    closed: "🚫 已关门",
+    skip: "没去",
+    thanks: "谢谢！你的回答能帮助其他人找到真正营业的地方 🙌",
+  },
   chat: {
     botName: "Oirhon机器人",
     headerSub: "根据点评推荐附近的地点和商品",

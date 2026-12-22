@@ -2,6 +2,7 @@ import Link from "next/link";
 import { accentStyle, categoryMeta, formatDistance } from "@/lib/categories";
 import { useT } from "@/lib/i18n";
 import type { Place } from "@/lib/types";
+import { rememberVisit } from "@/lib/visit-ask";
 import { PinIcon, StarIcon } from "./icons";
 import { RatingBadge } from "./stars";
 
@@ -30,7 +31,11 @@ export function PlaceCard({
       >
         {meta.emoji}
       </span>
-      <Link href={`/places/${place.id}${from ? `?from=${from}` : ""}`} className="min-w-0 flex-1">
+      <Link
+        href={`/places/${place.id}${from ? `?from=${from}` : ""}`}
+        onClick={() => from === "chat" && rememberVisit(place)}
+        className="min-w-0 flex-1"
+      >
         <p className="line-clamp-2 font-bold leading-snug">{place.name}</p>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
           <RatingBadge rating={place.rating} />
@@ -60,6 +65,7 @@ export function PlaceCard({
         <a
           data-testid="call-place"
           href={`tel:${place.phone.replace(/\s/g, "")}`}
+          onClick={() => from === "chat" && rememberVisit(place)}
           aria-label={`${t.place.unverifiedTitle}: ${place.phone}`}
           className="flex shrink-0 items-center rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-bold text-brand transition hover:bg-teal-50"
         >

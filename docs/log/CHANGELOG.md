@@ -34,6 +34,15 @@
 - Шалгасан: format, lint, typecheck, unit (`foursquare.test.ts`), E2E `foursquare.spec.ts` (CI). Overture-ийн 4,688 газартай түр санд: туршилтын өмнө, дараа сан ижил; apply → 614 нэгтгэсэн, 1,757 шинэ бүгд `unverified`; давтахад шинэ 0. Үндсэн санд ОРУУЛААГҮЙ.
 - Rollback хийх арга: import хийгээгүй бол PR-ийг revert. Import хийсэн бол эхлээд өмнөх DB нөөцийг сэргээнэ (decision 0029).
 
+### 2026-12-22 — Очсоны дараа "Нээлттэй байсан уу?", нээлтийн өмнө шалгах жагсаалт (decision 0028, 3-4)
+
+- Хэн: Claude Code
+- Commit / PR: branch `claude/project-thread-qf8jgi` → `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: web `lib/visit-ask.ts`, `components/chat/visit-ask.tsx` (chat-аас нээсэн газрыг browser-т тэмдэглээд 2 цагийн дараа асууна, хариу нь `POST /places/:id/report`), `lib/limits.ts` хугацаа, 5 хэлний `visitAsk` текст; api `scripts/export-check-list.ts` (chat-д хамгийн олон гарах баталгаагүй 300 газрын CSV). E2E `place-status.spec.ts`.
+- Яагаад: эзэмшигч хаагдсан газар санал болгох эрсдэлийг нээлтийн өмнө арилгахыг хүссэн; хэрэглэгчийн хариу баталгаатай дохиог нэмэгдүүлж, гар шалгалт хамгийн их харагдах газраас эхэлнэ.
+- Шалгасан: format, lint, typecheck, unit, E2E 144 passed; script-ийг E2E сан дээр ажиллуулсан.
+- Rollback хийх арга: PR-ийг revert (санд өөрчлөлтгүй).
+
 ### 2026-12-22 — Брэндийн import: нэг газарт нэг салбар, ойр нь түрүүлнэ
 
 - Хэн: Claude Code
