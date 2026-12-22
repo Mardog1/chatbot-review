@@ -24,7 +24,7 @@ async function main() {
   for (const [k, n] of Object.entries(res.counts).sort((a, b) => b[1] - a[1])) console.log(`  ${k}\t${n}`);
   console.log("Баталгаатай дохио (decision 0028):");
   for (const [k, n] of Object.entries(res.verified).sort((a, b) => b[1] - a[1])) console.log(`  ${k}\t${n}`);
-  console.log(`Өөрчлөгдөх: ${res.changes.length}${apply ? " (хадгалсан)" : " (STATUS=apply-аар хадгална)"}`);
+  console.log(`Төлөв өөрчлөгдөх: ${res.changes.length}${apply ? " (хадгалсан)" : " (STATUS=apply-аар хадгална)"}`);
   const byReason = new Map<string, string[]>();
   for (const c of res.changes) {
     const key = `${c.from} → ${c.to} (${c.reason})`;
@@ -34,6 +34,18 @@ async function main() {
   }
   for (const [k, names] of byReason) {
     console.log(`${k}: ${names.length}`);
+    for (const n of names.slice(0, sample)) console.log(`    ${n}`);
+  }
+  // Баталгаатай дохио (decision 0028): apply үед verified_at-ийг бичнэ, status өөрчлөгдөхгүй байсан ч.
+  const save = apply ? " (хадгалсан)" : " (STATUS=apply-аар хадгална)";
+  console.log(`Баталгаатай дохио өөрчлөгдөх: ${res.verifiedChanges.length}${save}`);
+  const byVerified = new Map<string, string[]>();
+  for (const c of res.verifiedChanges) {
+    const key = c.reason ?? "none (баталгаа алдсан)";
+    byVerified.set(key, [...(byVerified.get(key) ?? []), c.name]);
+  }
+  for (const [k, names] of byVerified) {
+    console.log(`→ ${k}: ${names.length}`);
     for (const n of names.slice(0, sample)) console.log(`    ${n}`);
   }
   await db.end();

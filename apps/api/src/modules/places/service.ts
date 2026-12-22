@@ -373,6 +373,17 @@ export function createPlacesService(db: Db) {
      * cleanup: өмнө нь тусдаа газар болж орсон бичлэг одоо өөр эх сурвалжийн газартай таарвал ("Urgoo 2" / "Өргөө II")
      * давхар газрыг устгаж нэгтгэнэ (canRemove: review-гүй эсэх). "preview"-г import script transaction дотор ажиллуулж буцаана.
      */
+    /** mergeExternal юу хийхийг санд бичихгүйгээр урьдчилан хэлнэ (import-ийн DRY_RUN). */
+    async previewMerge(p: PlaceInput): Promise<{ kind: "known" | "match" | "new"; id: string | null }> {
+      const prev = await db.query<{ place_id: string }>(
+        "SELECT place_id FROM places.place_sources WHERE source = $1 AND source_id = $2",
+        [p.source, p.sourceId],
+      );
+      if (prev.rows[0]) return { kind: "known", id: prev.rows[0].place_id };
+      const target = await findTarget(p);
+      return target ? { kind: "match", id: target } : { kind: "new", id: null };
+    },
+
     async mergeExternal(
       p: PlaceInput,
       opts: { cleanup?: "off" | "preview" | "apply"; canRemove?: (placeId: string) => Promise<boolean> } = {},
