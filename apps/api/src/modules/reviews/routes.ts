@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { hasProfanity } from "../../lexicon/profanity.js";
+import type { LimitWrites } from "../../write-limit.js";
 import type { CatalogService } from "../catalog/service.js";
 import type { PlacesService } from "../places/service.js";
 import type { OnInterest } from "../users/types.js";
@@ -23,9 +24,15 @@ const VoteBody = z.object({ on: z.boolean() });
 
 export async function reviewsRoutes(
   app: FastifyInstance,
-  opts: { reviews: ReviewsService; places: PlacesService; catalog: CatalogService; onInterest: OnInterest },
+  opts: {
+    reviews: ReviewsService;
+    places: PlacesService;
+    catalog: CatalogService;
+    onInterest: OnInterest;
+    limitWrites: LimitWrites;
+  },
 ) {
-  app.post("/reviews", { preHandler: app.requireAuth }, async (req, reply) => {
+  app.post("/reviews", { preHandler: [app.requireAuth, opts.limitWrites] }, async (req, reply) => {
     const b = CreateBody.parse(req.body);
     if (hasProfanity(b.body)) return reply.code(400).send({ error: "profanity" });
     if (!b.placeId === !b.productId) return reply.code(400).send({ error: "validation" });
@@ -33,7 +40,7 @@ export async function reviewsRoutes(
     if (b.placeId && !place) return reply.code(404).send({ error: "place_not_found" });
     const product = b.productId ? await opts.catalog.get(b.productId) : null;
     if (b.productId && !product) return reply.code(404).send({ error: "product_not_found" });
-    const review = await opts.reviews.upsert({
+    const { review, created } = await opts.reviews.upsert({
       accountId: req.accountId!,
       placeId: (b.placeId ?? b.productId)!,
       targetType: b.productId ? "product" : "place",
@@ -43,7 +50,7 @@ export async function reviewsRoutes(
     });
     const topic = place ? place.category : product ? `product:${product.category}` : null;
     if (topic) opts.onInterest(req.accountId!, [topic], "review");
-    return reply.code(201).send(review);
+    return reply.code(created ? 201 : 200).send(review);
   });
 
   // Review-д газар/барааны товч мэдээлэл нэмнэ.
@@ -94,7 +101,7 @@ export async function reviewsRoutes(
     return toPage(reviews);
   });
 
-  app.post("/reviews/:id/vote", { preHandler: app.requireAuth }, async (req) => {
+  app.post("/reviews/:id/vote", { preHandler: [app.requireAuth, opts.limitWrites] }, async (req) => {
     const { id } = Id.parse(req.params);
     const { on } = VoteBody.parse(req.body);
     return opts.reviews.vote(id, req.accountId!, on);

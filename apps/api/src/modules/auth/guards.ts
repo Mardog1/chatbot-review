@@ -18,8 +18,9 @@ declare module "fastify" {
 export function registerAuthGuards(app: FastifyInstance, keys: KeySet, issuer: string) {
   const identify = async (req: FastifyRequest): Promise<string | undefined> => {
     const header = req.headers.authorization;
-    if (!header?.startsWith("Bearer ")) return undefined;
-    return verifyAccessToken(keys, issuer, header.slice("Bearer ".length)).catch(() => undefined);
+    // Схемийн нэр том, жижиг үсэг ялгахгүй (RFC 9110 11.1).
+    const token = header?.match(/^bearer +(\S+)$/i)?.[1];
+    return token ? verifyAccessToken(keys, issuer, token).catch(() => undefined) : undefined;
   };
   app.decorate("requireAuth", async (req: FastifyRequest) => {
     req.accountId = await identify(req);
