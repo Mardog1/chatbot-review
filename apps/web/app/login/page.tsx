@@ -54,7 +54,7 @@ function Login() {
         </Link>
       </p>
       <Link href="/" className="mt-3 block text-center text-sm text-zinc-400 hover:text-brand">
-        Нэвтрэхгүйгээр community үзэх →
+        Нэвтрэхгүйгээр үзэх →
       </Link>
     </Card>
   );

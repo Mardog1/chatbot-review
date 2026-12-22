@@ -1,9 +1,11 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { UB_CENTER } from "../../geo.js";
 import type { ReviewsService } from "../reviews/service.js";
 import type { OnInterest } from "../users/types.js";
 import type { AreasService } from "./areas.js";
 import { branchToInput } from "./branches.js";
+import type { NameSearch } from "./name-search.js";
 import { CATEGORIES, type PlacesService } from "./service.js";
 import type { PlaceStatusService } from "./status-service.js";
 
@@ -22,6 +24,12 @@ const DevArea = z.object({
   lng: z.number(),
   label: z.string().max(200).optional(),
 });
+const SearchQuery = z.object({
+  q: z.string().trim().min(1).max(60),
+  lat: z.coerce.number().min(-90).max(90).default(UB_CENTER.lat),
+  lng: z.coerce.number().min(-180).max(180).default(UB_CENTER.lng),
+});
+const SEARCH_LIMIT = 8;
 const Id = z.object({ id: z.uuid() });
 
 const DevPlace = z.object({
@@ -42,6 +50,7 @@ export async function placesRoutes(
   app: FastifyInstance,
   opts: {
     places: PlacesService;
+    placeNames: NameSearch;
     placeStatus: PlaceStatusService;
     areas: AreasService;
     reviews: ReviewsService;
@@ -68,6 +77,19 @@ export async function placesRoutes(
       .object({ lat: z.coerce.number().min(-90).max(90), lng: z.coerce.number().min(-180).max(180) })
       .parse(req.query);
     return { area: await opts.areas.nearest(q) };
+  });
+
+  // Нэрээр хайх (кирилл, латин аль ч бичлэгээр): Community-д газар сонгоход.
+  app.get("/places/search", async (req) => {
+    const { q, lat, lng } = SearchQuery.parse(req.query);
+    const hits = await opts.placeNames.search(q, { lat, lng }, SEARCH_LIMIT);
+    const byId = await opts.places.getMany(hits.map((h) => h.id));
+    return {
+      items: hits.flatMap((h) => {
+        const p = byId.get(h.id);
+        return p ? [{ ...p, distanceM: h.distanceM }] : [];
+      }),
+    };
   });
 
   app.get("/places/:id", { preHandler: app.optionalAuth }, async (req, reply) => {
@@ -119,6 +141,7 @@ export async function placesRoutes(
       const p = DevPlace.parse(req.body);
       const id = await opts.places.upsert({ ...p, source: "test", attribution: "E2E test" });
       opts.areas.invalidate();
+      opts.placeNames.invalidate();
       return reply.code(201).send({ id });
     });
     // Overture import-ийн нэгтгэх логикийг E2E-д шалгах (интернэтгүй): нэг бичлэгийг mergeExternal-аар оруулна.
@@ -131,6 +154,7 @@ export async function placesRoutes(
       }).parse(req.body);
       const res = await opts.places.mergeExternal({ ...p, attribution: "E2E test" });
       opts.areas.invalidate();
+      opts.placeNames.invalidate();
       return reply.code(201).send(res);
     });
     // Цэвэрлэх pipeline (decision 0018): брэндийн CSV мөрийг import-тэй ижил дүрмээр оруулна (source = brand:test-<домэйн>).
@@ -140,6 +164,7 @@ export async function placesRoutes(
       if (typeof input === "string") return reply.code(422).send({ skipped: input });
       const res = await opts.places.mergeExternal(input);
       opts.areas.invalidate();
+      opts.placeNames.invalidate();
       return reply.code(201).send(res);
     });
     app.get("/dev/merge-candidates", async (req) => {
@@ -168,11 +193,13 @@ export async function placesRoutes(
       const removed = await opts.places.removeTestPlaces();
       const removedAreas = await opts.areas.removeTest();
       opts.areas.invalidate();
+      opts.placeNames.invalidate();
       return { removed, removedAreas };
     });
     // Status-ийг дахин тооцно (import-ийн дараах `check-status` скрипттэй ижил), зөвхөн өгсөн газруудад.
     app.post("/dev/places-status/refresh", async (req) => {
       const { ids } = z.object({ ids: z.array(z.uuid()).min(1).max(50) }).parse(req.body);
+      opts.placeNames.invalidate();
       return opts.placeStatus.refresh({ ids, apply: true });
     });
     app.post("/dev/areas", async (req, reply) => {

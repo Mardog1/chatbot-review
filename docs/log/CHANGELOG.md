@@ -16,6 +16,17 @@
 
 ---
 
+### 2026-12-22 — Reddit шиг Community хэсэг; хуучин Community → Home
+
+- Хэн: Claude Code. Branch `claude/project-thread-h8mz9n` (`claude/project-thread-bxpsiv`, 6a6876f дээрээс, PR #5). Шийдвэр `docs/decisions/0022-community-posts.md`.
+- Яагаад: эзэмшигч (2026-12-22): нүүр хуудсыг "Home" гэж нэрлэх, газрыг магтах, шүүмжлэх, юу нь болж, юу нь болохгүй байсныг харуулах, амархан орж бичдэг Reddit шиг тусдаа хэсэг.
+- API: migration `015_community.sql` (schema `community`; 013, 014 нь PR #4-ийнх), модуль `modules/community` (`GET/POST /posts`, `GET/DELETE /posts/:id`, `POST /posts/:id/vote`, `POST /posts/:id/comments`, `DELETE /comments/:id`, `POST /comments/:id/vote`, `GET /me/community`). Газрыг нэрээр хайх `GET /places/search` (`places/name-search.ts`, кирилл/латин).
+- Web: `/community`, `/community/[id]`, `components/community/*`, `lib/community.ts`; цэс Home, Chat, Community, Профайл; газрын хуудсанд "Ярилцах".
+- `/community/feed` API нь Home-ийн review урсгал хэвээр (нэрийг солиогүй).
+- Шалгасан: lint, typecheck, unit 8/8. E2E 96/96 (docker-гүй, api/web-ийг шууд ажиллуулсан). Эзэмшигчийн PC дээр ажиллуулаагүй.
+- Rollback хийх арга: PR-ийн merge commit-ийг `git revert -m 1`; `DROP SCHEMA community CASCADE` ба `schema_migrations`-аас `015_community.sql`-ийг хасна (бичсэн пост, сэтгэгдэл устна, эхлээд backup).
+- PR #4, #5 нэгдсэн `claude/project-thread-huwo5p`-тэй нийлүүлсэн: migration 014 → 015, шийдвэр 0021 → 0022 (дугаар давхцсан). Газрын нэрийн хайлт хаагдсан газрыг гаргахгүй. Нэгтгэсний дараа unit 15/15, E2E 100/100.
+
 ### 2026-12-22 — Хаагдсан газрыг илрүүлж нуух (decision 0021) + PR #5-тай нэгтгэсэн
 
 - Хэн: Claude Code. Branch `claude/project-thread-qf8jgi` (PR #4). Base `416f135`, дараа нь PR #5 (`claude/project-thread-bxpsiv`)-ийг 0020-ийн аргаар нэгтгэсэн.

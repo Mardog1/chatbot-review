@@ -42,7 +42,7 @@ export default function ProductPage() {
         data-testid="back-link"
         className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-zinc-500 hover:text-brand"
       >
-        <BackIcon width={16} height={16} /> {fromChat ? "Chat руу буцах" : "Community"}
+        <BackIcon width={16} height={16} /> {fromChat ? "Chat руу буцах" : "Home"}
       </Link>
       {missing && <p className="card mt-4 p-6 text-center text-zinc-500">Бараа олдсонгүй.</p>}
       {data && meta && (

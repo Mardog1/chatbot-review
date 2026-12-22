@@ -20,7 +20,10 @@ import { createChatLimits } from "./modules/chat/limits.js";
 import { chatRoutes } from "./modules/chat/routes.js";
 import { createPlaceSearch, createProductSearch } from "./modules/chat/search.js";
 import { createTriage, fakeTriage } from "./modules/chat/triage.js";
+import { communityRoutes } from "./modules/community/routes.js";
+import { createCommunityService } from "./modules/community/service.js";
 import { createAreasService } from "./modules/places/areas.js";
+import { createNameSearch } from "./modules/places/name-search.js";
 import { placesRoutes } from "./modules/places/routes.js";
 import { createPlacesService } from "./modules/places/service.js";
 import { createPlaceStatusService } from "./modules/places/status-service.js";
@@ -70,11 +73,12 @@ export async function buildApp(config: Config) {
   const users = createUsersService(db);
   const interests = createInterestsService(db);
   const places = createPlacesService(db);
+  const placeNames = createNameSearch(db);
   const areas = createAreasService(db);
   const catalog = createCatalogService(db);
-  const reviews = createReviewsService(db, {
-    displayName: async (id) => (await users.getMe(id))?.displayName ?? null,
-  });
+  const displayName = async (id: string) => (await users.getMe(id))?.displayName ?? null;
+  const reviews = createReviewsService(db, { displayName });
+  const community = createCommunityService(db, { displayName });
   const placeStatus = createPlaceStatusService(db, { lastReviewAt: reviews.lastReviewAt });
   const auth = createAuthService({
     db,
@@ -113,9 +117,18 @@ export async function buildApp(config: Config) {
     authRateLimitPerMin: config.RATE_LIMIT_AUTH_PER_MIN,
   });
   await app.register(usersRoutes, { users, interests });
-  await app.register(placesRoutes, { places, placeStatus, areas, reviews, devSeed: config.E2E_SEED, onInterest });
+  await app.register(placesRoutes, {
+    places,
+    placeNames,
+    placeStatus,
+    areas,
+    reviews,
+    devSeed: config.E2E_SEED,
+    onInterest,
+  });
   await app.register(catalogRoutes, { catalog, reviews });
   await app.register(reviewsRoutes, { reviews, places, catalog, onInterest });
+  await app.register(communityRoutes, { community, places });
   await app.register(chatRoutes, {
     search: createPlaceSearch(places, reviews),
     resolveArea: (spans) => areas.resolve(spans),

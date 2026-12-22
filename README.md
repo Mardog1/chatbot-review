@@ -113,10 +113,10 @@ cd chatbot-review
 docker compose up --build -d --wait
 ```
 
-| Хаяг                  | Юу вэ                                               |
-| --------------------- | --------------------------------------------------- |
-| http://localhost:8080 | Апп: community (нэвтрэхгүйгээр), chat, бүртгэл      |
-| http://localhost:8025 | Mailpit: local дээр илгээсэн OTP захидлууд энд ирнэ |
+| Хаяг                  | Юу вэ                                                |
+| --------------------- | ---------------------------------------------------- |
+| http://localhost:8080 | Апп: Home, Community (нэвтрэхгүйгээр), chat, бүртгэл |
+| http://localhost:8025 | Mailpit: local дээр илгээсэн OTP захидлууд энд ирнэ  |
 
 Зогсоох: `docker compose down` (өгөгдлийг устгах бол `docker compose down -v`).
 
@@ -235,7 +235,7 @@ Claude API дуудахгүй. Зогсоох: `docker compose -f docker-compose
 
 ```
 apps/api     Fastify + TypeScript: auth, users, places, reviews, chat модуль; lexicon (хараал, intent)
-apps/web     Next.js: community, chat, газрын хуудас, профайл, бүртгэл; Tailwind
+apps/web     Next.js: home, community, chat, газрын хуудас, профайл, бүртгэл; Tailwind
 e2e          Playwright E2E test (утасны дэлгэцээр)
 docker-compose.yml   Traefik gateway, PostgreSQL, Redis, Mailpit
 ```

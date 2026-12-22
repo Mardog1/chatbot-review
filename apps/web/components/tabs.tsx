@@ -1,4 +1,4 @@
-/** Хуудасны дээд tab-ууд (Community, Профайл). */
+/** Хуудасны дээд tab-ууд (Home, Community, Профайл). */
 export function Tabs<T extends string>({
   items,
   value,
