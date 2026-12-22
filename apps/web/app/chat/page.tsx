@@ -12,24 +12,32 @@ import { LocationChip } from "@/components/location-chip";
 import { ReviewSheet } from "@/components/review-sheet";
 import { Shell } from "@/components/shell";
 import { useAuth } from "@/lib/auth";
-import type { ProductCategory } from "@/lib/categories";
+import type { Category, ProductCategory } from "@/lib/categories";
 import { useStartCards } from "@/lib/chat/start-cards";
-import { type Msg, NO, YES } from "@/lib/chat/types";
+import { isYesNo, type Msg } from "@/lib/chat/types";
 import { useChatStore } from "@/lib/chat/use-chat-store";
 import { useLocationPrompts } from "@/lib/chat/use-location-prompts";
 import { useSend } from "@/lib/chat/use-send";
-import { chatTitle } from "@/lib/chat-archive";
+import { chatTitle, displayTitle } from "@/lib/chat-archive";
+import { useT } from "@/lib/i18n";
 import { useLocation } from "@/lib/location";
 import { completeChips, followUpChips } from "@/lib/suggest";
 import type { Place, Product } from "@/lib/types";
 
 const TOAST_MS = 3500;
-const REVIEW_THANKS = "Review нийтлэгдлээ. Баярлалаа! 🙌";
 
 /** Дараагийн алхмын санал гаргахад: байршлын хариу ("Тийм", "📍 ...") биш, сүүлийн жинхэнэ асуулт. */
 const lastQuestion = (msgs: Msg[]) =>
-  [...msgs].reverse().find((m) => m.role === "user" && !m.text.startsWith("📍") && m.text !== YES && m.text !== NO)
-    ?.text ?? null;
+  [...msgs].reverse().find((m) => m.role === "user" && !m.text.startsWith("📍") && !isYesNo(m.text))?.text ?? null;
+
+/** Сүүлийн хариунд харуулсан карт: газрын ангилал эсвэл "product". */
+function lastShown(msgs: Msg[]): Category | "product" | null {
+  for (const part of msgs[msgs.length - 1]?.parts ?? []) {
+    if (part.kind === "products" || part.kind === "product_review") return "product";
+    if (part.kind === "places" && part.items[0]) return part.items[0].category;
+  }
+  return null;
+}
 
 function scrollToBottom() {
   const el = document.scrollingElement;
@@ -59,6 +67,7 @@ function useAwayFromBottom(): boolean {
 export default function ChatPage() {
   const { me, token, loading } = useAuth();
   const router = useRouter();
+  const t = useT();
   const { setFromChat } = useLocation();
   const storeKey = me ? `chat:${me.id}` : null;
   const chat = useChatStore(storeKey);
@@ -82,8 +91,8 @@ export default function ChatPage() {
   const tick = useRotation(focused || input !== "");
   const awayFromBottom = useAwayFromBottom();
   // Бичиж байвал таарах санал, ярилцаж эхэлсэн бол дараагийн алхам; эхний дэлгэцэд картууд байгаа тул хоосон.
-  const followUps = started ? followUpChips(lastQuestion(msgs), tick) : [];
-  const chips = input.trim() ? completeChips(input) : followUps;
+  const followUps = started ? followUpChips(lastQuestion(msgs), lastShown(msgs), tick, t) : [];
+  const chips = input.trim() ? completeChips(input, t) : followUps;
 
   useEffect(() => {
     if (!loading && !me) router.replace("/login?next=/chat");
@@ -105,7 +114,7 @@ export default function ChatPage() {
   if (loading || !me) {
     return (
       <Shell>
-        <p className="mt-20 text-center text-zinc-400">Ачаалж байна…</p>
+        <p className="mt-20 text-center text-zinc-400">{t.common.loading}</p>
       </Shell>
     );
   }
@@ -144,7 +153,7 @@ export default function ChatPage() {
   return (
     <Shell sidebar={<ChatSidebar {...history} />}>
       <ChatHeader
-        title={started ? chatTitle(msgs) : "Ойрхон бот"}
+        title={started ? displayTitle(chatTitle(msgs), t) : t.chat.botName}
         archivedCount={archive.length}
         busy={busy}
         canStartNew={history.canNew}
@@ -174,7 +183,7 @@ export default function ChatPage() {
               <button
                 type="button"
                 data-testid="scroll-bottom"
-                aria-label="Хамгийн доош очих"
+                aria-label={t.chat.scrollBottom}
                 onClick={scrollToBottom}
                 className="app-card animate-pop absolute -top-14 right-1 grid size-11 place-items-center rounded-full text-xl text-brand shadow-lg transition hover:scale-105"
               >
@@ -199,11 +208,11 @@ export default function ChatPage() {
           product={productReview.product}
           newProduct={productReview.product ? undefined : { category: productReview.category }}
           onClose={() => setProductReview(null)}
-          onDone={() => setToast(REVIEW_THANKS)}
+          onDone={() => setToast(t.review.toast)}
         />
       )}
       {placeReview && (
-        <ReviewSheet place={placeReview} onClose={() => setPlaceReview(null)} onDone={() => setToast(REVIEW_THANKS)} />
+        <ReviewSheet place={placeReview} onClose={() => setPlaceReview(null)} onDone={() => setToast(t.review.toast)} />
       )}
       {toast && (
         <div

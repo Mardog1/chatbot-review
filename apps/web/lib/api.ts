@@ -1,3 +1,5 @@
+import type { Messages } from "./i18n/mn";
+
 // Бүх хүсэлт gateway-ээр (/api) дамжина, тиймээс CORS хэрэггүй.
 export class ApiError extends Error {
   constructor(
@@ -19,30 +21,10 @@ export async function api<T>(path: string, init: RequestInit & { token?: string 
   return data as T;
 }
 
-const messages: Record<string, string> = {
-  email_taken: "Энэ email бүртгэлтэй байна. Нэвтэрнэ үү.",
-  invalid_credentials: "Email эсвэл нууц үг буруу байна.",
-  email_not_verified: "Email баталгаажаагүй байна. Илгээсэн кодоо оруулна уу.",
-  invalid_code: "Код буруу байна.",
-  code_expired: "Кодын хугацаа дууссан. Шинэ код авна уу.",
-  too_many_attempts: "Хэт олон удаа оролдлоо. Шинэ код авна уу.",
-  otp_cooldown: "Түр хүлээгээд дахин оролдоно уу.",
-  validation: "Оруулсан мэдээллээ шалгана уу.",
-  profanity: "Хараалын үг ашиглахгүй байхыг хүсье.",
-  community_rate_limited: "Богино хугацаанд олон зүйл бичлээ. Түр хүлээгээд дахин оролдоно уу.",
-  consent_required: "Нийтлэхийн өмнө зөвшөөрлөө тэмдэглэнэ үү.",
-  comment_not_found: "Хариулах гэсэн сэтгэгдэл устсан байна.",
-  place_not_found: "Газар олдсонгүй.",
-  chat_rate_limited: "Хэт олон мессеж илгээлээ. Түр хүлээнэ үү.",
-  unauthorized: "Дахин нэвтэрнэ үү.",
-};
-
-export function errorText(err: unknown): string {
-  if (err instanceof ApiError) {
-    if (err.status === 429 && !messages[err.code]) return "Хэт олон хүсэлт илгээлээ. Түр хүлээнэ үү.";
-    return messages[err.code] ?? "Алдаа гарлаа. Дахин оролдоно уу.";
-  }
-  return "Сүлжээний алдаа. Дахин оролдоно уу.";
+export function errorText(err: unknown, t: Messages): string {
+  if (!(err instanceof ApiError)) return t.error.network;
+  const known = (t.errors as Record<string, string>)[err.code];
+  return known ?? (err.status === 429 ? t.error.tooMany : t.error.generic);
 }
 
 /**

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { categoryMeta } from "@/lib/categories";
 import { usePublicConfig } from "@/lib/config";
+import { useLang } from "@/lib/i18n";
 import { MapLinks } from "./map-links";
 import { OpenMap } from "./open-map";
 
@@ -31,6 +32,7 @@ interface Props {
  */
 export function PlaceMap({ places, me, height = 260, zoom = 15, from }: Props) {
   const suffix = from ? `?from=${from}` : "";
+  const { lang, t } = useLang();
   const cfg = usePublicConfig();
   const [open, setOpen] = useState<string | null>(null);
   const first = places[0];
@@ -51,7 +53,7 @@ export function PlaceMap({ places, me, height = 260, zoom = 15, from }: Props) {
         style={{ minHeight: Math.min(height, 180) }}
       >
         <span className="text-3xl">🗺️</span>
-        <p className="text-sm text-zinc-500">Газрын зураг идэвхжээгүй байна (Google Maps түлхүүр тохируулаагүй).</p>
+        <p className="text-sm text-zinc-500">{t.place.mapDisabled}</p>
         {first && places.length === 1 && <MapLinks lat={first.lat} lng={first.lng} />}
       </div>
     );
@@ -70,7 +72,7 @@ export function PlaceMap({ places, me, height = 260, zoom = 15, from }: Props) {
 
   return (
     <div data-testid="place-map" data-provider="google" className="card overflow-hidden p-0">
-      <APIProvider apiKey={cfg.mapsKey} language="mn" region="MN">
+      <APIProvider apiKey={cfg.mapsKey} language={lang} region="MN">
         <div style={{ height }}>
           <GoogleMap
             mapId={cfg.mapsMapId}
@@ -83,7 +85,7 @@ export function PlaceMap({ places, me, height = 260, zoom = 15, from }: Props) {
             clickableIcons={false}
           >
             {me && (
-              <AdvancedMarker position={me} title="Таны байршил">
+              <AdvancedMarker position={me} title={t.place.yourLocation}>
                 <span className="block size-4 rounded-full border-[3px] border-white bg-sky-500 shadow-[0_0_0_6px_rgba(14,165,233,0.25)]" />
               </AdvancedMarker>
             )}
@@ -120,7 +122,7 @@ export function PlaceMap({ places, me, height = 260, zoom = 15, from }: Props) {
                         rel="noreferrer"
                         className="mt-1 block text-xs font-bold text-brand"
                       >
-                        Чиглэл →
+                        {t.place.directionsShort}
                       </a>
                     </div>
                   </InfoWindow>
@@ -129,9 +131,7 @@ export function PlaceMap({ places, me, height = 260, zoom = 15, from }: Props) {
           </GoogleMap>
         </div>
       </APIProvider>
-      <p className="px-3 py-1.5 text-[10px] text-zinc-400">
-        Газрын мэдээлэл © OpenStreetMap contributors (ODbL), © Overture Maps Foundation
-      </p>
+      <p className="px-3 py-1.5 text-[10px] text-zinc-400">{t.place.dataCredit}</p>
     </div>
   );
 }

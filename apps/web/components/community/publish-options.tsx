@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
+
 /** Нэргүй сонголт ба (анх удаа) нийтлэх зөвшөөрөл: пост, сэтгэгдэл хоёуланд ижил. */
 export function PublishOptions({
   anonymous,
@@ -14,19 +16,23 @@ export function PublishOptions({
   consent: boolean;
   onConsent: (v: boolean) => void;
 }) {
+  const t = useT();
   return (
     <div className="space-y-2">
       <Check checked={anonymous} onChange={onAnonymous}>
-        Нэргүйгээр бичих
+        {t.community.anonymous}
       </Check>
       {askConsent && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-amber-900">
           <p className="mb-1.5 text-sm">
-            Community-д бичсэн зүйл тань манай санд <b>хадгалагдаж</b>, нэвтрээгүй хүнд ч <b>харагдана</b>. Хүссэн үедээ
-            устгаж болно.
+            {t.community.stored[0]}
+            <b>{t.community.stored[1]}</b>
+            {t.community.stored[2]}
+            <b>{t.community.stored[3]}</b>
+            {t.community.stored[4]}
           </p>
           <Check checked={consent} onChange={onConsent}>
-            Ойлголоо, зөвшөөрч байна
+            {t.review.consent}
           </Check>
         </div>
       )}

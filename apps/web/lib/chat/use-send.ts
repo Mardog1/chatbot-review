@@ -1,25 +1,32 @@
 "use client";
 
 import { useRef } from "react";
+import { useLang } from "@/lib/i18n";
 import type { Point } from "@/lib/limits";
 import { type Loc, useLocation } from "@/lib/location";
 import { applyEvent, ChatHttpError, streamChat, toHistory } from "./stream";
 import type { ChatEvent, Msg } from "./types";
 import type { ChatStore } from "./use-chat-store";
 
-/** Газрын жагсаалтын "аль байршлаас" тэмдэг (компонент үүгээр өөр өгүүлбэр сонгоно). */
+/**
+ * Газрын жагсаалтын "аль байршлаас" тэмдэг. Хадгалсан chat-д үлддэг дотоод утга тул хэлээс хамаарахгүй;
+ * харуулахдаа `components/chat/message.tsx` орчуулна. Бусад утга нь газрын нэр.
+ */
 export const WHERE_GPS = "таны байршил";
 export const WHERE_CENTER = "хотын төв";
+export const WHERE_PICKED = "зураг дээр сонгосон цэг";
+export const WHERE_TYPED = "бичсэн газар";
 
 function whereLabel(loc: Loc | null): string {
   if (!loc || loc.source === "default") return WHERE_CENTER;
-  if (loc.source === "chat") return loc.label ?? "бичсэн газар";
-  return loc.source === "manual" ? "зураг дээр сонгосон цэг" : WHERE_GPS;
+  if (loc.source === "chat") return loc.label ?? WHERE_TYPED;
+  return loc.source === "manual" ? WHERE_PICKED : WHERE_GPS;
 }
 
 /** Асуулт илгээх, тасарсан хариуг дахин асуух. */
 export function useSend(chat: ChatStore, token: string | null) {
   const { locate, freshen, setFromChat } = useLocation();
+  const { lang, t } = useLang();
   const askedLocation = useRef(false);
 
   /** GPS 5 минутаас хуучин бол шинэчилнэ; байршилгүй бол нэг удаа асууна (татгалзвал хотын төвөөр хайна). */
@@ -57,12 +64,12 @@ export function useSend(chat: ChatStore, token: string | null) {
 
     try {
       const messages = toHistory([...base, question]);
-      await streamChat({ token, messages, location: at ?? loc, signal: abort.signal }, onEvent);
+      await streamChat({ token, messages, location: at ?? loc, lang, signal: abort.signal }, onEvent);
     } catch (err) {
       if (abort.signal.aborted) return; // хуудаснаас гарсан: тасарсныг use-chat-store хадгалсан
-      if (!(err instanceof ChatHttpError)) fail("Сүлжээний алдаа. Дахин оролдоно уу.");
-      else if (err.status === 429) fail("Хэт олон мессеж илгээлээ. Түр хүлээнэ үү.");
-      else fail("Уучлаарай, алдаа гарлаа. Дахин оролдоно уу.");
+      if (!(err instanceof ChatHttpError)) fail(t.error.network);
+      else if (err.status === 429) fail(t.errors.chat_rate_limited);
+      else fail(t.error.chat);
     } finally {
       chat.endStream(botId);
       if (!abort.signal.aborted) {
