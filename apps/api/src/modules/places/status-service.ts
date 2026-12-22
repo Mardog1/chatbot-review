@@ -33,6 +33,8 @@ export interface RefreshResult {
   /** "Баталгаатай" дохионы шалтгаан → тоо (decision 0028); "none" = дохиогүй. */
   verified: Record<string, number>;
   changes: StatusChange[];
+  /** verified_reason өөрчлөгдөх газрууд (apply үед verified_at-ийг бичнэ). */
+  verifiedChanges: { id: string; name: string; reason: string | null }[];
 }
 
 type LastReviewAt = (placeIds: string[]) => Promise<Map<string, Date>>;
@@ -70,7 +72,7 @@ export function createPlaceStatusService(db: Db, deps: { lastReviewAt: LastRevie
           args,
         )
       ).rows;
-      if (!places.length) return { counts: {}, verified: {}, changes: [] };
+      if (!places.length) return { counts: {}, verified: {}, changes: [], verifiedChanges: [] };
       const ids = places.map((p) => p.id);
 
       const latest = new Map(
@@ -157,7 +159,7 @@ export function createPlaceStatusService(db: Db, deps: { lastReviewAt: LastRevie
       const counts: Record<string, number> = {};
       const verified: Record<string, number> = {};
       const changes: StatusChange[] = [];
-      const verifiedChanges: { id: string; reason: string | null }[] = [];
+      const verifiedChanges: RefreshResult["verifiedChanges"] = [];
       for (const p of places) {
         const own = sources.get(p.id) ?? [];
         const r = decideStatus({
@@ -188,7 +190,7 @@ export function createPlaceStatusService(db: Db, deps: { lastReviewAt: LastRevie
           now,
         });
         verified[v ?? "none"] = (verified[v ?? "none"] ?? 0) + 1;
-        if (v !== p.verified_reason) verifiedChanges.push({ id: p.id, reason: v });
+        if (v !== p.verified_reason) verifiedChanges.push({ id: p.id, name: p.name, reason: v });
       }
       if (opts.apply && verifiedChanges.length)
         await db.query(
@@ -203,7 +205,7 @@ export function createPlaceStatusService(db: Db, deps: { lastReviewAt: LastRevie
            FROM unnest($1::uuid[], $2::text[], $3::text[]) AS c(id, status, reason) WHERE p.id = c.id`,
           [changes.map((c) => c.id), changes.map((c) => c.to), changes.map((c) => c.reason)],
         );
-      return { counts, verified, changes };
+      return { counts, verified, changes, verifiedChanges };
     },
 
     /** Хэрэглэгчийн мэдэгдэл (нэг хүн нэг газарт нэг санал, сүүлийнх нь хүчинтэй), дараа нь status-ийг шууд дахин тооцно. */
