@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { closedByName, decideStatus, osmClosedTag, type StatusInput } from "../src/modules/places/status.js";
+import { chainKey, closedByName, decideStatus, osmClosedTag, type StatusInput } from "../src/modules/places/status.js";
 
 const now = new Date("2026-12-21T00:00:00Z");
 const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000);
@@ -88,4 +88,14 @@ test("decideStatus: ганц сул эх сурвалж баталгаагүй, 
   assert.equal(decideStatus(base({ sources: [old], thin: false })).status, "open");
   assert.equal(decideStatus(base({ sources: [old], chain: true })).status, "open");
   assert.equal(decideStatus(base({ sources: [weak], thin: false })).status, "open");
+});
+
+test("chainKey: нэрийн хувилбарууд нэг сүлжээ", () => {
+  const k = chainKey("Хаан банк");
+  for (const n of ["Khan bank", "Хаанбанк", "khaan bank ATM", "Khaanbank ATM", "АТМ Хаан банк", "Хаан банк 5-р салбар"])
+    assert.equal(chainKey(n), k, n);
+  assert.equal(chainKey("Синчи Ойл ШТС"), chainKey("Синчи-Ойл ШТС"));
+  assert.equal(chainKey("Khudaldaa Khegjiliin bank ATM"), chainKey("Hudaldaa Hogjiliin Bank ATM"));
+  assert.notEqual(chainKey("Голомт банк"), k);
+  assert.equal(chainKey("АТМ"), null);
 });

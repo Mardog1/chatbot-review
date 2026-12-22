@@ -4,7 +4,7 @@ import type { Db } from "../../db.js";
 import { distanceM } from "../../geo.js";
 import { BRANDS } from "./branches.js";
 import { brandNameMatch } from "./merge.js";
-import { BRANCH_NAME, decideStatus, type PlaceStatus, type StatusSource } from "./status.js";
+import { BRANCH_NAME, chainKey, decideStatus, type PlaceStatus, type StatusSource } from "./status.js";
 
 /** Брэндийн жагсаалт "ачаалагдсан" гэж үзэх доод тоо: цөөн мөртэй бол дутуу жагсаалтаар газрыг нуухгүй. */
 const BRAND_LIST_MIN = 10;
@@ -12,7 +12,8 @@ const BRAND_LIST_MIN = 10;
 const BRAND_NEAR_M = 300;
 /** Ижил нэртэй ийм олон газар байвал сүлжээ гэж үзнэ. */
 const CHAIN_MIN = 3;
-const CHAIN_WORD_MIN = 5;
+/** Банк, шатахуун: УБ-д бараг бүгд сүлжээ; салбар нь брэндийн жагсаалтаар шалгагдана, "хуучин засвар"-аар доош оруулахгүй. */
+const CHAIN_CATEGORIES = new Set(["bank", "fuel"]);
 /** Эх сурвалжийн сүүлийн татлагаас ийм хугацаагаар хоцорсон бичлэг "татлагад ороогүй". */
 const STALE_MS = 86_400_000;
 /** Хуучрах эсэхийг зөвхөн бүтэн татлага хийдэг эх сурвалжид шалгана (curated, test гараар нэмэгддэг). */
@@ -106,27 +107,18 @@ export function createPlaceStatusService(db: Db, deps: { lastReviewAt: LastRevie
         ]),
       );
       const lastReview = await deps.lastReviewAt(ids);
-      // Сүлжээ: бүх сан дахь ижил нэртэй (жижиг үсгээр) 3+ газар.
-      const chainNames = new Set(
-        (
-          await db.query<{ n: string }>(
-            "SELECT lower(trim(name)) AS n FROM places.places GROUP BY 1 HAVING count(*) >= $1",
-            [CHAIN_MIN],
-          )
-        ).rows.map((r) => r.n),
-      );
-      // Ижил ангилалд эхний үг нь 5+ газарт давтагдах ("Петровис Зайсан", "Петровис 12" ...) мөн сүлжээ.
-      const chainWords = new Set(
-        (
-          await db.query<{ k: string }>(
-            `SELECT category || ':' || split_part(lower(trim(name)), ' ', 1) AS k FROM places.places
-             WHERE length(split_part(trim(name), ' ', 1)) >= 3 GROUP BY 1 HAVING count(*) >= $1`,
-            [CHAIN_WORD_MIN],
-          )
-        ).rows.map((r) => r.k),
-      );
-      const chainWord = (name: string, category: string) =>
-        chainWords.has(`${category}:${name.trim().toLowerCase().split(" ")[0]}`);
+      // Сүлжээ: ижил ангилалд нэрийн түлхүүр (chainKey: латинчилсан, "банк/ATM/салбар/ШТС"-гүй эхний 5 үсэг) нь
+      // CHAIN_MIN+ газарт давтагдана. "Хаан банк", "Khan bank", "Хаанбанк", "khaan bank ATM" нэг түлхүүртэй (PC 2026-12-22).
+      const keyCounts = new Map<string, number>();
+      for (const r of (await db.query<{ name: string; category: string }>("SELECT name, category FROM places.places"))
+        .rows) {
+        const k = chainKey(r.name);
+        if (k) keyCounts.set(`${r.category}:${k}`, (keyCounts.get(`${r.category}:${k}`) ?? 0) + 1);
+      }
+      const chainByKey = (name: string, category: string) => {
+        const k = chainKey(name);
+        return !!k && (keyCounts.get(`${category}:${k}`) ?? 0) >= CHAIN_MIN;
+      };
       const brandNamed = (name: string, category: string) =>
         Object.values(BRANDS).some((b) => b.category === category && brandNameMatch(name, b.aliases));
 
@@ -169,8 +161,8 @@ export function createPlaceStatusService(db: Db, deps: { lastReviewAt: LastRevie
           notInBrandList: notInBrandList(p, own),
           thin: p.thin,
           chain:
-            chainNames.has(p.name.trim().toLowerCase()) ||
-            chainWord(p.name, p.category) ||
+            CHAIN_CATEGORIES.has(p.category) ||
+            chainByKey(p.name, p.category) ||
             brandNamed(p.name, p.category) ||
             own.some((s) => s.source.startsWith("brand:")),
           now,

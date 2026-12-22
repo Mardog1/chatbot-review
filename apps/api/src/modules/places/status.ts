@@ -1,6 +1,8 @@
 // Газар ажиллаж байгаа эсэхийг дохиогоор шийднэ (decision 0021). Цэвэр функц: бааз, сүлжээ хэрэглэхгүй, unit тестлэгдэнэ.
 // Газрыг устгахгүй, зөвхөн status тавина: likely_closed / closed нь хайлт, жагсаалтаас нуугдана, unverified доош орно.
 
+import { skeleton } from "../../lexicon/normalize.js";
+
 export type PlaceStatus = "open" | "unverified" | "likely_closed" | "closed";
 
 export interface StatusSource {
@@ -143,6 +145,39 @@ export function decideStatus(i: StatusInput): StatusResult {
       return { status: "unverified", reason: "old_osm_edit" };
   }
   return { status: "open", reason: "ok" };
+}
+
+/** Сүлжээг танихад хасах ерөнхий үгс (skeleton хэлбэрээр). */
+const CHAIN_NOISE = new Set([
+  "atm",
+  "bank",
+  "banki",
+  "salbar",
+  "branch",
+  "shts",
+  "gas",
+  "station",
+  "hhk",
+  "llc",
+  "tootsoonii",
+  "tov",
+  "emiin",
+  "san",
+  "r",
+]);
+
+/**
+ * Сүлжээний түлхүүр: латинчилж (skeleton), ерөнхий үг, тоог хасаад, давхар үсгийг нэгтгэж залгасан эхний 5 үсэг.
+ * "Хаан банк" / "Khan bank" / "Хаанбанк" / "khaan bank ATM" → "han"; "Синчи Ойл ШТС" / "Синчи-Ойл" → "sinch".
+ */
+export function chainKey(name: string): string | null {
+  const joined = skeleton(name)
+    .split(" ")
+    .filter((w) => w && !CHAIN_NOISE.has(w) && !/^\d+$/.test(w))
+    .join("")
+    .replace(/bank$/, "")
+    .replace(/(.)\1+/g, "$1");
+  return joined.length >= 3 ? joined.slice(0, 5) : null;
 }
 
 /** Брэндийн салбарын нэр ("... салбар", "branch", "тооцооны төв", "ATM"): төв оффис, дэлгүүрийг хамруулахгүй. */
