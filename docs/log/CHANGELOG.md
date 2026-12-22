@@ -16,6 +16,15 @@
 
 ---
 
+### 2026-12-22 — Брэндийн import: нэг газарт нэг салбар, ойр нь түрүүлнэ
+
+- Хэн: Claude Code
+- Commit / PR: branch `claude/project-thread-qf8jgi` → `claude/project-thread-huwo5p`
+- Юу өөрчлөгдсөн: `import-branches` бүх (салбар, газар) хосыг зайгаар эрэмбэлж шунахайгаар ононо (`planMerges`); салбарт оноогдоогүй ч 100 м дотор байгаа ижил брэндийн хуучин мөрийг `merge_candidates`-д (шалгах дараалал) нэмнэ, DRY_RUN тоо, жишээг нь хэвлэнэ. `places.mergeOptions`, `queueMergeCandidate`, `mergeExternal({ target })`. Alias: "Худалдаа хөгжил банк", "Ази фарм", "Asiapharma".
+- Яагаад: PC DRY_RUN (1643b91)-д ~23 салбар нэг газарт давхар нийлж ("Ази Тауэр", "Кристал Од" → нэг "Asia Pharma Pharmacy"), 100 м доторх 19 хуучин мөр нэгтгэгдээгүй (ихэнх нь сангийн OSM/Overture давхардал, ойрын салбарыг өөр мөр авсан).
+- Шалгасан: unit 49/49 (`brand-plan.test.ts`), E2E 139 (observability.spec.ts:43 нэг удаа timeout, дахин 4/4 ногоон; энэ PR тэр хэсэгт хүрээгүй), script-ийг E2E санд DRY_RUN ба бодит ажиллуулж шалгасан.
+- Rollback хийх арга: PR-ийг revert.
+
 ### 2026-12-22 — Брэндийн салбарыг одоо байгаа газартай илүү сайн тааруулах
 
 - Хэн: Claude Code
