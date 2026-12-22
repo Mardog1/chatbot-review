@@ -149,7 +149,8 @@ export async function placesRoutes(
     // Overture import-ийн нэгтгэх логикийг E2E-д шалгах (интернэтгүй): нэг бичлэгийг mergeExternal-аар оруулна.
     app.post("/dev/places-merge", async (req, reply) => {
       const p = DevPlace.extend({
-        source: z.literal("test-overture"),
+        source: z.enum(["test-overture", "test-foursquare"]),
+        raw: z.record(z.string(), z.string().max(200)).optional(),
         phone: z.string().max(40).optional(),
         website: z.string().max(200).optional(),
         facebook: z.string().max(200).optional(),

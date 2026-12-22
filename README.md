@@ -177,6 +177,20 @@ docker compose exec -e MERGE="<place_id>:<target_id>" api node dist/scripts/revi
 docker compose exec -e REJECT="<place_id>:<target_id>" api node dist/scripts/review-merges.js  # татгалзах
 ```
 
+### Foursquare OS Places (decision 0029)
+
+OSM, Overture, сүлжээний салбарын ДАРАА. Өгөгдөл repo-д бэлэн (`apps/api/data/foursquare-ub.csv`), token хэрэггүй.
+**Анхдагч нь туршилт: санд юу ч бичихгүй.** Зөвхөн Foursquare-д байгаа шинэ газар "Шалгаагүй" болж доор эрэмбэлэгдэнэ.
+
+```bash
+docker compose exec -T api node dist/scripts/import-foursquare.js                   # туршилт: нэгтгэх, шинэ, хаагдсаны тоо
+docker compose exec -T -e LIST=1 api node dist/scripts/import-foursquare.js         # туршилт, шинэ газар бүрийг жагсаана
+docker compose exec -T -e IMPORT=apply api node dist/scripts/import-foursquare.js   # бичнэ: эхлээд нөөц авч, эзэмшигчийн зөвшөөрлөөр
+```
+
+CSV-г шинэ release-ээр шинэчлэх (хөгжүүлэгч, Hugging Face token-той):
+`HF_TOKEN=... pnpm --filter api exec tsx src/scripts/fetch-foursquare.ts`, дараа нь CSV-г commit хийнэ.
+
 ### Хаагдсан газар (decision 0021)
 
 Газрыг устгахгүй, `status` тавина: `likely_closed`/`closed` нь хайлт, chat-аас нуугдана, `unverified` доош орно.

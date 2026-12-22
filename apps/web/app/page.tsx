@@ -250,6 +250,10 @@ export default function Home() {
         <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noreferrer" className="underline">
           Overture Maps Foundation
         </a>
+        ,{" "}
+        <a href="https://opensource.foursquare.com/os-places/" target="_blank" rel="noreferrer" className="underline">
+          Foursquare
+        </a>
       </p>
     </Shell>
   );

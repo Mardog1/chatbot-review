@@ -158,7 +158,7 @@ export const zh: Messages = {
     directionsShort: "路线 →",
     mapDisabled: "地图不可用（未设置Google地图密钥）。",
     yourLocation: "你的位置",
-    dataCredit: "地点数据 © OpenStreetMap contributors (ODbL), © Overture Maps Foundation",
+    dataCredit: "地点数据 © OpenStreetMap contributors (ODbL), © Overture Maps Foundation, Foursquare",
     // Газар ажиллаж байгаа эсэх (decision 0021)
     status: {
       unverified: "信息尚未核实，去之前请先打电话确认。",

@@ -158,7 +158,7 @@ export const ja: Messages = {
     directionsShort: "ルート →",
     mapDisabled: "地図を利用できません（Googleマップのキーが未設定です）。",
     yourLocation: "現在地",
-    dataCredit: "場所データ © OpenStreetMap contributors (ODbL), © Overture Maps Foundation",
+    dataCredit: "場所データ © OpenStreetMap contributors (ODbL), © Overture Maps Foundation, Foursquare",
     // Газар ажиллаж байгаа эсэх (decision 0021)
     status: {
       unverified: "情報が未確認です。行く前に電話で確認してください。",
