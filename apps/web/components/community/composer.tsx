@@ -5,19 +5,21 @@ import { useEffect, useState } from "react";
 import { api, errorText } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { type Post, type PostFilter, type PostPlace, useConsented } from "@/lib/community";
+import { useT } from "@/lib/i18n";
 import { PlacePicker } from "./place-picker";
 import { PublishOptions } from "./publish-options";
 
-const MODES: { id: PostFilter; emoji: string; label: string }[] = [
-  { id: "praise", emoji: "👍", label: "Магтах" },
-  { id: "critique", emoji: "👎", label: "Шүүмжлэх" },
-  { id: "talk", emoji: "💬", label: "Асуух, ярих" },
+const MODES: { id: PostFilter; emoji: string; label: "doPraise" | "doCritique" | "doTalk" }[] = [
+  { id: "praise", emoji: "👍", label: "doPraise" },
+  { id: "critique", emoji: "👎", label: "doCritique" },
+  { id: "talk", emoji: "💬", label: "doTalk" },
 ];
 
 /** Пост бичих: гурван товчны аль нэгийг дармагц нээгдэнэ. `place`: газрын хуудаснаас ирсэн бол сонгосон байна. */
 export function Composer({ place: preset, onPosted }: { place: PostPlace | null; onPosted: (p: Post) => void }) {
-  const { me, token } = useAuth();
+  const { me, token, loading } = useAuth();
   const router = useRouter();
+  const t = useT();
   const pathname = usePathname();
   const [mode, setMode] = useState<PostFilter | null>(null);
   const [place, setPlace] = useState<PostPlace | null>(preset);
@@ -78,21 +80,23 @@ export function Composer({ place: preset, onPosted }: { place: PostPlace | null;
       reset();
       onPosted(post);
     } catch (err) {
-      setError(errorText(err));
+      setError(errorText(err, t));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form onSubmit={submit} aria-label="Пост бичих" data-testid="composer" className="card p-4">
-      {!mode && <p className="mb-3 text-sm font-semibold">Саяхан очсон газар тань ямар байсан бэ?</p>}
-      <fieldset className="grid grid-cols-3 gap-2" aria-label="Юу бичих вэ">
+    <form onSubmit={submit} aria-label={t.community.writePost} data-testid="composer" className="card p-4">
+      {!mode && <p className="mb-3 text-sm font-semibold">{t.community.prompt}</p>}
+      <fieldset className="grid grid-cols-3 gap-2" aria-label={t.community.whatToWrite}>
         {MODES.map((m) => (
           <button
             key={m.id}
             type="button"
             aria-pressed={mode === m.id}
+            // Нэвтрэлт сэргээгдэж дуустал: эс бөгөөс нэвтэрсэн хүнийг login руу шилжүүлнэ.
+            disabled={loading}
             onClick={() => open(m.id)}
             className={`rounded-xl border px-1 py-2 text-[13px] font-bold leading-tight transition ${
               mode === m.id
@@ -101,7 +105,7 @@ export function Composer({ place: preset, onPosted }: { place: PostPlace | null;
             }`}
           >
             <span className="block text-lg">{m.emoji}</span>
-            {m.label}
+            {t.community[m.label]}
           </button>
         ))}
       </fieldset>
@@ -109,37 +113,22 @@ export function Composer({ place: preset, onPosted }: { place: PostPlace | null;
         <div className="animate-fade-up mt-4 space-y-3">
           <div>
             <p className="mb-1.5 text-sm font-semibold">
-              {mode === "talk" ? "Аль газрын тухай вэ? (заавал биш)" : "Аль газар вэ?"}
+              {mode === "talk" ? t.community.whichPlaceOptional : t.community.whichPlace}
             </p>
             <PlacePicker value={place} onChange={setPlace} />
           </div>
           {showGood && (
-            <TextBox
-              label="👍 Юу нь болж байсан бэ?"
-              placeholder="Жишээ нь: хоол нь амттай, зөөгч нь эелдэг"
-              value={good}
-              onChange={setGood}
-            />
+            <TextBox label={t.community.goodQ} placeholder={t.community.goodHint} value={good} onChange={setGood} />
           )}
           {showBad && (
-            <TextBox
-              label="👎 Юу нь болохгүй байсан бэ?"
-              placeholder="Жишээ нь: 40 минут хүлээсэн, зогсоол байхгүй"
-              value={bad}
-              onChange={setBad}
-            />
+            <TextBox label={t.community.badQ} placeholder={t.community.badHint} value={bad} onChange={setBad} />
           )}
           {mode === "talk" && (
-            <TextBox
-              label="💬 Асуулт, санаа"
-              placeholder="Жишээ нь: хүүхэдтэй очиход хаана тохиромжтой вэ?"
-              value={body}
-              onChange={setBody}
-            />
+            <TextBox label={t.community.talkQ} placeholder={t.community.talkHint} value={body} onChange={setBody} />
           )}
           {mode !== "talk" && !(showGood && showBad) && (
             <button type="button" onClick={() => setBoth(true)} className="py-1 text-sm font-bold text-brand">
-              {mode === "praise" ? "+ Болохгүй байсан зүйлийг бас бичих" : "+ Болж байсан зүйлийг бас бичих"}
+              {mode === "praise" ? t.community.addBad : t.community.addGood}
             </button>
           )}
           <PublishOptions
@@ -160,14 +149,14 @@ export function Composer({ place: preset, onPosted }: { place: PostPlace | null;
               onClick={reset}
               className="rounded-xl px-5 py-3 font-bold text-zinc-600 hover:bg-zinc-100"
             >
-              Болих
+              {t.common.cancel}
             </button>
             <button
               type="submit"
               disabled={busy || !ready}
               className="flex-1 rounded-xl bg-ink px-4 py-3 font-semibold text-white transition hover:bg-brand disabled:opacity-40"
             >
-              {busy ? "Нийтэлж байна…" : "Нийтлэх"}
+              {busy ? t.community.publishing : t.community.publish}
             </button>
           </div>
         </div>

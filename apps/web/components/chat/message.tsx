@@ -6,7 +6,8 @@ import { PlaceMap } from "@/components/place-map";
 import { ProductCard } from "@/components/product-card";
 import type { ProductCategory } from "@/lib/categories";
 import type { Choice, Msg, Part } from "@/lib/chat/types";
-import { WHERE_CENTER, WHERE_GPS } from "@/lib/chat/use-send";
+import { WHERE_CENTER, WHERE_GPS, WHERE_PICKED, WHERE_TYPED } from "@/lib/chat/use-send";
+import { type Messages, useLang, useT } from "@/lib/i18n";
 import { useLocation } from "@/lib/location";
 import type { Place, Product } from "@/lib/types";
 
@@ -33,11 +34,12 @@ export function UserMessage({ text }: { text: string }) {
 }
 
 export function BotMessage({ msg, busy, actions }: { msg: Msg; busy: boolean; actions: MessageActions }) {
+  const t = useT();
   return (
     <div data-testid="bot-msg" data-source={msg.source ?? ""} className="animate-fade-up space-y-2">
       {msg.pending && (
         <BotBubble>
-          <span className="typing flex gap-1 py-1.5" role="img" aria-label="Бичиж байна">
+          <span className="typing flex gap-1 py-1.5" role="img" aria-label={t.chat.typing}>
             <span />
             <span />
             <span />
@@ -46,7 +48,7 @@ export function BotMessage({ msg, busy, actions }: { msg: Msg; busy: boolean; ac
       )}
       {msg.cut && (
         <div data-testid="chat-cut" className="flex flex-wrap items-center gap-2 pl-10 text-xs text-zinc-500">
-          <span>Хариу бичигдэж дуусахаас өмнө гарсан тул тасарсан.</span>
+          <span>{t.chat.cut}</span>
           <button
             type="button"
             data-testid="chat-retry"
@@ -54,7 +56,7 @@ export function BotMessage({ msg, busy, actions }: { msg: Msg; busy: boolean; ac
             onClick={() => actions.onRetry(msg.id)}
             className="app-card rounded-full px-3 py-1.5 font-semibold text-brand disabled:opacity-40"
           >
-            ↻ Дахин асуух
+            {t.chat.retry}
           </button>
         </div>
       )}
@@ -68,6 +70,7 @@ export function BotMessage({ msg, busy, actions }: { msg: Msg; busy: boolean; ac
 
 function MessagePart({ part, msg, busy, actions }: { part: Part; msg: Msg; busy: boolean; actions: MessageActions }) {
   const { locate } = useLocation();
+  const t = useT();
   switch (part.kind) {
     case "text":
       return (
@@ -100,7 +103,7 @@ function MessagePart({ part, msg, busy, actions }: { part: Part; msg: Msg; busy:
             data-testid="emergency-call"
             className="inline-flex items-center gap-2 rounded-full bg-red-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-red-700"
           >
-            📞 {part.number} руу залгах
+            📞 {t.chat.call(part.number)}
           </a>
         </div>
       );
@@ -112,7 +115,7 @@ function MessagePart({ part, msg, busy, actions }: { part: Part; msg: Msg; busy:
             onClick={() => actions.onReviewProduct({ category: part.category })}
             className="rounded-full bg-amber-400 px-4 py-2 text-sm font-bold text-[#1f1300] shadow-sm transition hover:brightness-105"
           >
-            ⭐ Бараанд review үлдээх
+            {t.chat.reviewProduct}
           </button>
         </div>
       );
@@ -125,14 +128,14 @@ function MessagePart({ part, msg, busy, actions }: { part: Part; msg: Msg; busy:
             onClick={() => actions.onConfirm(msg.id, true)}
             className="rounded-full bg-brand-gradient px-4 py-2 text-sm font-bold text-white shadow-sm"
           >
-            Тийм
+            {t.common.yes}
           </button>
           <button
             type="button"
             onClick={() => actions.onConfirm(msg.id, false)}
             className="rounded-full bg-white/90 px-4 py-2 text-sm font-bold text-zinc-600 shadow-sm hover:text-brand"
           >
-            Үгүй
+            {t.common.no}
           </button>
         </div>
       );
@@ -160,14 +163,14 @@ function MessagePart({ part, msg, busy, actions }: { part: Part; msg: Msg; busy:
             onClick={() => locate()}
             className="rounded-full bg-brand-gradient px-3 py-2 text-xs font-bold text-white shadow-sm"
           >
-            📍 Миний байршил (GPS)
+            {t.chat.useGps}
           </button>
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event(OPEN_PICKER))}
             className="rounded-full bg-white/90 px-3 py-2 text-xs font-bold text-zinc-600 shadow-sm hover:text-brand"
           >
-            🗺️ Зураг дээр сонгох
+            {t.location.pick}
           </button>
         </div>
       );
@@ -185,22 +188,25 @@ function BotBubble({ children }: { children: React.ReactNode }) {
   );
 }
 
-function fromWhere(where: string): string {
-  if (where === WHERE_GPS) return "Таны байршлаас";
-  return where === WHERE_CENTER ? "Хотын төвөөс" : `${where} орчмоос`;
+function fromWhere(where: string, t: Messages): string {
+  if (where === WHERE_GPS) return t.chat.fromYou;
+  if (where === WHERE_CENTER) return t.chat.fromCenter;
+  if (where === WHERE_PICKED) return t.chat.fromPicked;
+  return where === WHERE_TYPED ? t.chat.fromTyped : t.chat.fromArea(where);
 }
-const clock = (at: number) =>
-  new Date(at).toLocaleTimeString("mn-MN", { hour: "2-digit", minute: "2-digit", hour12: false });
+const clock = (at: number, locale: string) =>
+  new Date(at).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hour12: false });
 
 function PlaceList(props: { items: Place[]; where?: string; at?: number; onReview?: (p: Place) => void }) {
   const { items, where, at, onReview } = props;
   const { loc } = useLocation();
+  const { t, locale } = useLang();
   const [map, setMap] = useState(false);
   return (
     <div className="space-y-2 pl-10">
       {where && at && (
         <p data-testid="places-stamp" className="text-[11px] font-semibold text-zinc-500">
-          📍 {fromWhere(where)} · {clock(at)}
+          📍 {fromWhere(where, t)} · {clock(at, locale)}
         </p>
       )}
       {items.map((p) => (
@@ -212,7 +218,7 @@ function PlaceList(props: { items: Place[]; where?: string; at?: number; onRevie
         aria-expanded={map}
         className="app-card rounded-full px-3 py-1.5 text-xs font-semibold text-brand"
       >
-        {map ? "Зургийг хаах" : "🗺️ Зураг дээр харах"}
+        {map ? t.chat.hideMap : t.chat.showMap}
       </button>
       {map && <PlaceMap places={items} me={loc.source === "default" ? null : loc} height={260} from="chat" />}
     </div>

@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: chatbot
+    folder: Ойрхон
+    options:
+      path: /etc/dashboards

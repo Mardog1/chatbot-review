@@ -6,6 +6,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { categoryMeta, productMeta, timeAgo } from "@/lib/categories";
+import { useT } from "@/lib/i18n";
 import type { Review } from "@/lib/types";
 import { ArrowUpIcon, MaskIcon } from "./icons";
 import { Stars } from "./stars";
@@ -13,6 +14,7 @@ import { Stars } from "./stars";
 export function ReviewItem({ review, showPlace = true }: { review: Review; showPlace?: boolean }) {
   const { token, me } = useAuth();
   const router = useRouter();
+  const t = useT();
   const [score, setScore] = useState(review.score);
   const [voted, setVoted] = useState(review.voted);
 
@@ -45,7 +47,7 @@ export function ReviewItem({ review, showPlace = true }: { review: Review; showP
         type="button"
         onClick={vote}
         aria-pressed={voted}
-        aria-label="Upvote"
+        aria-label={t.review.upvote}
         className={`flex h-fit shrink-0 flex-col items-center rounded-2xl px-2.5 py-2 text-xs font-extrabold transition ${
           voted
             ? "bg-brand-gradient text-white shadow-md shadow-teal-700/30"
@@ -65,9 +67,9 @@ export function ReviewItem({ review, showPlace = true }: { review: Review; showP
             {review.anonymous ? <MaskIcon width={15} height={15} /> : review.author.slice(0, 1).toUpperCase()}
           </span>
           <span className="truncate font-bold" data-testid="author">
-            {review.author}
+            {review.anonymous ? t.review.anonymousUser : review.author}
           </span>
-          <span className="shrink-0 text-xs text-zinc-400">· {timeAgo(review.createdAt)}</span>
+          <span className="shrink-0 text-xs text-zinc-400">· {timeAgo(review.createdAt, t)}</span>
         </div>
         {showPlace && review.place && meta && (
           <Link

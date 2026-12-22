@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { LANGS } from "../../i18n/lang.js";
 import { AuthError, type AuthService } from "./service.js";
 import type { KeySet } from "./tokens.js";
 import { signAccessToken } from "./tokens.js";
@@ -12,6 +13,8 @@ const Email = z
   .max(254)
   .transform((e) => e.trim().toLowerCase());
 const Password = z.string().min(8).max(128);
+/** Кодтой захидлын хэл. */
+const MailLang = z.enum(LANGS).default("mn");
 const Code = z.string().regex(/^\d{6}$/);
 
 interface Opts {
@@ -21,7 +24,8 @@ interface Opts {
   accessTtlSec: number;
   refreshTtlDays: number;
   cookieSecure: boolean;
-  authRateLimitPerMin: number;
+  /** Хүсэлт бүрт уншина: ажиллаж байх үед өөрчлөгдөж болно. */
+  authRateLimitPerMin: () => number;
 }
 
 export async function authRoutes(app: FastifyInstance, opts: Opts) {
@@ -52,15 +56,20 @@ export async function authRoutes(app: FastifyInstance, opts: Opts) {
 
   app.post("/auth/register", strict, async (req, reply) => {
     const body = z
-      .object({ email: Email, password: Password, displayName: z.string().trim().min(1).max(40).optional() })
+      .object({
+        email: Email,
+        password: Password,
+        displayName: z.string().trim().min(1).max(40).optional(),
+        lang: MailLang,
+      })
       .parse(req.body);
-    await auth.register(body.email, body.password, body.displayName ?? body.email.split("@")[0]!);
+    await auth.register(body.email, body.password, body.displayName ?? body.email.split("@")[0]!, body.lang);
     return reply.code(201).send({ status: "verification_sent" });
   });
 
   app.post("/auth/otp/resend", strict, async (req, reply) => {
-    const body = z.object({ email: Email }).parse(req.body);
-    await auth.resendOtp(body.email);
+    const body = z.object({ email: Email, lang: MailLang }).parse(req.body);
+    await auth.resendOtp(body.email, body.lang);
     return reply.code(202).send({ status: "ok" });
   });
 

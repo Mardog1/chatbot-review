@@ -1,3 +1,4 @@
+import type { ChatMessages } from "../../i18n/chat/index.js";
 import {
   CRISIS_NUMBER,
   EMERGENCY_NUMBER,
@@ -15,38 +16,30 @@ export async function answerEmergency(
   kind: EmergencyKind,
   location: Location,
   search: SearchPlaces,
+  msg: ChatMessages["emergency"],
   emit: (e: ChatEvent) => void,
 ): Promise<void> {
   emit({ t: "meta", source: "rules", reason: kind === "medical" ? "emergency" : `emergency_${kind}` });
 
   if (kind === "crisis") {
     // Амиа хорлох бодол: газрын жагсаалт биш, тайван дэмжих хариу ба мэргэжлийн утас.
-    emit({
-      t: "text",
-      v: `Танд одоо их хэцүү байгаа юм шиг байна, та ганцаараа биш. Сэтгэл зүйчтэй ярих бол ${CRISIS_NUMBER} утсаар 24 цагийн турш холбогдож болно. Яг одоо өөртөө хор хүргэх аюултай байвал ${EMERGENCY_NUMBER} руу залгаарай. Итгэдэг хүндээ хэлж, хажуудаа байлгаарай.`,
-    });
+    emit({ t: "text", v: msg.crisis(CRISIS_NUMBER, EMERGENCY_NUMBER) });
     emit({ t: "emergency", number: CRISIS_NUMBER });
     emit({ t: "emergency", number: EMERGENCY_NUMBER });
     return;
   }
 
   if (kind === "fire") {
-    emit({
-      t: "text",
-      v: `🔥 Гал гарсан бол ${FIRE_NUMBER} руу шууд залгаж, бүх хүнийг гаргаад өөрөө аюулгүй газар гараарай. Хүн гэмтсэн бол ${EMERGENCY_NUMBER} руу залгана уу.`,
-    });
+    emit({ t: "text", v: msg.fire(FIRE_NUMBER, EMERGENCY_NUMBER) });
     emit({ t: "emergency", number: FIRE_NUMBER });
     emit({ t: "emergency", number: EMERGENCY_NUMBER });
     return;
   }
 
-  emit({
-    t: "text",
-    v: `🚑 Яаралтай тусламж хэрэгтэй бол ${EMERGENCY_NUMBER} руу шууд залгаарай (түргэн тусламж, үнэгүй). Амь насанд аюултай бол хүлээлгүй залгана уу.`,
-  });
+  emit({ t: "text", v: msg.medical(EMERGENCY_NUMBER) });
   emit({ t: "emergency", number: EMERGENCY_NUMBER });
 
-  const { items, label } = await nearestHospitals(location, search);
+  const { items, label } = await nearestHospitals(location, search, msg);
   if (!items.length) return;
   emit({ t: "text", v: label });
   emit({ t: "places", items });
@@ -56,7 +49,7 @@ export async function answerEmergency(
  * Эхлээд яаралтай тасагтай томоохон эмнэлэг (нэрээр), олдохгүй бол шүд, гоо сайхан, нүд г.м.-ийг хассан эмнэлэг.
  * Яаралтай тасагтай эсэхийг хэн ч баталгаажуулаагүй тул гарчиг нь "яаралтай тусламжтай" гэж хэлэхгүй.
  */
-async function nearestHospitals(location: Location, search: SearchPlaces) {
+async function nearestHospitals(location: Location, search: SearchPlaces, msg: ChatMessages["emergency"]) {
   const usable = (list: Suggestion[]) => list.filter((p) => !NOT_ER_PLACE.test(p.name)).slice(0, MAX_HOSPITALS);
   const base = { location, category: "health", sort: "distance" } as const;
 
@@ -64,7 +57,7 @@ async function nearestHospitals(location: Location, search: SearchPlaces) {
   if (major.length) {
     return {
       items: major,
-      label: `Ойрхон томоохон эмнэлэг (яаралтай тасагтай эсэхийг ${EMERGENCY_NUMBER}-аас лавлаарай):`,
+      label: msg.majorHospitals(EMERGENCY_NUMBER),
     };
   }
   const any = usable(
@@ -72,6 +65,6 @@ async function nearestHospitals(location: Location, search: SearchPlaces) {
   );
   return {
     items: any,
-    label: `Ойрхон эмнэлэг (яаралтай тусламж үзүүлдэг эсэхийг ${EMERGENCY_NUMBER}-аас лавлаарай):`,
+    label: msg.hospitals(EMERGENCY_NUMBER),
   };
 }

@@ -1,0 +1,14 @@
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: owner
+    receivers:
+      - uid: owner-email
+        type: email
+        settings:
+          addresses: $ALERT_EMAIL
+policies:
+  - orgId: 1
+    receiver: owner
+    group_by: [alertname]
+    repeat_interval: 12h

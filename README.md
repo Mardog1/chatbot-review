@@ -207,6 +207,16 @@ Repo root-д `.env` файл үүсгээд (`.env.example`-ийг хуул) `AN
 `docker compose up -d` хийнэ. `.env`-г хэзээ ч commit хийхгүй. Түлхүүргүй үед chat нь Gate
 (мэндчилгээ, хараал, утгагүй текст) ба дүрмээр (ойрхон газрын асуулт) token зарцуулахгүй хариулна.
 
+### Log, monitoring, тохиргоо
+
+```bash
+docker compose --profile monitoring up -d                                  # Grafana: http://localhost:3001 (admin / admin)
+docker compose exec api node dist/scripts/config.js                        # тохиргоо харах, restart-гүй солих
+```
+
+Дэлгэрэнгүй: [`docs/monitoring.md`](docs/monitoring.md), [`docs/configuration.md`](docs/configuration.md),
+log-ийн стандарт [`docs/logging.md`](docs/logging.md).
+
 ### E2E test
 
 Node 22 ба pnpm хэрэгтэй (`corepack enable`).

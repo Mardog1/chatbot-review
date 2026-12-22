@@ -15,17 +15,6 @@ export const PRODUCT_CATEGORIES = [
 ] as const;
 export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
 
-export const PRODUCT_LABEL: Record<ProductCategory, string> = {
-  cosmetics: "гоо сайхны бараа",
-  skincare: "арьс арчилгааны бараа",
-  haircare: "үс арчилгааны бараа",
-  perfume: "үнэртэн",
-  household: "гэр ахуйн бараа",
-  electronics: "электрон бараа",
-  food: "хүнсний бараа",
-  other: "бараа",
-};
-
 const CATEGORY_WORDS: Record<Exclude<ProductCategory, "other">, string[]> = {
   skincare: [
     "nuurni tos",

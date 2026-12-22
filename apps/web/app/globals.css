@@ -38,6 +38,12 @@ body {
   font-family: var(--font-sans);
 }
 
+/* Солонгос үгийг дундуур нь тасалж мөр шилжүүлэхгүй; багтахгүй урт үгийг л тасална. */
+:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 h1,
 h2,
 h3,

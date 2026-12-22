@@ -24,6 +24,34 @@
 - Шалгасан: unit 15/15; sandbox-ын Overture бааз unverified 1,376 → 151.
 - Rollback хийх арга: commit-ыг `git revert` (бааз өөрчлөгдөхгүй, status-ийг `check-status.js` дахин тооцно).
 
+### 2026-12-22 — Санал, хариулах товч нэвтрэлт сэргээгдэхийг хүлээнэ
+
+- Хэн: Claude Code. Branch `claude/project-thread-h8mz9n` (`claude/project-thread-huwo5p`, 86bfc4c дээрээс).
+- Юу өөрчлөгдсөн: `vote-buttons.tsx`, `comment-item.tsx` (`disabled={loading}`), шинэ E2E тест.
+- Яагаад: PR #7-гийн INCIDENTS бичлэгт үлдсэн гэж тэмдэглэсэн хэсгийг шалгасан; алдаа давтагдаагүй, урьдчилан сэргийлсэн.
+- Шалгасан: lint, typecheck, unit, community E2E.
+- Rollback хийх арга: PR-ийн merge commit-ийг `git revert -m 1`; бааз өөрчлөгдөөгүй.
+
+### 2026-12-22 — Log-ийн стандарт, monitoring, restart-гүй тохиргоо
+
+- Хэн: Claude Code. Branch `claude/project-thread-y7x1hx` (`claude/project-thread-huwo5p`, 93c4856 дээрээс). Шийдвэр `docs/decisions/0024-observability-runtime-config.md`.
+- Яагаад: эзэмшигч log, monitoring-ийг дэлгэрэнгүй, нээлттэй эхээр, service бүр нэг стандартаар, тохиргоог динамик болгохыг хүссэн.
+- Log: api, web нэг JSON хэлбэр, `x-request-id`; browser-ийн алдаа `POST /client-errors`-оор ирнэ; Docker log файл 30 MB-аар хязгаартай; удаан query (>500 мс) PostgreSQL-ийн log-д. Заавар `docs/logging.md`.
+- Monitoring: Grafana, Loki, Prometheus, Alloy (`--profile monitoring`), 2 dashboard, 6 alert. Заавар `docs/monitoring.md`.
+- Тохиргоо: migration 016 (`config.settings`, `config.settings_history`), `dist/scripts/config.js`. Compose-ийн хаяг, порт, хязгаарууд env-ээс солигдоно. Заавар `docs/configuration.md`.
+- PR #6 (Community) нэгдсэн `huwo5p`-тэй нийлүүлсэн. Decision 0023 хэлний branch-д зориулагдсан тул алгассан.
+- Шалгасан: lint, typecheck, unit, E2E бүгд ногоон (PR #6, #8 нэгдсэн кодтой; 5 шинэ, monitoring-той хамт). Web-ийг зориуд унтрааж alert email ирснийг шалгасан. Жинхэнэ Claude-ийн token metric, Windows Docker Desktop дээр шалгаагүй.
+- Rollback хийх арга: PR-ийн merge commit-ийг `git revert -m 1`; `config` schema үлдсэн ч хуучин кодод нөлөөгүй. Зөвхөн monitoring-ийг унтраах: `docker compose --profile monitoring stop grafana loki prometheus alloy`.
+
+### 2026-12-22 — Таван хэл: монгол, англи, япон, хятад, солонгос (decision 0023)
+
+- Хэн: Claude Code. Branch `claude/project-thread-gthcja` (`claude/project-thread-h8mz9n`, PR #6 дээрээс).
+- Яагаад: эзэмшигч (2026-12-22) хэлний сонголтыг сайжруулж таван хэлтэй болгохыг хүссэн.
+- Web: `lib/i18n/*`, `components/language-select.tsx` (цэс, утасны толгой, нэвтрэх хуудас, профайл), бүх хуудас, Community, газрын төлөвийн анхааруулга. Cookie `lang`.
+- API: `/chat`, `/auth/register`, `/auth/otp/resend` нь `lang` (анхдагч `mn`) авна; `i18n/chat/*`, `lexicon/foreign.ts`, `lexicon/emergency-foreign.ts`. Migration байхгүй.
+- "bowling" гэж латинаар бичихэд танигддаггүй байсныг зассан (INCIDENTS).
+- Шалгасан: lint, typecheck, unit 30/30, E2E 110/110 (docker-гүй; шинэ `languages.spec.ts` 10 тест). 360 ба 1280 px дэлгэц хэл бүрээр: хэвтээ гулгалт, орчуулагдаагүй текст алга. Жинхэнэ Claude-аар, эзэмшигчийн PC дээр шалгаагүй.
+- Rollback хийх арга: PR-ийн merge commit-ийг `git revert -m 1`. Бааз өөрчлөгдөөгүй; cookie `lang` нь хор хөнөөлгүй.
 ### 2026-12-22 — Reddit шиг Community хэсэг; хуучин Community → Home
 
 - Хэн: Claude Code. Branch `claude/project-thread-h8mz9n` (`claude/project-thread-bxpsiv`, 6a6876f дээрээс, PR #5). Шийдвэр `docs/decisions/0022-community-posts.md`.

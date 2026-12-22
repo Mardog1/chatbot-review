@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { type Interests, type Topic, topicLabel, topicMeta } from "@/lib/interests";
+import { useT } from "@/lib/i18n";
+import { type Interests, type Topic, topicLabel, topicMeta, topicQuestion } from "@/lib/interests";
 
 export const VISIBLE_CARDS = 6;
 
@@ -16,33 +17,15 @@ export interface StartCard {
   q: string;
 }
 
-/** Ерөнхий жишээ картууд: дарахад шууд асуулт илгээнэ. */
+/** Ерөнхий жишээ картууд: дарахад шууд асуулт илгээнэ. Текст нь `t.starters`-д. */
 const STARTERS = [
-  {
-    topic: "food",
-    icon: "🍜",
-    title: "Ойрхон хоол",
-    desc: "Үнэлгээ сайтай хоолны газар",
-    q: "Үнэлгээ сайтай хоолны газар",
-  },
-  { topic: "cafe", icon: "☕", title: "Кофе шоп", desc: "Ойролцоох кофе шопууд", q: "Ойрхон кофе шоп" },
-  { topic: "fuel", icon: "⛽", title: "Шатахуун", desc: "Хамгийн ойр шатахуун түгээх газар", q: "Ойрхон шатахуун" },
-  {
-    topic: "pharmacy",
-    icon: "💊",
-    title: "24 цагийн эмийн сан",
-    desc: "Шөнө ч ажилладаг эмийн сан",
-    q: "24 цагийн эмийн сан",
-  },
-  {
-    topic: "product:cosmetics",
-    icon: "🧴",
-    title: "Барааны review",
-    desc: "Гоо сайхны бараа, бусдын санал",
-    q: "Гоо сайхны бараа санал болго",
-  },
-  { topic: "gym", icon: "🏋️", title: "Фитнесс", desc: "Ойрхон фитнесс заал", q: "Ойрхон фитнесс заал" },
-];
+  { topic: "food", text: "food", icon: "🍜" },
+  { topic: "cafe", text: "cafe", icon: "☕" },
+  { topic: "fuel", text: "fuel", icon: "⛽" },
+  { topic: "pharmacy", text: "pharmacy", icon: "💊" },
+  { topic: "product:cosmetics", text: "cosmetics", icon: "🧴" },
+  { topic: "gym", text: "gym", icon: "🏋️" },
+] as const;
 
 const topicsOf = (ids: string[] | undefined): Topic[] => (ids ?? []).flatMap((id) => topicMeta(id) ?? []);
 
@@ -51,6 +34,7 @@ const topicsOf = (ids: string[] | undefined): Topic[] => (ids ?? []).flatMap((id
  * ерөнхий жишээгээр нөхнө. Яагаад санал болгосон шалтгаан, оноог харуулахгүй.
  */
 export function useStartCards(token: string | null, enabled: boolean): StartCard[] {
+  const t = useT();
   const [interests, setInterests] = useState<Interests | null>(null);
   useEffect(() => {
     if (!token || !enabled) return;
@@ -59,21 +43,21 @@ export function useStartCards(token: string | null, enabled: boolean): StartCard
       .catch(() => setInterests(null));
   }, [token, enabled]);
 
-  const toCard = (kind: StartCard["kind"]) => (t: Topic) => ({
-    key: t.id,
+  const toCard = (kind: StartCard["kind"]) => (topic: Topic) => ({
+    key: topic.id,
     kind,
-    icon: t.emoji,
-    title: topicLabel(t),
-    desc: t.q,
-    q: t.q,
+    icon: topic.emoji,
+    title: topicLabel(topic, t),
+    desc: topicQuestion(topic, t),
+    q: topicQuestion(topic, t),
   });
   const personal = [
     ...topicsOf(interests?.chosen).map(toCard("chosen")),
     ...topicsOf(interests?.suggested).map(toCard("suggested")),
   ];
-  const covered = new Set(personal.map((c) => c.key));
+  const covered = new Set<string>(personal.map((c) => c.key));
   const starters = STARTERS.filter((s) => !covered.has(s.topic)).map(
-    ({ topic, ...card }): StartCard => ({ key: topic, kind: "starter", ...card }),
+    ({ topic, text, icon }): StartCard => ({ key: topic, kind: "starter", icon, ...t.starters[text] }),
   );
   return [...personal, ...starters.slice(0, Math.max(0, VISIBLE_CARDS - personal.length))];
 }

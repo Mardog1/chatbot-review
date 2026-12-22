@@ -1,3 +1,4 @@
+import { foreignEmergency } from "./emergency-foreign.js";
 import { skeleton } from "./normalize.js";
 
 // Яаралтай тусламжийн intent (эзэмшигч 2026-12-21: "bi tsus aldaad baina haana" гэхэд хамаагүй санал гарч байсан).
@@ -130,7 +131,7 @@ export function emergencyKind(text: string): EmergencyKind | null {
   }
   if (saysNumber(ws, "103")) return "medical";
   if (saysNumber(ws, "101")) return "fire";
-  return null;
+  return foreignEmergency(text);
 }
 
 export function isEmergency(text: string): boolean {

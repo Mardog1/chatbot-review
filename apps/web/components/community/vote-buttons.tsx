@@ -6,6 +6,7 @@ import { ArrowUpIcon } from "@/components/icons";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { Vote } from "@/lib/community";
+import { useT } from "@/lib/i18n";
 
 /** Reddit шиг дээш/доош санал. Дахин дарвал буцаана. */
 export function VoteButtons({
@@ -18,8 +19,9 @@ export function VoteButtons({
   score: number;
   myVote: Vote;
 }) {
-  const { me, token } = useAuth();
+  const { me, token, loading } = useAuth();
   const router = useRouter();
+  const t = useT();
   const pathname = usePathname();
   const [state, setState] = useState({ score: initialScore, myVote: initialVote });
   const [busy, setBusy] = useState(false);
@@ -53,6 +55,7 @@ export function VoteButtons({
         type="button"
         aria-label={label}
         aria-pressed={active}
+        disabled={loading}
         onClick={() => vote(direction)}
         className={`grid size-9 place-items-center rounded-full transition ${active ? activeCls : "text-zinc-500 hover:bg-zinc-100 hover:text-ink"}`}
       >
@@ -62,11 +65,11 @@ export function VoteButtons({
   };
   return (
     <span className="inline-flex items-center rounded-full bg-zinc-50">
-      {button(1, "Дэмжих", "bg-brand text-white")}
+      {button(1, t.community.voteUp, "bg-brand text-white")}
       <span data-testid="score" className="min-w-5 text-center text-xs font-extrabold tabular-nums">
         {state.score}
       </span>
-      {button(-1, "Дэмжихгүй", "bg-rose-600 text-white")}
+      {button(-1, t.community.voteDown, "bg-rose-600 text-white")}
     </span>
   );
 }

@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import type { CommentNode, PostComment } from "@/lib/community";
+import { useT } from "@/lib/i18n";
 import { Byline } from "./byline";
 import { CommentForm } from "./comment-form";
 import { DeleteButton } from "./delete-button";
@@ -27,21 +28,22 @@ export function CommentItem({
   onPosted: (c: PostComment) => void;
   onDeleted: () => void;
 }) {
-  const { me } = useAuth();
+  const { me, loading } = useAuth();
   const router = useRouter();
+  const t = useT();
   const pathname = usePathname();
   const [replying, setReplying] = useState(false);
   return (
     <li data-testid="comment" className={depth === 0 ? "card p-4" : "pt-3"}>
       {comment.deleted ? (
-        <p className="text-sm italic text-zinc-500">Устгасан сэтгэгдэл</p>
+        <p className="text-sm italic text-zinc-500">{t.community.deletedComment}</p>
       ) : (
         <>
           <Byline
             author={comment.author}
             anonymous={comment.anonymous}
             createdAt={comment.createdAt}
-            tag={comment.byPostAuthor && "Пост бичсэн"}
+            tag={comment.byPostAuthor && t.community.postAuthor}
           />
           <p
             data-testid="comment-body"
@@ -53,10 +55,11 @@ export function CommentItem({
             <VoteButtons path={`/comments/${comment.id}`} score={comment.score} myVote={comment.myVote} />
             <button
               type="button"
+              disabled={loading}
               onClick={() => (me ? setReplying((v) => !v) : router.push(`/login?next=${encodeURIComponent(pathname)}`))}
               className="rounded-full px-3 py-2 text-xs font-bold text-zinc-600 transition hover:bg-zinc-100"
             >
-              Хариулах
+              {t.community.reply}
             </button>
             {comment.mine && <DeleteButton path={`/comments/${comment.id}`} onDeleted={onDeleted} />}
           </div>

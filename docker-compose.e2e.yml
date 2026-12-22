@@ -14,6 +14,9 @@ services:
       - --entrypoints.web.address=:80
       - --ping=true
       - --log.level=WARN
+      - --log.format=json
+      - --entrypoints.metrics.address=:8082
+      - --metrics.prometheus.entrypoint=metrics
     ports: !override
       - "127.0.0.1:8081:80"
 
@@ -36,6 +39,14 @@ services:
     environment:
       DATABASE_URL: postgres://chatbot:chatbot@postgres:5432/chatbot_e2e
       REDIS_URL: redis://redis:6379/1
+      # Үндсэн аппын .env-ийн утга E2E-д нөлөөлөхгүйн тулд энд тогтооно.
+      APP_ENV: e2e
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      COOKIE_SECURE: "false"
+      MAP_PROVIDER: osm
+      LOG_LEVEL: info
+      SETTINGS_REFRESH_SEC: "1"
       RATE_LIMIT_AUTH_PER_MIN: "200"
       CHAT_PER_MIN: "200"
       RATE_LIMIT_GLOBAL_PER_MIN: "2000"

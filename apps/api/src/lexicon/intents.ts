@@ -20,25 +20,6 @@ export const CATEGORIES = [
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-export const CATEGORY_LABEL: Record<Category, string> = {
-  food: "хоолны газар",
-  cafe: "кофе шоп",
-  fuel: "шатахуун түгээх станц",
-  beauty: "гоо сайхны газар",
-  cinema: "кино театр",
-  shop: "дэлгүүр",
-  pharmacy: "эмийн сан",
-  gym: "фитнесс, спорт заал",
-  bar: "баар, паб",
-  health: "эмнэлэг",
-  auto: "авто үйлчилгээ",
-  bank: "банк, ATM",
-  service: "үйлчилгээний газар",
-  game: "PC тоглоомын газар",
-  karaoke: "караоке",
-  leisure: "зугаа цэнгэлийн газар",
-};
-
 // Үгийн эхлэлээр таних түлхүүр үгс (skeleton хэлбэр).
 const CATEGORY_WORDS: Record<Category, string[]> = {
   food: [
@@ -187,6 +168,7 @@ const CATEGORY_WORDS: Record<Category, string[]> = {
     "zugaa",
     "tsengel",
     "bowling",
+    "bovling", // skeleton нь w-г v болгодог
     "boling",
     "bouling",
     "biliard",
@@ -389,7 +371,7 @@ const SUBTYPES: (Subtype & { keys: string[] })[] = [
   },
   {
     category: "leisure",
-    keys: ["bowling", "boling", "bouling"],
+    keys: ["bowling", "bovling", "boling", "bouling"],
     kinds: ["bowling_alley"],
     names: ["bowling", "боулинг"],
   },

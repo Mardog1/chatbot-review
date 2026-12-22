@@ -1,0 +1,91 @@
+# Нээлттэй эхийн monitoring: Alloy (цуглуулагч) → Loki (log), Prometheus (metric) → Grafana (харах, alert).
+# Асаах: docker compose --profile monitoring up -d   → http://localhost:3001   (docs/monitoring.md)
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  loki:
+    image: grafana/loki:3.7.11
+    profiles: [monitoring]
+    logging: *logging
+    restart: unless-stopped
+    command: -config.file=/etc/loki/config.yml -config.expand-env=true
+    environment:
+      LOG_RETENTION: ${LOG_RETENTION:-336h}
+    volumes:
+      - ./loki.yml:/etc/loki/config.yml:ro
+      - loki-data:/loki
+    mem_limit: 512m
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [monitoring]
+    logging: *logging
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${METRICS_RETENTION:-15d}
+      - --storage.tsdb.retention.size=1GB
+      # Metric-ийг Alloy илгээнэ (config.alloy).
+      - --web.enable-remote-write-receiver
+    volumes:
+      - prometheus-data:/prometheus
+    mem_limit: 512m
+
+  alloy:
+    image: grafana/alloy:v1.23.0
+    profiles: [monitoring]
+    logging: *logging
+    restart: unless-stopped
+    command: run --disable-reporting --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
+    environment:
+      PROJECT: ${COMPOSE_PROJECT_NAME}
+      POSTGRES_EXPORTER_URL: ${POSTGRES_EXPORTER_URL:-postgres://chatbot:chatbot@postgres:5432/chatbot?sslmode=disable}
+      REDIS_EXPORTER_ADDR: ${REDIS_EXPORTER_ADDR:-redis:6379}
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - alloy-data:/var/lib/alloy/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 512m
+    depends_on: [loki, prometheus]
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    profiles: [monitoring]
+    logging: *logging
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/dashboards/overview.json
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: ${SMTP_HOST:-mailpit}:${SMTP_PORT:-1025}
+      GF_SMTP_FROM_ADDRESS: ${ALERT_FROM:-grafana@localhost.local}
+      ALERT_EMAIL: ${ALERT_EMAIL:-alerts@localhost}
+    ports:
+      # Зөвхөн энэ компьютерээс. Серверт SSH tunnel-ээр нээнэ.
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 5s
+      retries: 40
+    mem_limit: 768m
+    depends_on: [loki, prometheus]
+
+volumes:
+  loki-data:
+  prometheus-data:
+  alloy-data:
+  grafana-data:
