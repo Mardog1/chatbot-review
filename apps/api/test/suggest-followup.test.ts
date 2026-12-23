@@ -45,3 +45,9 @@ test("followUpChips: шатахууны дараа авто үйлчилгээ, 
   assert.ok(!product.includes("Хуурай арьсанд ямар тос тохирох вэ?"));
   assert.ok(product.includes(mn.suggest.pool.reviewProduct));
 });
+
+test('followUpChips: ижил ангиллаар ойрхныг асуусан бол "Хамгийн ойрхон" дахин гаргахгүй', () => {
+  const out = texts(["Үнэлгээ сайтай хоолны газар", "Үдийн хоол хаана идэх вэ?"]);
+  assert.ok(!out.includes("Хамгийн ойрхон хоолны газар"), out.join(" | "));
+  assert.ok(out.length >= 3, out.join(" | "));
+});

@@ -302,9 +302,17 @@ export function followUpChips(
 
   const variants = POOL.filter((x) => x.cat === cat && inHours(x, h) && sugFresh(x));
   const rotated = variants.map((_, i) => variants[(i + tick) % variants.length]!);
-  const ranking = [`⭐ ${best(label[cat])}`, `${emojiOf(cat)} ${nearest(label[cat])}`].filter((c) =>
-    fresh(chipText(c)),
-  );
+  // Энэ ангиллаар аль хэдийн асуусан бол бот "ойрхон" эсвэл "үнэлгээ сайтай" жагсаалт өгсөн: тэр эрэмбийг дахин санал
+  // болгохгүй ("Үдийн хоол хаана идэх вэ?" → "Танд хамгийн ойрхон хоолны газар", дараа нь "Хамгийн ойрхон ..." илүүц).
+  const sameCat = t === mn ? asked.filter((a) => catOf(a) === cat) : [];
+  const rated = (a: string) =>
+    skeleton(a)
+      .split(" ")
+      .some((w) => /^(revi|unelgee|sain|top)/.test(w));
+  const ranking = [
+    ...(sameCat.some(rated) ? [] : [`⭐ ${best(label[cat])}`]),
+    ...(sameCat.some((a) => !rated(a)) ? [] : [`${emojiOf(cat)} ${nearest(label[cat])}`]),
+  ].filter((c) => fresh(chipText(c)));
   // Холбоотой ангилал: цагт тохирох жишээ, байхгүй бол "Хамгийн ойрхон <ангилал>".
   const related = (RELATED[cat] ?? [])
     .map((c) => {
