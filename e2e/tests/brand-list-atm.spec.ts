@@ -24,8 +24,9 @@ test("Албан жагсаалтад байхгүй банкны салбар �
     });
     expect(res.status()).toBe(201);
   }
-  // Албан салбараас хол (жагсаалтын цэгүүдийн хүрээнээс гадна) байрлуулна.
-  const far = { lat: 47.99, lng: 106.75 };
+  // Албан салбараас хол (isolatedUbPoint-ийн хүрээнээс ~1 км гадна), randomUbPoint-ийн хүрээнээс 10+ км: эдгээр ATM
+  // бусад тестийн "ATM хаана байна" хайлтад гарахгүй (INCIDENTS 2026-12-23: 47.99,106.75 дээр gym.spec-ийг эвдсэн).
+  const far = { lat: 47.75, lng: 107.29 };
   const seed = async (name: string, kind: string, dx: number) => {
     const res = await page.request.post("/api/dev/places", {
       data: { sourceId: `${kind}-${n}-${dx}`, name, category: "bank", kind, lat: far.lat, lng: far.lng + dx },
