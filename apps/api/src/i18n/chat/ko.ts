@@ -52,6 +52,7 @@ export const ko: ChatMessages = {
     none: (label) => `근처에서 찾지 못했어요: ${label} 😕 장소 정보는 계속 추가되고 있어요.`,
     noExact: (label) => `딱 맞는 곳은 근처에 없었어요 😕 가까운 ${label}:`,
     topRated: (label) => `근처에서 평점 좋은 ${label}:`,
+    noRated: (label) => `근처 ${label} 중 아직 리뷰가 있는 곳이 없어요. 가장 가까운 곳을 보여 드릴게요:`,
     nearest: (label) => `가장 가까운 ${label}:`,
     askReview: "이 중에 가 본 곳이 있다면 리뷰를 남겨 주세요. 다른 분들께 큰 도움이 돼요 🙌",
     unverifiedNote:

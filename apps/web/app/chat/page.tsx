@@ -27,9 +27,9 @@ import type { Place, Product } from "@/lib/types";
 
 const TOAST_MS = 3500;
 
-/** Дараагийн алхмын санал гаргахад: байршлын хариу ("Тийм", "📍 ...") биш, сүүлийн жинхэнэ асуулт. */
-const lastQuestion = (msgs: Msg[]) =>
-  [...msgs].reverse().find((m) => m.role === "user" && !m.text.startsWith("📍") && !isYesNo(m.text))?.text ?? null;
+/** Дараагийн алхмын санал гаргахад: байршлын хариу ("Тийм", "📍 ...") биш, энэ ярианы жинхэнэ асуултууд (сүүлийнх нь төгсгөлд). */
+const userQuestions = (msgs: Msg[]) =>
+  msgs.filter((m) => m.role === "user" && !m.text.startsWith("📍") && !isYesNo(m.text)).map((m) => m.text);
 
 /** Сүүлийн хариунд харуулсан карт: газрын ангилал эсвэл "product". */
 function lastShown(msgs: Msg[]): Category | "product" | null {
@@ -92,7 +92,7 @@ export default function ChatPage() {
   const tick = useRotation(focused || input !== "");
   const awayFromBottom = useAwayFromBottom();
   // Бичиж байвал таарах санал, ярилцаж эхэлсэн бол дараагийн алхам; эхний дэлгэцэд картууд байгаа тул хоосон.
-  const followUps = started ? followUpChips(lastQuestion(msgs), lastShown(msgs), tick, t) : [];
+  const followUps = started ? followUpChips(userQuestions(msgs), lastShown(msgs), tick, t) : [];
   const chips = input.trim() ? completeChips(input, t) : followUps;
 
   useEffect(() => {

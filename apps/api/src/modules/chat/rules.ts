@@ -43,7 +43,10 @@ export async function answerByRules(
     v: fallback
       ? msg.places.noExact(label)
       : sort === "rating"
-        ? msg.places.topRated(label)
+        ? // Review-тэй газар нэг ч байхгүй бол "үнэлгээ сайтай" гэж хэлэхгүй (эзэмшигч 2026-12-23).
+          items.some((p) => p.rating)
+          ? msg.places.topRated(label)
+          : msg.places.noRated(label)
         : msg.places.nearest(label),
   });
   emit({ t: "places", items });

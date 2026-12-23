@@ -57,6 +57,7 @@ export const mn = {
     none: (label: string) => `Ойролцоо ${label} олдсонгүй 😕 Газрын мэдээлэл одоогоор нэмэгдэж байна.`,
     noExact: (label: string) => `Яг тохирох газар ойролцоо олдсонгүй 😕 Ойрхон ${label}:`,
     topRated: (label: string) => `Танд ойрхон, үнэлгээ сайтай ${label}:`,
+    noRated: (label: string) => `Ойролцоо review-тэй ${label} одоогоор алга. Хамгийн ойрхныг нь харууллаа:`,
     nearest: (label: string) => `Танд хамгийн ойрхон ${label}:`,
     askReview: "Эдгээрээс аль нэгэнд нь очсон бол review үлдээгээрэй, бусдад их тус болно 🙌",
     unverifiedNote:

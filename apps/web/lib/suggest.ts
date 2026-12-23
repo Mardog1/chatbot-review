@@ -238,31 +238,91 @@ function catOf(text: string): Cat | null {
   return null;
 }
 
+/** Нэг ангиллын дараа асуух магадлалтай өөр ангилал (хоолны дараа кофе, бензиний дараа угаалга г.м.). */
+const RELATED: Partial<Record<Category, Category[]>> = {
+  food: ["cafe", "bar"],
+  cafe: ["food", "shop"],
+  bar: ["karaoke", "food"],
+  karaoke: ["bar", "food"],
+  cinema: ["food", "cafe"],
+  fuel: ["auto", "shop"],
+  auto: ["fuel", "shop"],
+  gym: ["cafe", "food"],
+  beauty: ["service", "shop"],
+  service: ["beauty", "shop"],
+  pharmacy: ["health", "shop"],
+  health: ["pharmacy", "food"],
+  shop: ["pharmacy", "food"],
+  game: ["food", "cafe"],
+  leisure: ["food", "cafe"],
+  bank: ["shop", "food"],
+};
+
 /**
- * Хариултын дараа: сүүлийн асуултын ангиллаар дараагийн алхам.
+ * Хариултын дараа: яриан дээр тулгуурласан дараагийн алхам (эзэмшигч 2026-12-23: "өмнөх chat-аас нь хамаарч").
+ * `asked`: энэ ярианд хэрэглэгчийн өмнө асуусан асуултууд (сүүлийнх нь төгсгөлд). Аль хэдийн асуусныг дахин санал болгохгүй.
  * `shown`: сүүлийн хариунд харуулсан карт (газрын ангилал эсвэл бараа). Гадаад хэлний асуултыг browser дээр
  * ангилдаггүй тул үүгээр мэднэ.
+ * Дараалал: ижил ангиллын өөр хувилбар (пицца, бууз), "ойрхон"/"үнэлгээ сайтай"-н асуугаагүй нь, холбоотой ангилал,
+ * байршил засах.
  */
-export function followUpChips(lastUserText: string | null, shown: Cat | null, tick: number, t: Messages): string[] {
+export function followUpChips(
+  asked: string[],
+  shown: Cat | null,
+  tick: number,
+  t: Messages,
+  now = new Date(),
+): string[] {
+  const last = asked[asked.length - 1] ?? null;
   // Яаралтай асуултын дараа хоол, гоо сайхны санал гаргахгүй.
-  if (lastUserText && isUrgent(lastUserText)) return urgentChips(lastUserText, t);
+  if (last && isUrgent(last)) return urgentChips(last, t);
+  const norm = (x: string) => (t === mn ? skeleton(x) : x.toLowerCase().trim());
+  const askedSet = new Set(asked.map(norm));
+  const fresh = (text: string) => !askedSet.has(norm(text));
+  const sugFresh = (x: Sug) => fresh(t.suggest.pool[x.key]);
   const { pool, best, nearest, label } = t.suggest;
-  const more = defaults(tick);
-  const cat = t === mn ? lastUserText && catOf(lastUserText) : shown;
-  if (cat === "product")
-    return [
-      `🧴 ${pool.cosmetics}`,
-      `⭐ ${pool.reviewProduct}`,
-      `❓ ${pool.howReviewProduct}`,
-      ...more.slice(2, 3).map((s) => chipOf(s, t)),
-    ];
+  const h = now.getHours();
   const fixLocation = `📍 ${pool.wrongLocation}`;
-  if (!cat || cat === "place") return [...more.slice(0, 3).map((s) => chipOf(s, t)), fixLocation];
-  const other = more.find((s) => s.cat !== cat);
-  return [
-    `⭐ ${best(label[cat])}`,
-    `${emojiOf(cat)} ${nearest(label[cat])}`,
-    ...(other ? [chipOf(other, t)] : []),
-    fixLocation,
-  ];
+  const cat = t === mn ? (last && catOf(last)) || shown : shown;
+  const take = (list: string[]) => [...new Set(list)].slice(0, 4);
+
+  if (cat === "product") {
+    const products = POOL.filter((x) => x.cat === "product" && sugFresh(x));
+    const rotated = products.map((_, i) => products[(i + tick) % products.length]!);
+    return take([`⭐ ${pool.reviewProduct}`, ...rotated.map((x) => chipOf(x, t))].filter((c) => fresh(chipText(c))));
+  }
+  if (!cat || cat === "place")
+    return take([
+      ...defaults(tick, now)
+        .filter(sugFresh)
+        .slice(0, 3)
+        .map((x) => chipOf(x, t)),
+      fixLocation,
+    ]);
+
+  const variants = POOL.filter((x) => x.cat === cat && inHours(x, h) && sugFresh(x));
+  const rotated = variants.map((_, i) => variants[(i + tick) % variants.length]!);
+  const ranking = [`⭐ ${best(label[cat])}`, `${emojiOf(cat)} ${nearest(label[cat])}`].filter((c) =>
+    fresh(chipText(c)),
+  );
+  // Холбоотой ангилал: цагт тохирох жишээ, байхгүй бол "Хамгийн ойрхон <ангилал>".
+  const related = (RELATED[cat] ?? [])
+    .map((c) => {
+      const x = POOL.find((y) => y.cat === c && inHours(y, h) && sugFresh(y));
+      return x ? chipOf(x, t) : `${emojiOf(c)} ${nearest(label[c])}`;
+    })
+    .filter((c) => fresh(chipText(c)));
+  // Нэг хувилбар, эрэмбэ ("ойрхон"/"үнэлгээ сайтай"), холбоотой ангилал; дутвал үлдсэнээр нөхнө.
+  const first = [rotated[0] && chipOf(rotated[0], t), ranking[0], related[0]];
+  const rest = [...rotated.slice(1).map((x) => chipOf(x, t)), ...ranking.slice(1), ...related.slice(1)];
+  // Ижил текст (жишээ нь "Үнэлгээ сайтай хоолны газар" = topFood) давхардахгүй.
+  const seen = new Set<string>();
+  const unique = [...first, ...rest].filter((c): c is string => {
+    if (!c) return false;
+    const k = norm(chipText(c));
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  return take([...unique.slice(0, 3), fixLocation]);
 }

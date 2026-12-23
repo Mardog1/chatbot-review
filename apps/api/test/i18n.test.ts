@@ -91,7 +91,7 @@ test("яаралтай үеийн товч бүх хэлэнд зөв дугаа
     assert.deepEqual(urgentChips("suicide", t).map(chipCall), ["18002000", "103"], lang);
     assert.deepEqual(urgentChips("there is a fire", t).map(chipCall), ["101", "103"], lang);
     assert.deepEqual(urgentChips("he is unconscious", t).map(chipCall), ["103", null, null], lang);
-    assert.deepEqual(followUpChips("I need an ambulance", "food", 0, t), urgentChips("ambulance", t), lang);
+    assert.deepEqual(followUpChips(["I need an ambulance"], "food", 0, t), urgentChips("ambulance", t), lang);
   }
 });
 

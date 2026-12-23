@@ -52,6 +52,7 @@ export const zh: ChatMessages = {
     none: (label) => `附近没有找到${label} 😕 地点信息还在不断补充中。`,
     noExact: (label) => `附近没有找到完全符合的地点 😕 附近的${label}：`,
     topRated: (label) => `你附近评价高的${label}：`,
+    noRated: (label) => `你附近的${label}还没有点评，先为你显示最近的：`,
     nearest: (label) => `离你最近的${label}：`,
     askReview: "如果你去过其中的地点，欢迎写条点评，会对其他人很有帮助 🙌",
     unverifiedNote: '标有"未核实"的地点近期没有营业的迹象，可能已关闭。出发前请先打电话确认 📞',

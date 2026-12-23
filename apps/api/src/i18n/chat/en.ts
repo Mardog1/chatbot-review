@@ -53,6 +53,7 @@ export const en: ChatMessages = {
     none: (label) => `I couldn't find any ${label} nearby 😕 We're still adding places.`,
     noExact: (label) => `I couldn't find an exact match nearby 😕 Closest ${label}:`,
     topRated: (label) => `Top-rated ${label} near you:`,
+    noRated: (label) => `No ${label} near you has reviews yet, so here are the closest ones:`,
     nearest: (label) => `Closest ${label} to you:`,
     askReview: "If you've been to any of these, leave a review. It really helps others 🙌",
     unverifiedNote:

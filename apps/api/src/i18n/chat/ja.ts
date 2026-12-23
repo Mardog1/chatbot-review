@@ -53,6 +53,7 @@ export const ja: ChatMessages = {
     none: (label) => `近くに${label}が見つかりませんでした 😕 場所の情報は現在追加中です。`,
     noExact: (label) => `ぴったり合う場所は近くに見つかりませんでした 😕 近くの${label}：`,
     topRated: (label) => `近くで評価の高い${label}：`,
+    noRated: (label) => `近くの${label}にはまだレビューがありません。いちばん近い場所を表示します：`,
     nearest: (label) => `いちばん近い${label}：`,
     askReview: "この中に行ったことのある場所があれば、ぜひレビューを書いてください。ほかの人の助けになります 🙌",
     unverifiedNote: "「未確認」の場所は、営業中かどうか最近の情報がありません。行く前に電話で確認してください 📞",
